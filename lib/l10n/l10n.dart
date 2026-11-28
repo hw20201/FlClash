@@ -225,7 +225,7 @@ abstract class AppLocalizations {
   /// No description provided for @networkToolboxDesc.
   ///
   /// In en, this message translates to:
-  /// **'DNS, diagnostics and traffic in one place'**
+  /// **'Exit IP, DNS, traffic and connection tools'**
   String get networkToolboxDesc;
 
   /// No description provided for @toolboxTrafficDesc.
@@ -233,6 +233,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Usage, trends and application rankings'**
   String get toolboxTrafficDesc;
+
+  /// No description provided for @toolboxExitIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit IP'**
+  String get toolboxExitIp;
+
+  /// No description provided for @toolboxExitIpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Current IPv4 and IPv6 egress addresses'**
+  String get toolboxExitIpDesc;
+
+  /// No description provided for @toolboxNodeDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Node delay test'**
+  String get toolboxNodeDelay;
+
+  /// No description provided for @toolboxObservedDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed DNS'**
+  String get toolboxObservedDns;
+
+  /// No description provided for @toolboxTrafficStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic statistics'**
+  String get toolboxTrafficStatistics;
+
+  /// No description provided for @toolboxResetLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default sizes'**
+  String get toolboxResetLayout;
+
+  /// No description provided for @toolboxCardSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Card size'**
+  String get toolboxCardSize;
+
+  /// No description provided for @toolboxSizeWide.
+  ///
+  /// In en, this message translates to:
+  /// **'1 × 2'**
+  String get toolboxSizeWide;
+
+  /// No description provided for @toolboxSizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'2 × 2'**
+  String get toolboxSizeLarge;
+
+  /// No description provided for @toolboxSizeExtraWide.
+  ///
+  /// In en, this message translates to:
+  /// **'1 × 4'**
+  String get toolboxSizeExtraWide;
+
+  /// No description provided for @toolboxRouteTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Route trace'**
+  String get toolboxRouteTrace;
+
+  /// No description provided for @toolboxLocalPing.
+  ///
+  /// In en, this message translates to:
+  /// **'Local ping'**
+  String get toolboxLocalPing;
+
+  /// No description provided for @toolboxMrsLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'MRS lookup'**
+  String get toolboxMrsLookup;
+
+  /// No description provided for @toolboxIperf3.
+  ///
+  /// In en, this message translates to:
+  /// **'iPerf3'**
+  String get toolboxIperf3;
+
+  /// No description provided for @toolboxNatDetection.
+  ///
+  /// In en, this message translates to:
+  /// **'NAT detection'**
+  String get toolboxNatDetection;
+
+  /// No description provided for @toolboxSpeedTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed test'**
+  String get toolboxSpeedTest;
+
+  /// No description provided for @toolboxExitQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'IP quality and risk flags'**
+  String get toolboxExitQuality;
+
+  /// No description provided for @toolboxPingScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends four ICMP echo requests from this device; there is no TCP fallback.'**
+  String get toolboxPingScope;
+
+  /// No description provided for @toolboxPingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP address or an ASCII/Punycode domain without a port or path.'**
+  String get toolboxPingInvalid;
+
+  /// No description provided for @toolboxPingReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies'**
+  String get toolboxPingReplies;
+
+  /// No description provided for @toolboxPingLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet loss'**
+  String get toolboxPingLoss;
+
+  /// No description provided for @toolboxPingAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average RTT'**
+  String get toolboxPingAverage;
+
+  /// No description provided for @toolboxNatScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Compares IPv4 UDP mappings reported by two STUN servers on one socket. This does not identify a NAT type or verify inbound reachability.'**
+  String get toolboxNatScope;
+
+  /// No description provided for @toolboxNatSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Both servers reported the same mapping'**
+  String get toolboxNatSame;
+
+  /// No description provided for @toolboxNatDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers reported different mappings'**
+  String get toolboxNatDifferent;
+
+  /// No description provided for @toolboxNatInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Too few replies to compare mappings'**
+  String get toolboxNatInsufficient;
+
+  /// No description provided for @toolboxNatNoResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid response'**
+  String get toolboxNatNoResponse;
+
+  /// No description provided for @toolboxSpeedScope.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS test over the app’s current network path. Transfers run for the selected time and may use substantial data.'**
+  String get toolboxSpeedScope;
+
+  /// No description provided for @toolboxSpeedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Test settings'**
+  String get toolboxSpeedSettings;
+
+  /// No description provided for @toolboxSpeedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Test source'**
+  String get toolboxSpeedSource;
+
+  /// No description provided for @toolboxSpeedDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Time per direction'**
+  String get toolboxSpeedDuration;
+
+  /// No description provided for @toolboxSpeedSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String toolboxSpeedSeconds(int seconds);
+
+  /// No description provided for @toolboxSpeedRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s remaining'**
+  String toolboxSpeedRemaining(int seconds);
+
+  /// No description provided for @toolboxSpeedDownloadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Download only'**
+  String get toolboxSpeedDownloadOnly;
+
+  /// No description provided for @toolboxSpeedSourceDownloadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This source only measures downloads.'**
+  String get toolboxSpeedSourceDownloadOnly;
+
+  /// No description provided for @toolboxSpeedReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to test'**
+  String get toolboxSpeedReady;
+
+  /// No description provided for @toolboxSpeedSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Download samples'**
+  String get toolboxSpeedSamples;
+
+  /// No description provided for @toolboxSpeedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start speed test'**
+  String get toolboxSpeedStart;
+
+  /// No description provided for @toolboxSpeedResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS response'**
+  String get toolboxSpeedResponse;
+
+  /// No description provided for @toolboxSpeedVariation.
+  ///
+  /// In en, this message translates to:
+  /// **'Response variation'**
+  String get toolboxSpeedVariation;
+
+  /// No description provided for @toolboxSpeedRetest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test again'**
+  String get toolboxSpeedRetest;
+
+  /// No description provided for @toolboxRouteScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes one TCP connection via FlowCat’s mixed proxy. Shows the rule and outbound chain observed for that connection, not network hops.'**
+  String get toolboxRouteScope;
+
+  /// No description provided for @toolboxRouteInvalidTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP or ASCII/Punycode domain and a port from 1 to 65535.'**
+  String get toolboxRouteInvalidTarget;
+
+  /// No description provided for @toolboxRouteNoEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching Core connection was observed; the route is unknown.'**
+  String get toolboxRouteNoEvidence;
+
+  /// No description provided for @toolboxRouteObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed route'**
+  String get toolboxRouteObserved;
+
+  /// No description provided for @toolboxRouteDialFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The mixed proxy could not open the target connection.'**
+  String get toolboxRouteDialFailed;
+
+  /// No description provided for @toolboxRouteChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound chain'**
+  String get toolboxRouteChain;
+
+  /// No description provided for @toolboxMrsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks one locally cached Mihomo MRS rule set. Does not resolve DNS or predict the active route.'**
+  String get toolboxMrsScope;
+
+  /// No description provided for @toolboxMrsLoadSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Load rule sets'**
+  String get toolboxMrsLoadSources;
+
+  /// No description provided for @toolboxMrsNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No cached MRS rule sets in the current profile.'**
+  String get toolboxMrsNoSources;
+
+  /// No description provided for @toolboxMrsInvalidTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP address or ASCII/Punycode domain.'**
+  String get toolboxMrsInvalidTarget;
+
+  /// No description provided for @toolboxMrsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This cached rule set could not be read or is not supported.'**
+  String get toolboxMrsUnsupported;
+
+  /// No description provided for @toolboxMrsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule set is too large to check safely.'**
+  String get toolboxMrsTooLarge;
+
+  /// No description provided for @toolboxMrsTargetTypeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The target must match the selected rule set’s domain or IP type.'**
+  String get toolboxMrsTargetTypeMismatch;
+
+  /// No description provided for @toolboxMrsMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in this rule set'**
+  String get toolboxMrsMatched;
+
+  /// No description provided for @toolboxMrsNotMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found in this rule set'**
+  String get toolboxMrsNotMatched;
+
+  /// No description provided for @toolboxIperfServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'iPerf3 server IP or domain'**
+  String get toolboxIperfServerHint;
+
+  /// No description provided for @toolboxIperfDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get toolboxIperfDirection;
+
+  /// No description provided for @toolboxIperfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an iPerf3 server you can access. One TCP stream on this app’s network path; no proxy node selection.'**
+  String get toolboxIperfNote;
+
+  /// No description provided for @toolboxIperfLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops at the selected duration or 64 MiB of test data.'**
+  String get toolboxIperfLimits;
+
+  /// No description provided for @toolboxIperfInvalidServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid server IP or domain without a URL or port.'**
+  String get toolboxIperfInvalidServer;
+
+  /// No description provided for @toolboxIperfInvalidPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a port from 1 to 65535.'**
+  String get toolboxIperfInvalidPort;
+
+  /// No description provided for @toolboxIperfRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring TCP throughput…'**
+  String get toolboxIperfRunning;
+
+  /// No description provided for @toolboxIperfConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the iPerf3 server.'**
+  String get toolboxIperfConnectionFailed;
+
+  /// No description provided for @toolboxIperfProtocolError.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not complete the supported iPerf3 TCP test.'**
+  String get toolboxIperfProtocolError;
+
+  /// No description provided for @toolboxIperfTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The iPerf3 test timed out.'**
+  String get toolboxIperfTimedOut;
+
+  /// No description provided for @toolboxIperfResult.
+  ///
+  /// In en, this message translates to:
+  /// **'iPerf3 results'**
+  String get toolboxIperfResult;
+
+  /// No description provided for @toolboxIperfSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get toolboxIperfSender;
+
+  /// No description provided for @toolboxIperfReceiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver'**
+  String get toolboxIperfReceiver;
+
+  /// No description provided for @toolboxIperfMbps.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} Mbps'**
+  String toolboxIperfMbps(String value);
+
+  /// No description provided for @toolboxIperfElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} s'**
+  String toolboxIperfElapsed(String value);
+
+  /// No description provided for @toolboxSummaryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The route or configuration changed. Run the check again.'**
+  String get toolboxSummaryStale;
+
+  /// No description provided for @toolboxAdditionalChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional checks'**
+  String get toolboxAdditionalChecks;
+
+  /// No description provided for @toolboxTopApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Top applications'**
+  String get toolboxTopApps;
 
   /// No description provided for @dnsLookup.
   ///

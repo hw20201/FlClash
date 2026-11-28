@@ -258,7 +258,10 @@ abstract interface class CoreApi {
 
   Future<List<List<JsonMap>>> decodeLinks(List<String> lines);
 
-  Future<List<ProviderInfo>> providers();
+  Future<List<ProviderInfo>> providers({
+    Duration? timeout,
+    CoreCancellationToken? cancellation,
+  });
 
   Future<ProviderInfo?> provider(String name);
 
@@ -266,7 +269,12 @@ abstract interface class CoreApi {
 
   Future<void> sideLoadProvider(String name, String data);
 
-  Future<TextOutput> dumpRuleSet(String profilePath, {String? outputFile});
+  Future<TextOutput> dumpRuleSet(
+    String profilePath, {
+    String? outputFile,
+    Duration? timeout,
+    CoreCancellationToken? cancellation,
+  });
 
   Future<Object?> ruleList();
 

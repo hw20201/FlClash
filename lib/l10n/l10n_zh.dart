@@ -69,10 +69,244 @@ class AppLocalizationsZh extends AppLocalizations {
   String get networkToolbox => '工具箱';
 
   @override
-  String get networkToolboxDesc => '查询、诊断与流量统计';
+  String get networkToolboxDesc => '出口 IP、DNS 查询、流量统计和连接工具';
 
   @override
   String get toolboxTrafficDesc => '用量、趋势与应用排行';
+
+  @override
+  String get toolboxExitIp => '出口 IP';
+
+  @override
+  String get toolboxExitIpDesc => '查看当前 IPv4 与 IPv6 出口地址';
+
+  @override
+  String get toolboxNodeDelay => '节点/策略延迟测试';
+
+  @override
+  String get toolboxObservedDns => '内核观察到的 DNS';
+
+  @override
+  String get toolboxTrafficStatistics => '流量统计';
+
+  @override
+  String get toolboxResetLayout => '恢复默认尺寸';
+
+  @override
+  String get toolboxCardSize => '卡片尺寸';
+
+  @override
+  String get toolboxSizeWide => '1 × 2';
+
+  @override
+  String get toolboxSizeLarge => '2 × 2';
+
+  @override
+  String get toolboxSizeExtraWide => '1 × 4 超宽';
+
+  @override
+  String get toolboxRouteTrace => '路由追踪';
+
+  @override
+  String get toolboxLocalPing => '本地 Ping';
+
+  @override
+  String get toolboxMrsLookup => 'MRS 查询';
+
+  @override
+  String get toolboxIperf3 => 'iPerf3';
+
+  @override
+  String get toolboxNatDetection => 'NAT 检测';
+
+  @override
+  String get toolboxSpeedTest => '网速测试';
+
+  @override
+  String get toolboxExitQuality => 'IP 质量与风险标签';
+
+  @override
+  String get toolboxPingScope => '从本机发送 4 次 ICMP 回显，不会改用 TCP 测试。';
+
+  @override
+  String get toolboxPingInvalid => '请输入 IP 或 ASCII/Punycode 域名，不带端口或路径。';
+
+  @override
+  String get toolboxPingReplies => '回包数';
+
+  @override
+  String get toolboxPingLoss => '丢包率';
+
+  @override
+  String get toolboxPingAverage => '平均往返延迟';
+
+  @override
+  String get toolboxNatScope =>
+      '用同一个 IPv4 UDP 套接字向两个 STUN 服务器查询映射。结果不代表 NAT 类型，也不验证入站可达性。';
+
+  @override
+  String get toolboxNatSame => '两个服务器返回相同映射';
+
+  @override
+  String get toolboxNatDifferent => '两个服务器返回不同映射';
+
+  @override
+  String get toolboxNatInsufficient => '回包不足，无法比较映射';
+
+  @override
+  String get toolboxNatNoResponse => '未收到有效响应';
+
+  @override
+  String get toolboxSpeedScope => '沿应用当前网络路径进行 HTTPS 测速；传输会持续到所选时长，可能消耗较多流量。';
+
+  @override
+  String get toolboxSpeedSettings => '测速设置';
+
+  @override
+  String get toolboxSpeedSource => '测速源';
+
+  @override
+  String get toolboxSpeedDuration => '单向时长';
+
+  @override
+  String toolboxSpeedSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String toolboxSpeedRemaining(int seconds) {
+    return '剩余 $seconds 秒';
+  }
+
+  @override
+  String get toolboxSpeedDownloadOnly => '仅测下载';
+
+  @override
+  String get toolboxSpeedSourceDownloadOnly => '此测速源仅支持下载。';
+
+  @override
+  String get toolboxSpeedReady => '准备测速';
+
+  @override
+  String get toolboxSpeedSamples => '下载速率采样';
+
+  @override
+  String get toolboxSpeedStart => '开始测速';
+
+  @override
+  String get toolboxSpeedResponse => 'HTTPS 响应';
+
+  @override
+  String get toolboxSpeedVariation => '响应波动';
+
+  @override
+  String get toolboxSpeedRetest => '重新测速';
+
+  @override
+  String get toolboxRouteScope =>
+      '通过 FlowCat 混合代理发起一次 TCP 连接，显示该连接实际观测到的命中规则和出站链，不显示路由跳数。';
+
+  @override
+  String get toolboxRouteInvalidTarget =>
+      '请输入 IP 或 ASCII/Punycode 域名，端口范围为 1–65535。';
+
+  @override
+  String get toolboxRouteNoEvidence => '没有观测到对应的内核连接，无法确认路由。';
+
+  @override
+  String get toolboxRouteObserved => '已观测路由';
+
+  @override
+  String get toolboxRouteDialFailed => '混合代理未能建立到目标的连接。';
+
+  @override
+  String get toolboxRouteChain => '出站链';
+
+  @override
+  String get toolboxMrsScope => '仅检查一份本地缓存的 Mihomo MRS 规则集，不查询 DNS，也不推断实际路由。';
+
+  @override
+  String get toolboxMrsLoadSources => '加载规则集';
+
+  @override
+  String get toolboxMrsNoSources => '当前配置没有已缓存的 MRS 规则集。';
+
+  @override
+  String get toolboxMrsInvalidTarget => '请输入 IP 地址或 ASCII/Punycode 域名。';
+
+  @override
+  String get toolboxMrsUnsupported => '该缓存规则集无法读取或不受支持。';
+
+  @override
+  String get toolboxMrsTooLarge => '规则集过大，无法在安全限制内检查。';
+
+  @override
+  String get toolboxMrsTargetTypeMismatch => '目标类型必须与所选规则集一致：域名或 IP。';
+
+  @override
+  String get toolboxMrsMatched => '命中本规则集';
+
+  @override
+  String get toolboxMrsNotMatched => '未命中本规则集';
+
+  @override
+  String get toolboxIperfServerHint => 'iPerf3 服务器 IP 或域名';
+
+  @override
+  String get toolboxIperfDirection => '传输方向';
+
+  @override
+  String get toolboxIperfNote =>
+      '需要可访问的 iPerf3 服务器。使用应用当前网络路径建立单条 TCP 流，不单独选择代理节点。';
+
+  @override
+  String get toolboxIperfLimits => '达到所选时长或 64 MiB 测试数据即停止。';
+
+  @override
+  String get toolboxIperfInvalidServer => '请输入有效的服务器 IP 或域名，不带 URL 或端口。';
+
+  @override
+  String get toolboxIperfInvalidPort => '请输入 1–65535 范围内的端口。';
+
+  @override
+  String get toolboxIperfRunning => '正在测量 TCP 吞吐…';
+
+  @override
+  String get toolboxIperfConnectionFailed => '无法连接 iPerf3 服务器。';
+
+  @override
+  String get toolboxIperfProtocolError => '服务器未能完成受支持的 iPerf3 TCP 测试。';
+
+  @override
+  String get toolboxIperfTimedOut => 'iPerf3 测试超时。';
+
+  @override
+  String get toolboxIperfResult => 'iPerf3 结果';
+
+  @override
+  String get toolboxIperfSender => '发送端';
+
+  @override
+  String get toolboxIperfReceiver => '接收端';
+
+  @override
+  String toolboxIperfMbps(String value) {
+    return '$value Mbps';
+  }
+
+  @override
+  String toolboxIperfElapsed(String value) {
+    return '$value 秒';
+  }
+
+  @override
+  String get toolboxSummaryStale => '路由或配置已变化，请重新运行检测。';
+
+  @override
+  String get toolboxAdditionalChecks => '其他检测';
+
+  @override
+  String get toolboxTopApps => '应用流量排行';
 
   @override
   String get dnsLookup => 'DNS 查询';

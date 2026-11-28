@@ -70,10 +70,251 @@ class AppLocalizationsJa extends AppLocalizations {
   String get networkToolbox => 'ツールボックス';
 
   @override
-  String get networkToolboxDesc => 'DNS、診断、トラフィック統計をひとつに';
+  String get networkToolboxDesc => '出口 IP、DNS、通信量、接続ツール';
 
   @override
   String get toolboxTrafficDesc => '使用量、推移、アプリ別ランキング';
+
+  @override
+  String get toolboxExitIp => '出口 IP';
+
+  @override
+  String get toolboxExitIpDesc => '現在の IPv4 と IPv6 の出口アドレス';
+
+  @override
+  String get toolboxNodeDelay => 'ノード遅延テスト';
+
+  @override
+  String get toolboxObservedDns => 'コアが観測した DNS';
+
+  @override
+  String get toolboxTrafficStatistics => 'トラフィック統計';
+
+  @override
+  String get toolboxResetLayout => 'サイズを初期状態に戻す';
+
+  @override
+  String get toolboxCardSize => 'カードサイズ';
+
+  @override
+  String get toolboxSizeWide => '1 × 2';
+
+  @override
+  String get toolboxSizeLarge => '2 × 2';
+
+  @override
+  String get toolboxSizeExtraWide => '1 × 4';
+
+  @override
+  String get toolboxRouteTrace => 'ルートトレース';
+
+  @override
+  String get toolboxLocalPing => 'ローカルPing';
+
+  @override
+  String get toolboxMrsLookup => 'MRS検索';
+
+  @override
+  String get toolboxIperf3 => 'iPerf3';
+
+  @override
+  String get toolboxNatDetection => 'NAT検出';
+
+  @override
+  String get toolboxSpeedTest => '速度テスト';
+
+  @override
+  String get toolboxExitQuality => 'IP の品質とリスク情報';
+
+  @override
+  String get toolboxPingScope => '端末から ICMP エコーを 4 回送信します。TCP には切り替わりません。';
+
+  @override
+  String get toolboxPingInvalid =>
+      'ポートやパスを含まない IP アドレスまたは ASCII/Punycode ドメインを入力してください。';
+
+  @override
+  String get toolboxPingReplies => '応答数';
+
+  @override
+  String get toolboxPingLoss => 'パケット損失';
+
+  @override
+  String get toolboxPingAverage => '平均往復時間';
+
+  @override
+  String get toolboxNatScope =>
+      '同じ IPv4 UDP ソケットで 2 台の STUN サーバーのマッピングを比較します。NAT タイプや着信可否は判定しません。';
+
+  @override
+  String get toolboxNatSame => '両サーバーのマッピングが一致';
+
+  @override
+  String get toolboxNatDifferent => '両サーバーのマッピングが異なります';
+
+  @override
+  String get toolboxNatInsufficient => '応答が不足しており比較できません';
+
+  @override
+  String get toolboxNatNoResponse => '有効な応答なし';
+
+  @override
+  String get toolboxSpeedScope =>
+      'アプリの現在の経路で HTTPS 測定を行います。指定時間まで転送するため、通信量が多くなる場合があります。';
+
+  @override
+  String get toolboxSpeedSettings => '測定設定';
+
+  @override
+  String get toolboxSpeedSource => '測定先';
+
+  @override
+  String get toolboxSpeedDuration => '方向ごとの測定時間';
+
+  @override
+  String toolboxSpeedSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String toolboxSpeedRemaining(int seconds) {
+    return '残り $seconds 秒';
+  }
+
+  @override
+  String get toolboxSpeedDownloadOnly => 'ダウンロードのみ';
+
+  @override
+  String get toolboxSpeedSourceDownloadOnly => 'この測定先ではダウンロードのみ測定できます。';
+
+  @override
+  String get toolboxSpeedReady => '測定準備完了';
+
+  @override
+  String get toolboxSpeedSamples => 'ダウンロードの測定値';
+
+  @override
+  String get toolboxSpeedStart => '速度測定を開始';
+
+  @override
+  String get toolboxSpeedResponse => 'HTTPS 応答';
+
+  @override
+  String get toolboxSpeedVariation => '応答時間の変動';
+
+  @override
+  String get toolboxSpeedRetest => 'もう一度測定';
+
+  @override
+  String get toolboxRouteScope =>
+      'FlowCat の混合プロキシで TCP 接続を 1 回行い、その接続で観測したルールと出口チェーンを表示します。経由ホップは表示しません。';
+
+  @override
+  String get toolboxRouteInvalidTarget =>
+      'IP または ASCII/Punycode ドメインと、1〜65535 のポートを入力してください。';
+
+  @override
+  String get toolboxRouteNoEvidence => '対応するコア接続が観測されなかったため、ルートは不明です。';
+
+  @override
+  String get toolboxRouteObserved => '観測したルート';
+
+  @override
+  String get toolboxRouteDialFailed => '混合プロキシで宛先に接続できませんでした。';
+
+  @override
+  String get toolboxRouteChain => '出口チェーン';
+
+  @override
+  String get toolboxMrsScope =>
+      'ローカルにキャッシュされた Mihomo MRS ルールセットを 1 件確認します。DNS 解決や実際のルートの予測は行いません。';
+
+  @override
+  String get toolboxMrsLoadSources => 'ルールセットを読み込む';
+
+  @override
+  String get toolboxMrsNoSources => '現在のプロファイルにキャッシュ済み MRS はありません。';
+
+  @override
+  String get toolboxMrsInvalidTarget =>
+      'IP アドレスまたは ASCII/Punycode ドメインを入力してください。';
+
+  @override
+  String get toolboxMrsUnsupported => 'キャッシュ済みルールセットを読めないか、形式が非対応です。';
+
+  @override
+  String get toolboxMrsTooLarge => '安全に確認できるルールセットのサイズを超えています。';
+
+  @override
+  String get toolboxMrsTargetTypeMismatch =>
+      '対象の種類（ドメインまたは IP）をルールセットに合わせてください。';
+
+  @override
+  String get toolboxMrsMatched => 'このルールセットに一致';
+
+  @override
+  String get toolboxMrsNotMatched => 'このルールセットに一致なし';
+
+  @override
+  String get toolboxIperfServerHint => 'iPerf3 サーバーの IP またはドメイン';
+
+  @override
+  String get toolboxIperfDirection => '転送方向';
+
+  @override
+  String get toolboxIperfNote =>
+      'アクセス可能な iPerf3 サーバーを使用してください。アプリの通信経路を使う単一 TCP ストリームで、ノードは選択しません。';
+
+  @override
+  String get toolboxIperfLimits => '設定した時間、またはテストデータが 64 MiB に達すると終了します。';
+
+  @override
+  String get toolboxIperfInvalidServer =>
+      'URL やポートを含まない有効な IP またはドメインを入力してください。';
+
+  @override
+  String get toolboxIperfInvalidPort => '1〜65535 のポートを入力してください。';
+
+  @override
+  String get toolboxIperfRunning => 'TCP スループットを測定中…';
+
+  @override
+  String get toolboxIperfConnectionFailed => 'iPerf3 サーバーに接続できませんでした。';
+
+  @override
+  String get toolboxIperfProtocolError =>
+      'サーバーは対応する iPerf3 TCP テストを完了できませんでした。';
+
+  @override
+  String get toolboxIperfTimedOut => 'iPerf3 テストがタイムアウトしました。';
+
+  @override
+  String get toolboxIperfResult => 'iPerf3 の結果';
+
+  @override
+  String get toolboxIperfSender => '送信側';
+
+  @override
+  String get toolboxIperfReceiver => '受信側';
+
+  @override
+  String toolboxIperfMbps(String value) {
+    return '$value Mbps';
+  }
+
+  @override
+  String toolboxIperfElapsed(String value) {
+    return '$value 秒';
+  }
+
+  @override
+  String get toolboxSummaryStale => 'ルートまたは設定が変更されました。再度確認してください。';
+
+  @override
+  String get toolboxAdditionalChecks => 'その他のテスト';
+
+  @override
+  String get toolboxTopApps => 'アプリ別トラフィック';
 
   @override
   String get dnsLookup => 'DNS 検索';

@@ -1,10 +1,13 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/ip_quality/ip_quality_sheet.dart';
 import 'package:fl_clash/models/network_diagnostics.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 String diagnosticErrorLabel(BuildContext context, DiagnosticErrorKind error) {
@@ -114,7 +117,7 @@ class DiagnosticFact extends StatelessWidget {
   }
 }
 
-class DiagnosticExitCard extends StatelessWidget {
+class DiagnosticExitCard extends ConsumerWidget {
   const DiagnosticExitCard({
     super.key,
     required this.family,
@@ -127,64 +130,89 @@ class DiagnosticExitCard extends StatelessWidget {
   Future<void> _details(BuildContext context, DiagnosticExit result) {
     return showNestedSheet<void>(
       context,
-      builder: (context) {
-        final l10n = context.appLocalizations;
-        final time = DateFormat.yMd().add_Hms().format(
-          result.checkedAt.toLocal(),
-        );
-        return Scaffold(
-          title:
-              '${family == DiagnosticFamily.ipv4 ? 'IPv4' : 'IPv6'} · ${l10n.diagnosticsDetails}',
-          body: PrismListView(
-            itemCount: 1,
-            padding: context.listInsets.page(
-              top: context.sectionsTopPadding,
-              bottom: 20 + context.bottomInset,
+      builder: (_) => Consumer(
+        builder: (context, ref, _) {
+          final hidden = ref.watch(
+            appSettingProvider.select((state) => state.hideIp),
+          );
+          final l10n = context.appLocalizations;
+          final time = DateFormat.yMd().add_Hms().format(
+            result.checkedAt.toLocal(),
+          );
+          return Scaffold(
+            title:
+                '${family == DiagnosticFamily.ipv4 ? 'IPv4' : 'IPv6'} · ${l10n.diagnosticsDetails}',
+            leadingTitleGap: 8,
+            body: Builder(
+              builder: (bodyContext) => PrismListView(
+                itemCount: 1,
+                padding: bodyContext.listInsets.page(
+                  top: bodyContext.sectionsTopPadding,
+                  bottom: 20 + bodyContext.bottomInset,
+                ),
+                itemBuilder: (context, _) => generateSection(
+                  atTop: true,
+                  items: [
+                    for (final (label, value) in [
+                      (l10n.source, result.source),
+                      (l10n.diagnosticsCheckedAt, time),
+                      if (result.address case final address?)
+                        ('IP', hidden ? '*****' : address),
+                      if (result.country != null || result.region != null)
+                        (
+                          l10n.country,
+                          [
+                            result.country,
+                            result.region,
+                          ].whereType<String>().join(' · '),
+                        ),
+                      if (result.asn case final asn?)
+                        (l10n.diagnosticsAsn, asn),
+                      if (result.organization case final organization?)
+                        (l10n.diagnosticsOrganization, organization),
+                      if (result.geoSource case final source?)
+                        (l10n.diagnosticsDetails, source),
+                      if (result.errorKind case final error?)
+                        (l10n.error, diagnosticErrorLabel(context, error)),
+                      if (result.enrichmentErrorKind case final error?)
+                        (
+                          l10n.diagnosticsPartial,
+                          diagnosticErrorLabel(context, error),
+                        ),
+                      if (result.chains.isNotEmpty)
+                        (
+                          l10n.diagnosticsCurrentRoute,
+                          result.chains.reversed.join(' → '),
+                        ),
+                    ])
+                      ListItem(
+                        title: Text(label),
+                        subtitle: SelectableText(value),
+                      ),
+                    if (!hidden && result.address != null)
+                      ListItem(
+                        key: const ValueKey('diagnostics-exit-quality'),
+                        leading: const GlyphIcon(AppGlyphs.search),
+                        title: Text(l10n.toolboxExitQuality),
+                        subtitle: Text(l10n.detectionTip),
+                        onTap: () =>
+                            showIpQualitySheet(context, ip: result.address!),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            itemBuilder: (_, _) => generateSection(
-              atTop: true,
-              items: [
-                for (final (label, value) in [
-                  (l10n.source, result.source),
-                  (l10n.diagnosticsCheckedAt, time),
-                  if (result.address case final address?) ('IP', address),
-                  if (result.country != null || result.region != null)
-                    (
-                      l10n.country,
-                      [
-                        result.country,
-                        result.region,
-                      ].whereType<String>().join(' · '),
-                    ),
-                  if (result.asn case final asn?) (l10n.diagnosticsAsn, asn),
-                  if (result.organization case final organization?)
-                    (l10n.diagnosticsOrganization, organization),
-                  if (result.geoSource case final source?)
-                    (l10n.diagnosticsDetails, source),
-                  if (result.errorKind case final error?)
-                    (l10n.error, diagnosticErrorLabel(context, error)),
-                  if (result.enrichmentErrorKind case final error?)
-                    (
-                      l10n.diagnosticsPartial,
-                      diagnosticErrorLabel(context, error),
-                    ),
-                  if (result.chains.isNotEmpty)
-                    (
-                      l10n.diagnosticsCurrentRoute,
-                      result.chains.reversed.join(' → '),
-                    ),
-                ])
-                  ListItem(title: Text(label), subtitle: SelectableText(value)),
-              ],
-            ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(
+      appSettingProvider.select((state) => state.hideIp),
+    );
     final l10n = context.appLocalizations;
     final result = entry.value;
     final loading = entry.isLoading;
@@ -240,7 +268,11 @@ class DiagnosticExitCard extends StatelessWidget {
             ],
           ),
           SelectableText(
-            result?.address ?? '—',
+            result?.address == null
+                ? '—'
+                : hidden
+                ? '*****'
+                : result!.address!,
             style:
                 (family == DiagnosticFamily.ipv4
                         ? AppTextStyle.title1
@@ -272,12 +304,12 @@ class DiagnosticExitCard extends StatelessWidget {
                         .copyWith(color: context.colorScheme.onSurfaceVariant),
                   ),
                 ),
-                if (result.address case final address?)
+                if (!hidden && result.address != null)
                   IconButton(
                     icon: const GlyphIcon(AppGlyphs.copy),
                     tooltip: l10n.copy,
                     onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: address)),
+                        Clipboard.setData(ClipboardData(text: result.address!)),
                   ),
                 IconButton(
                   icon: const GlyphIcon(AppGlyphs.info),

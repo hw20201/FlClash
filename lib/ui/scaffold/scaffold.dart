@@ -80,6 +80,7 @@ class Scaffold extends StatefulWidget {
   final Widget? header;
   final bool? resizeToAvoidBottomInset;
   final VoidCallback? backAction;
+  final double leadingTitleGap;
 
   /// Puts the toggle of the sort mode in the bar.
   final bool canSort;
@@ -94,6 +95,7 @@ class Scaffold extends StatefulWidget {
     this.actions,
     this.statusActions = const [],
     this.backAction,
+    this.leadingTitleGap = 0,
     this.isLoading = false,
     this.searchState,
     this.searchActions = const [],
@@ -842,7 +844,7 @@ class ScaffoldState extends State<Scaffold>
               ? null
               : underField(searchLeading, _leadingUnderSearch),
           // The leading slot already trails its button by a margin.
-          titleSpacing: leading == null ? null : 0,
+          titleSpacing: leading == null ? null : widget.leadingTitleGap,
           title: hidesBar
               ? null
               : underField(

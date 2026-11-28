@@ -70,10 +70,261 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkToolbox => 'Toolbox';
 
   @override
-  String get networkToolboxDesc => 'DNS, diagnostics and traffic in one place';
+  String get networkToolboxDesc => 'Exit IP, DNS, traffic and connection tools';
 
   @override
   String get toolboxTrafficDesc => 'Usage, trends and application rankings';
+
+  @override
+  String get toolboxExitIp => 'Exit IP';
+
+  @override
+  String get toolboxExitIpDesc => 'Current IPv4 and IPv6 egress addresses';
+
+  @override
+  String get toolboxNodeDelay => 'Node delay test';
+
+  @override
+  String get toolboxObservedDns => 'Observed DNS';
+
+  @override
+  String get toolboxTrafficStatistics => 'Traffic statistics';
+
+  @override
+  String get toolboxResetLayout => 'Restore default sizes';
+
+  @override
+  String get toolboxCardSize => 'Card size';
+
+  @override
+  String get toolboxSizeWide => '1 × 2';
+
+  @override
+  String get toolboxSizeLarge => '2 × 2';
+
+  @override
+  String get toolboxSizeExtraWide => '1 × 4';
+
+  @override
+  String get toolboxRouteTrace => 'Route trace';
+
+  @override
+  String get toolboxLocalPing => 'Local ping';
+
+  @override
+  String get toolboxMrsLookup => 'MRS lookup';
+
+  @override
+  String get toolboxIperf3 => 'iPerf3';
+
+  @override
+  String get toolboxNatDetection => 'NAT detection';
+
+  @override
+  String get toolboxSpeedTest => 'Speed test';
+
+  @override
+  String get toolboxExitQuality => 'IP quality and risk flags';
+
+  @override
+  String get toolboxPingScope =>
+      'Sends four ICMP echo requests from this device; there is no TCP fallback.';
+
+  @override
+  String get toolboxPingInvalid =>
+      'Enter an IP address or an ASCII/Punycode domain without a port or path.';
+
+  @override
+  String get toolboxPingReplies => 'Replies';
+
+  @override
+  String get toolboxPingLoss => 'Packet loss';
+
+  @override
+  String get toolboxPingAverage => 'Average RTT';
+
+  @override
+  String get toolboxNatScope =>
+      'Compares IPv4 UDP mappings reported by two STUN servers on one socket. This does not identify a NAT type or verify inbound reachability.';
+
+  @override
+  String get toolboxNatSame => 'Both servers reported the same mapping';
+
+  @override
+  String get toolboxNatDifferent => 'The servers reported different mappings';
+
+  @override
+  String get toolboxNatInsufficient => 'Too few replies to compare mappings';
+
+  @override
+  String get toolboxNatNoResponse => 'No valid response';
+
+  @override
+  String get toolboxSpeedScope =>
+      'HTTPS test over the app’s current network path. Transfers run for the selected time and may use substantial data.';
+
+  @override
+  String get toolboxSpeedSettings => 'Test settings';
+
+  @override
+  String get toolboxSpeedSource => 'Test source';
+
+  @override
+  String get toolboxSpeedDuration => 'Time per direction';
+
+  @override
+  String toolboxSpeedSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String toolboxSpeedRemaining(int seconds) {
+    return '$seconds s remaining';
+  }
+
+  @override
+  String get toolboxSpeedDownloadOnly => 'Download only';
+
+  @override
+  String get toolboxSpeedSourceDownloadOnly =>
+      'This source only measures downloads.';
+
+  @override
+  String get toolboxSpeedReady => 'Ready to test';
+
+  @override
+  String get toolboxSpeedSamples => 'Download samples';
+
+  @override
+  String get toolboxSpeedStart => 'Start speed test';
+
+  @override
+  String get toolboxSpeedResponse => 'HTTPS response';
+
+  @override
+  String get toolboxSpeedVariation => 'Response variation';
+
+  @override
+  String get toolboxSpeedRetest => 'Test again';
+
+  @override
+  String get toolboxRouteScope =>
+      'Makes one TCP connection via FlowCat’s mixed proxy. Shows the rule and outbound chain observed for that connection, not network hops.';
+
+  @override
+  String get toolboxRouteInvalidTarget =>
+      'Enter an IP or ASCII/Punycode domain and a port from 1 to 65535.';
+
+  @override
+  String get toolboxRouteNoEvidence =>
+      'No matching Core connection was observed; the route is unknown.';
+
+  @override
+  String get toolboxRouteObserved => 'Observed route';
+
+  @override
+  String get toolboxRouteDialFailed =>
+      'The mixed proxy could not open the target connection.';
+
+  @override
+  String get toolboxRouteChain => 'Outbound chain';
+
+  @override
+  String get toolboxMrsScope =>
+      'Checks one locally cached Mihomo MRS rule set. Does not resolve DNS or predict the active route.';
+
+  @override
+  String get toolboxMrsLoadSources => 'Load rule sets';
+
+  @override
+  String get toolboxMrsNoSources =>
+      'No cached MRS rule sets in the current profile.';
+
+  @override
+  String get toolboxMrsInvalidTarget =>
+      'Enter an IP address or ASCII/Punycode domain.';
+
+  @override
+  String get toolboxMrsUnsupported =>
+      'This cached rule set could not be read or is not supported.';
+
+  @override
+  String get toolboxMrsTooLarge =>
+      'This rule set is too large to check safely.';
+
+  @override
+  String get toolboxMrsTargetTypeMismatch =>
+      'The target must match the selected rule set’s domain or IP type.';
+
+  @override
+  String get toolboxMrsMatched => 'Found in this rule set';
+
+  @override
+  String get toolboxMrsNotMatched => 'Not found in this rule set';
+
+  @override
+  String get toolboxIperfServerHint => 'iPerf3 server IP or domain';
+
+  @override
+  String get toolboxIperfDirection => 'Direction';
+
+  @override
+  String get toolboxIperfNote =>
+      'Use an iPerf3 server you can access. One TCP stream on this app’s network path; no proxy node selection.';
+
+  @override
+  String get toolboxIperfLimits =>
+      'Stops at the selected duration or 64 MiB of test data.';
+
+  @override
+  String get toolboxIperfInvalidServer =>
+      'Enter a valid server IP or domain without a URL or port.';
+
+  @override
+  String get toolboxIperfInvalidPort => 'Enter a port from 1 to 65535.';
+
+  @override
+  String get toolboxIperfRunning => 'Measuring TCP throughput…';
+
+  @override
+  String get toolboxIperfConnectionFailed =>
+      'Could not connect to the iPerf3 server.';
+
+  @override
+  String get toolboxIperfProtocolError =>
+      'The server did not complete the supported iPerf3 TCP test.';
+
+  @override
+  String get toolboxIperfTimedOut => 'The iPerf3 test timed out.';
+
+  @override
+  String get toolboxIperfResult => 'iPerf3 results';
+
+  @override
+  String get toolboxIperfSender => 'Sender';
+
+  @override
+  String get toolboxIperfReceiver => 'Receiver';
+
+  @override
+  String toolboxIperfMbps(String value) {
+    return '$value Mbps';
+  }
+
+  @override
+  String toolboxIperfElapsed(String value) {
+    return '$value s';
+  }
+
+  @override
+  String get toolboxSummaryStale =>
+      'The route or configuration changed. Run the check again.';
+
+  @override
+  String get toolboxAdditionalChecks => 'Additional checks';
+
+  @override
+  String get toolboxTopApps => 'Top applications';
 
   @override
   String get dnsLookup => 'DNS lookup';

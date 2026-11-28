@@ -70,11 +70,262 @@ class AppLocalizationsRu extends AppLocalizations {
   String get networkToolbox => 'Набор инструментов';
 
   @override
-  String get networkToolboxDesc => 'DNS, диагностика и трафик в одном месте';
+  String get networkToolboxDesc =>
+      'Выходной IP, DNS, трафик и инструменты подключения';
 
   @override
   String get toolboxTrafficDesc =>
       'Использование, динамика и рейтинг приложений';
+
+  @override
+  String get toolboxExitIp => 'Внешний IP';
+
+  @override
+  String get toolboxExitIpDesc => 'Текущие внешние адреса IPv4 и IPv6';
+
+  @override
+  String get toolboxNodeDelay => 'Проверка задержки узлов';
+
+  @override
+  String get toolboxObservedDns => 'DNS, замеченный ядром';
+
+  @override
+  String get toolboxTrafficStatistics => 'Статистика трафика';
+
+  @override
+  String get toolboxResetLayout => 'Вернуть размеры по умолчанию';
+
+  @override
+  String get toolboxCardSize => 'Размер карточки';
+
+  @override
+  String get toolboxSizeWide => '1 × 2';
+
+  @override
+  String get toolboxSizeLarge => '2 × 2';
+
+  @override
+  String get toolboxSizeExtraWide => '1 × 4';
+
+  @override
+  String get toolboxRouteTrace => 'Трассировка маршрута';
+
+  @override
+  String get toolboxLocalPing => 'Локальный Ping';
+
+  @override
+  String get toolboxMrsLookup => 'Поиск MRS';
+
+  @override
+  String get toolboxIperf3 => 'iPerf3';
+
+  @override
+  String get toolboxNatDetection => 'Обнаружение NAT';
+
+  @override
+  String get toolboxSpeedTest => 'Тест скорости';
+
+  @override
+  String get toolboxExitQuality => 'Качество IP и признаки риска';
+
+  @override
+  String get toolboxPingScope =>
+      'Четыре ICMP-запроса с устройства, без подмены на TCP.';
+
+  @override
+  String get toolboxPingInvalid =>
+      'Введите IP или домен ASCII/Punycode без порта и пути.';
+
+  @override
+  String get toolboxPingReplies => 'Ответы';
+
+  @override
+  String get toolboxPingLoss => 'Потеря пакетов';
+
+  @override
+  String get toolboxPingAverage => 'Средняя задержка RTT';
+
+  @override
+  String get toolboxNatScope =>
+      'Сравнивает отображения двух серверов STUN на одном UDP-сокете IPv4. Не определяет тип NAT или доступность входящих соединений.';
+
+  @override
+  String get toolboxNatSame => 'Оба сервера вернули одинаковое отображение';
+
+  @override
+  String get toolboxNatDifferent => 'Серверы вернули разные отображения';
+
+  @override
+  String get toolboxNatInsufficient => 'Недостаточно ответов для сравнения';
+
+  @override
+  String get toolboxNatNoResponse => 'Нет корректного ответа';
+
+  @override
+  String get toolboxSpeedScope =>
+      'Тест HTTPS через текущий сетевой маршрут приложения. Передача идёт заданное время и может расходовать много трафика.';
+
+  @override
+  String get toolboxSpeedSettings => 'Настройки теста';
+
+  @override
+  String get toolboxSpeedSource => 'Сервер тестирования';
+
+  @override
+  String get toolboxSpeedDuration => 'Время на направление';
+
+  @override
+  String toolboxSpeedSeconds(int seconds) {
+    return '$seconds с';
+  }
+
+  @override
+  String toolboxSpeedRemaining(int seconds) {
+    return 'Осталось $seconds с';
+  }
+
+  @override
+  String get toolboxSpeedDownloadOnly => 'Только загрузка';
+
+  @override
+  String get toolboxSpeedSourceDownloadOnly =>
+      'Этот сервер измеряет только входящую скорость.';
+
+  @override
+  String get toolboxSpeedReady => 'Готово к тесту';
+
+  @override
+  String get toolboxSpeedSamples => 'Замеры скорости загрузки';
+
+  @override
+  String get toolboxSpeedStart => 'Начать тест скорости';
+
+  @override
+  String get toolboxSpeedResponse => 'Ответ HTTPS';
+
+  @override
+  String get toolboxSpeedVariation => 'Разброс времени ответа';
+
+  @override
+  String get toolboxSpeedRetest => 'Повторить тест';
+
+  @override
+  String get toolboxRouteScope =>
+      'Одно TCP-подключение через смешанный прокси FlowCat. Показывает наблюдаемые правило и цепочку выхода, а не сетевые переходы.';
+
+  @override
+  String get toolboxRouteInvalidTarget =>
+      'Введите IP или домен ASCII/Punycode и порт от 1 до 65535.';
+
+  @override
+  String get toolboxRouteNoEvidence =>
+      'Соответствующее соединение не замечено ядром; маршрут неизвестен.';
+
+  @override
+  String get toolboxRouteObserved => 'Наблюдаемый маршрут';
+
+  @override
+  String get toolboxRouteDialFailed =>
+      'Смешанный прокси не смог подключиться к цели.';
+
+  @override
+  String get toolboxRouteChain => 'Цепочка выхода';
+
+  @override
+  String get toolboxMrsScope =>
+      'Проверяет один локальный кэш правил Mihomo MRS без запроса DNS или предсказания маршрута.';
+
+  @override
+  String get toolboxMrsLoadSources => 'Загрузить наборы правил';
+
+  @override
+  String get toolboxMrsNoSources =>
+      'В текущем профиле нет кэшированных наборов MRS.';
+
+  @override
+  String get toolboxMrsInvalidTarget => 'Введите IP или домен ASCII/Punycode.';
+
+  @override
+  String get toolboxMrsUnsupported =>
+      'Набор правил в кэше недоступен или не поддерживается.';
+
+  @override
+  String get toolboxMrsTooLarge =>
+      'Набор правил слишком велик для безопасной проверки.';
+
+  @override
+  String get toolboxMrsTargetTypeMismatch =>
+      'Тип цели должен совпадать с типом набора: домен или IP.';
+
+  @override
+  String get toolboxMrsMatched => 'Найдено в этом наборе правил';
+
+  @override
+  String get toolboxMrsNotMatched => 'Не найдено в этом наборе правил';
+
+  @override
+  String get toolboxIperfServerHint => 'IP или домен сервера iPerf3';
+
+  @override
+  String get toolboxIperfDirection => 'Направление';
+
+  @override
+  String get toolboxIperfNote =>
+      'Используйте доступный сервер iPerf3. Один поток TCP по маршруту приложения, без выбора узла прокси.';
+
+  @override
+  String get toolboxIperfLimits =>
+      'Остановка по выбранному времени или по достижении 64 МиБ тестовых данных.';
+
+  @override
+  String get toolboxIperfInvalidServer =>
+      'Введите IP или домен сервера без URL и порта.';
+
+  @override
+  String get toolboxIperfInvalidPort => 'Введите порт от 1 до 65535.';
+
+  @override
+  String get toolboxIperfRunning => 'Измерение пропускной способности TCP…';
+
+  @override
+  String get toolboxIperfConnectionFailed =>
+      'Не удалось подключиться к серверу iPerf3.';
+
+  @override
+  String get toolboxIperfProtocolError =>
+      'Сервер не завершил поддерживаемый TCP-тест iPerf3.';
+
+  @override
+  String get toolboxIperfTimedOut => 'Время ожидания теста iPerf3 истекло.';
+
+  @override
+  String get toolboxIperfResult => 'Результаты iPerf3';
+
+  @override
+  String get toolboxIperfSender => 'Отправитель';
+
+  @override
+  String get toolboxIperfReceiver => 'Получатель';
+
+  @override
+  String toolboxIperfMbps(String value) {
+    return '$value Мбит/с';
+  }
+
+  @override
+  String toolboxIperfElapsed(String value) {
+    return '$value с';
+  }
+
+  @override
+  String get toolboxSummaryStale =>
+      'Маршрут или конфигурация изменились. Запустите проверку ещё раз.';
+
+  @override
+  String get toolboxAdditionalChecks => 'Другие проверки';
+
+  @override
+  String get toolboxTopApps => 'Трафик приложений';
 
   @override
   String get dnsLookup => 'DNS-запрос';

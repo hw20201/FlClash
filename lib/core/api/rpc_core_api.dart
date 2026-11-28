@@ -29,12 +29,14 @@ final class RpcCoreApi implements CoreApi {
     Decoder<T> decode, {
     Object? params,
     Duration? timeout,
+    CoreCancellationToken? cancellation,
   }) {
     return client.call<T>(
       method,
       params: params,
       decode: decode,
       timeout: timeout,
+      cancellation: cancellation,
     );
   }
 
@@ -310,12 +312,17 @@ final class RpcCoreApi implements CoreApi {
   );
 
   @override
-  Future<List<ProviderInfo>> providers() => _call(
+  Future<List<ProviderInfo>> providers({
+    Duration? timeout,
+    CoreCancellationToken? cancellation,
+  }) => _call(
     'provider.list',
     (r) => [
       for (final item in _object(r)['providers'] as List)
         ProviderInfo.fromJson(_object(item)),
     ],
+    timeout: timeout,
+    cancellation: cancellation,
   );
 
   @override
@@ -334,12 +341,18 @@ final class RpcCoreApi implements CoreApi {
       _command('provider.sideLoad', params: {'name': name, 'data': data});
 
   @override
-  Future<TextOutput> dumpRuleSet(String profilePath, {String? outputFile}) =>
-      _call(
-        'ruleSet.dump',
-        (r) => TextOutput.fromJson(_object(r)),
-        params: {'profile': _profile(profilePath), ..._output(outputFile)},
-      );
+  Future<TextOutput> dumpRuleSet(
+    String profilePath, {
+    String? outputFile,
+    Duration? timeout,
+    CoreCancellationToken? cancellation,
+  }) => _call(
+    'ruleSet.dump',
+    (r) => TextOutput.fromJson(_object(r)),
+    params: {'profile': _profile(profilePath), ..._output(outputFile)},
+    timeout: timeout,
+    cancellation: cancellation,
+  );
 
   @override
   Future<Object?> ruleList() => _call('rule.list', (r) => _object(r));
