@@ -3,10 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:fl_clash/enum/enum.dart';
 
-import 'cancellation.dart';
 import 'dto.dart';
-
-export 'cancellation.dart';
 
 /// The options `config.apply` and `config.patch` carry to the Core.
 final class CoreOptionsArg {
@@ -258,10 +255,7 @@ abstract interface class CoreApi {
 
   Future<List<List<JsonMap>>> decodeLinks(List<String> lines);
 
-  Future<List<ProviderInfo>> providers({
-    Duration? timeout,
-    CoreCancellationToken? cancellation,
-  });
+  Future<List<ProviderInfo>> providers();
 
   Future<ProviderInfo?> provider(String name);
 
@@ -269,12 +263,7 @@ abstract interface class CoreApi {
 
   Future<void> sideLoadProvider(String name, String data);
 
-  Future<TextOutput> dumpRuleSet(
-    String profilePath, {
-    String? outputFile,
-    Duration? timeout,
-    CoreCancellationToken? cancellation,
-  });
+  Future<TextOutput> dumpRuleSet(String profilePath, {String? outputFile});
 
   Future<Object?> ruleList();
 
@@ -305,13 +294,6 @@ abstract interface class CoreApi {
   });
 
   Future<void> clearDnsCache();
-
-  Future<DnsQueryResult> queryDns(
-    String name, {
-    String type = 'A',
-    Duration? timeout,
-    CoreCancellationToken? cancellation,
-  });
 
   Stream<List<LogEntry>> watchLogs({LogLevel level = LogLevel.debug});
 
