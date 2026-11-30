@@ -2,12 +2,22 @@ name: android-apk
 
 on:
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: Android package to build
+        type: choice
+        default: release
+        options:
+          - release
+          - debug
+          - both
 
 permissions:
   contents: read
 
 jobs:
   android-debug:
+    if: inputs.build_type == 'debug' || inputs.build_type == 'both'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -26,7 +36,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.0'
+          flutter-version: '3.50.1'
           cache: false
 
       - name: Set up Android SDK
@@ -128,6 +138,7 @@ jobs:
         run: rm -f android/app/debug.keystore
 
   android-release:
+    if: inputs.build_type == '' || inputs.build_type == 'release' || inputs.build_type == 'both'
     runs-on: ubuntu-latest
     environment: flowcat-signing
     timeout-minutes: 60
@@ -147,7 +158,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.50.0'
+          flutter-version: '3.50.1'
           cache: false
 
       - name: Set up Android SDK
@@ -222,28 +233,69 @@ jobs:
             printf 'keyAlias=%s\n' "$FLOWCAT_KEY_ALIAS"
             printf 'keyPassword=%s\n' "$FLOWCAT_KEY_PASSWORD"
           } >> android/local.properties
+          fingerprint=$(keytool -exportcert -keystore android/app/keystore.jks -storepass:env FLOWCAT_STORE_PASSWORD -alias "$FLOWCAT_KEY_ALIAS" | sha256sum | cut -d ' ' -f 1)
+          echo "FLOWCAT_RELEASE_CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: flutter build apk --release --target-platform android-arm64
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi
 
-      - name: Verify APK signature
+      - name: Verify and stage release artifacts
         shell: bash
         run: |
           set -euo pipefail
-          apk=build/app/outputs/flutter-apk/app-release.apk
-          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
-          test -x "$signer"
-          "$signer" verify --verbose "$apk"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, struct, subprocess, zipfile
+
+          apk = pathlib.Path('build/app/outputs/flutter-apk/app-arm64-v8a-release.apk')
+          mapping = pathlib.Path('build/app/outputs/mapping/release/mapping.txt')
+          tools = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0'
+          certs = subprocess.check_output([str(tools / 'apksigner'), 'verify', '--verbose', '--print-certs', str(apk)], text=True)
+          fingerprints = re.findall(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', certs)
+          expected = os.environ['FLOWCAT_RELEASE_CERT_SHA256'].lower()
+          assert fingerprints and {value.lower() for value in fingerprints} == {expected}, 'Release certificate mismatch'
+          badging = subprocess.check_output([str(tools / 'aapt'), 'dump', 'badging', str(apk)], text=True)
+          package = re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
+          assert package and package[1] == 'io.github.hw20201.flowcat', 'Unexpected application ID'
+          assert 'application-debuggable' not in badging, 'Release is debuggable'
+          version = re.search(r'^version:\s*([^+\s]+)\+(\d+)', pathlib.Path('pubspec.yaml').read_text(), re.M)
+          assert package[3] == version[1] and int(package[2]) == int(version[2]) + 2000, 'Unexpected package version'
+          with zipfile.ZipFile(apk) as archive:
+              libraries = [name for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')]
+              abis = sorted({name.split('/')[1] for name in libraries})
+              assert abis == ['arm64-v8a'], f'Unexpected ABIs: {abis}'
+              assert {'libapp.so', 'libflutter.so'} <= {pathlib.PurePosixPath(name).name for name in libraries}, 'Missing AOT libraries'
+              for name in libraries:
+                  header = archive.read(name)[:20]
+                  assert header[:5] == b'\x7fELF\x02' and struct.unpack('<H', header[18:20])[0] == 183, f'Unexpected ELF: {name}'
+          assert mapping.is_file() and mapping.stat().st_size > 0, 'Missing R8 mapping'
+          sha256 = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          dist = pathlib.Path('dist/release')
+          dist.mkdir(parents=True, exist_ok=True)
+          target = dist / f'FlowCat-{package[3]}-{package[2]}-android-arm64-r8.apk'
+          shutil.copy2(apk, target)
+          (dist / 'SHA256SUMS').write_text(f'{sha256(target)}  {target.name}\n')
+          info = {'commit': os.environ['GITHUB_SHA'], 'run_url': f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}", 'package': package[1], 'version_name': package[3], 'version_code': int(package[2]), 'abis': abis, 'native_libraries': libraries, 'apk_sha256': sha256(target), 'certificate_sha256': expected, 'mapping_sha256': sha256(mapping), 'r8': True, 'shrink_resources': True, 'submodules': subprocess.check_output(['git', 'submodule', 'status'], text=True).splitlines()}
+          (dist / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n')
+          print(json.dumps(info, indent=2))
+          PY
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: flowcat-baseline-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: flowcat-release-arm64-r8
+          path: dist/release/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
+
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowcat-release-r8-mapping
+          path: build/app/outputs/mapping/release/
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Remove signing material
         if: always()
