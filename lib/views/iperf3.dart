@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form_row.dart';
 import 'package:fl_clash/features/network_toolbox/iperf3_client.dart';
+import 'package:fl_clash/features/network_toolbox/motion.dart';
 import 'package:fl_clash/models/toolbox_layout.dart';
 import 'package:fl_clash/providers/providers.dart' show appVisibleProvider;
 import 'package:fl_clash/providers/toolbox_tool_summary.dart';
@@ -180,82 +181,100 @@ class _Iperf3ViewState extends ConsumerState<Iperf3View> {
       spacing: 16,
       children: [
         Text(l10n.toolboxIperfNote, style: context.listCaptionStyle),
-        generateSection(
-          items: [
-            FormRow(
-              title: l10n.server,
-              invalid: _invalidHost,
-              trailing: _busy
-                  ? Text(_host.text.trim())
-                  : FormRowTextField(
-                      key: const ValueKey('iperf3-host'),
-                      controller: _host,
-                      hintText: l10n.toolboxIperfServerHint,
-                      keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      inputFormatters: [LengthLimitingTextInputFormatter(254)],
-                      onChanged: (_) => _configure(() => _invalidHost = false),
-                    ),
-            ),
-            FormRow(
-              title: l10n.port,
-              invalid: _invalidPort,
-              trailing: _busy
-                  ? Text(_port.text)
-                  : FormRowTextField(
-                      key: const ValueKey('iperf3-port'),
-                      controller: _port,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      autocorrect: false,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(5),
-                      ],
-                      onChanged: (_) => _configure(() => _invalidPort = false),
-                    ),
-            ),
-            if (_busy)
-              FormRow(
-                title: l10n.duration,
-                trailing: Text(l10n.secondsCount(_seconds)),
-              )
-            else
-              ListItem<int>.options(
-                title: Text(l10n.duration),
-                value: _seconds,
-                options: const [3, 5, 10],
-                textBuilder: l10n.secondsCount,
-                onChanged: (value) => _configure(() => _seconds = value),
-              ),
-          ],
-          footer: l10n.toolboxIperfLimits,
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Text(l10n.toolboxIperfDirection, style: context.listCaptionStyle),
-            if (_busy)
+        ToolboxResultTransition(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
               generateSection(
                 items: [
-                  ListItem(title: Text(_directionLabel(context, _direction))),
+                  FormRow(
+                    title: l10n.server,
+                    invalid: _invalidHost,
+                    trailing: _busy
+                        ? Text(_host.text.trim())
+                        : FormRowTextField(
+                            key: const ValueKey('iperf3-host'),
+                            controller: _host,
+                            hintText: l10n.toolboxIperfServerHint,
+                            keyboardType: TextInputType.url,
+                            textInputAction: TextInputAction.next,
+                            autocorrect: false,
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(254),
+                            ],
+                            onChanged: (_) =>
+                                _configure(() => _invalidHost = false),
+                          ),
+                  ),
+                  FormRow(
+                    title: l10n.port,
+                    invalid: _invalidPort,
+                    trailing: _busy
+                        ? Text(_port.text)
+                        : FormRowTextField(
+                            key: const ValueKey('iperf3-port'),
+                            controller: _port,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            autocorrect: false,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(5),
+                            ],
+                            onChanged: (_) =>
+                                _configure(() => _invalidPort = false),
+                          ),
+                  ),
+                  if (_busy)
+                    FormRow(
+                      title: l10n.duration,
+                      trailing: Text(l10n.secondsCount(_seconds)),
+                    )
+                  else
+                    ListItem<int>.options(
+                      title: Text(l10n.duration),
+                      value: _seconds,
+                      options: const [3, 5, 10],
+                      textBuilder: l10n.secondsCount,
+                      onChanged: (value) => _configure(() => _seconds = value),
+                    ),
                 ],
-              )
-            else
-              SegmentedControl<Iperf3Direction>(
-                key: const ValueKey('iperf3-direction'),
-                size: TonalButtonSize.section,
-                stretches: true,
-                segments: [
-                  for (final direction in Iperf3Direction.values)
-                    (direction, _directionLabel(context, direction)),
-                ],
-                value: _direction,
-                onChanged: (value) => _configure(() => _direction = value),
+                footer: l10n.toolboxIperfLimits,
               ),
-          ],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Text(
+                    l10n.toolboxIperfDirection,
+                    style: context.listCaptionStyle,
+                  ),
+                  if (_busy)
+                    generateSection(
+                      items: [
+                        ListItem(
+                          title: Text(_directionLabel(context, _direction)),
+                        ),
+                      ],
+                    )
+                  else
+                    SegmentedControl<Iperf3Direction>(
+                      key: const ValueKey('iperf3-direction'),
+                      size: TonalButtonSize.section,
+                      stretches: true,
+                      segments: [
+                        for (final direction in Iperf3Direction.values)
+                          (direction, _directionLabel(context, direction)),
+                      ],
+                      value: _direction,
+                      onChanged: (value) =>
+                          _configure(() => _direction = value),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
         Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -266,15 +285,20 @@ class _Iperf3ViewState extends ConsumerState<Iperf3View> {
             onPressed: _busy ? _active!.cancel : () => unawaited(_start()),
           ),
         ),
-        AnimatedSize(
-          duration: context.motionDuration(const Duration(milliseconds: 180)),
-          alignment: AlignmentDirectional.topStart,
-          curve: Curves.easeOutCubic,
+        ToolboxResultTransition(
+          stateKey: (
+            _busy,
+            _failure,
+            _invalidHost,
+            _invalidPort,
+            result != null,
+          ),
+          animate: !_invalidHost && !_invalidPort && _failure == null,
           child: result != null
               ? _Iperf3ResultCard(result: result)
               : message != null
               ? _status(context, message)
-              : const SizedBox.shrink(),
+              : null,
         ),
       ],
     );

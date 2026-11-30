@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/network_toolbox/module_card.dart';
+import 'package:fl_clash/features/network_toolbox/motion.dart';
 import 'package:fl_clash/features/network_toolbox/summaries.dart';
+import 'package:fl_clash/features/network_toolbox/value_motion.dart';
 import 'package:fl_clash/models/toolbox_layout.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/network_diagnostics.dart';
@@ -80,7 +82,7 @@ class _NetworkToolboxViewState extends ConsumerState<NetworkToolboxView>
         TickerMode.valuesOf(context).enabled &&
         ModalRoute.isCurrentOf(context) != false;
     if (!_pageActive && _resize != null) _clearResize(interrupted: true);
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (!_pageActive || MediaQuery.disableAnimationsOf(context)) {
       _entrance.value = 1;
     } else if (_entrance.isDismissed) {
       _entrance.forward();
@@ -225,20 +227,20 @@ class _NetworkToolboxViewState extends ConsumerState<NetworkToolboxView>
             final result = ref.watch(
               toolboxToolSummaryProvider.select((values) => values[module]),
             );
-            return Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                child: Text(
-                  result ?? context.appLocalizations.diagnosticsNotRun,
-                  key: ValueKey(result),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.footnote
-                      .of(context)
-                      .copyWith(color: context.colorScheme.onSurfaceVariant),
+            return SizedBox.expand(
+              child: ToolboxResultTransition(
+                stateKey: result,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    result ?? context.appLocalizations.diagnosticsNotRun,
+                    key: ValueKey(result),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  ),
                 ),
               ),
             );
@@ -258,9 +260,6 @@ class _NetworkToolboxViewState extends ConsumerState<NetworkToolboxView>
       // column for narrow windows / large text without changing stored sizes.
       final columns = constraints.maxWidth >= (280 * scale + gap) ? 4 : 2;
       final useMotion = !MediaQuery.disableAnimationsOf(context);
-      final duration = useMotion
-          ? const Duration(milliseconds: 210)
-          : Duration.zero;
       final cellWidth = math.max(
         1.0,
         (constraints.maxWidth - gap * (columns - 1)) / columns,
@@ -276,23 +275,30 @@ class _NetworkToolboxViewState extends ConsumerState<NetworkToolboxView>
         ...placements.where((item) => item.moduleId != active),
         ...placements.where((item) => item.moduleId == active),
       ];
-      return AnimatedContainer(
+      return ToolboxValueMotion<double>(
         key: const ValueKey('toolbox-grid'),
-        duration: duration,
+        duration: const Duration(milliseconds: 210),
         curve: Curves.easeOutCubic,
-        height: rows * (rowHeight + gap) - gap,
+        value: rows * (rowHeight + gap) - gap,
+        tween: (value) => Tween(begin: value),
+        builder: (_, height, child) => SizedBox(height: height, child: child),
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
             for (final item in ordered)
-              AnimatedPositioned(
+              ToolboxValueMotion<Rect>(
                 key: ValueKey('toolbox-placement-${item.moduleId.id}'),
-                duration: duration,
+                duration: const Duration(milliseconds: 210),
                 curve: Curves.easeOutCubic,
-                left: item.column * (cellWidth + gap),
-                top: item.row * (rowHeight + gap),
-                width: item.columnSpan * (cellWidth + gap) - gap,
-                height: item.rowSpan * (rowHeight + gap) - gap,
+                value: Rect.fromLTWH(
+                  item.column * (cellWidth + gap),
+                  item.row * (rowHeight + gap),
+                  item.columnSpan * (cellWidth + gap) - gap,
+                  item.rowSpan * (rowHeight + gap) - gap,
+                ),
+                tween: (value) => RectTween(begin: value),
+                builder: (_, rect, child) =>
+                    Positioned.fromRect(rect: rect, child: child!),
                 child: RepaintBoundary(
                   child: LayoutBuilder(
                     builder: (context, currentBounds) {
@@ -313,7 +319,10 @@ class _NetworkToolboxViewState extends ConsumerState<NetworkToolboxView>
                       return ToolboxModuleCard(
                         module: module,
                         size: item.size,
-                        summary: _summary(module, displayed),
+                        summary: MemoBuilder(
+                          inputs: [module, displayed],
+                          builder: (_) => _summary(module, displayed),
+                        ),
                         page: _pageFor(module),
                         entrance: useMotion
                             ? _cardEntrances[layout.moduleOrder.indexOf(module)]
@@ -386,32 +395,47 @@ class _NetworkToolboxViewState extends ConsumerState<NetworkToolboxView>
 }
 
 class _ResizeSession {
-  const _ResizeSession(this.module, this.start, {required this.growInward});
+  _ResizeSession(this.module, this.start, {required this.growInward});
   final ToolboxModuleId module;
   final ToolboxLayout start;
   final bool growInward;
+  int _xDirection = 0;
+  int _yDirection = 0;
+  bool _horizontal = false;
+
+  int _direction(double delta, int previous) {
+    if (delta >= 38) return 1;
+    if (delta <= -38) return -1;
+    if (previous > 0 && delta > 24) return 1;
+    if (previous < 0 && delta < -24) return -1;
+    return 0;
+  }
 
   ToolboxCardSize sizeFor(Offset delta, {required bool allowExtraWide}) {
-    const threshold = 38.0;
     final from = start.sizeOf(module);
     final x = delta.dx;
     final y = delta.dy;
-    final horizontal = x.abs() >= threshold && x.abs() > y.abs() * 1.20;
+    _xDirection = _direction(x, _xDirection);
+    _yDirection = _direction(y, _yDirection);
+    _horizontal =
+        _xDirection != 0 && x.abs() > y.abs() * (_horizontal ? 1 / 1.20 : 1.20);
     final canWiden = allowExtraWide && module.allows(ToolboxCardSize.extraWide);
-    final outward = growInward ? x < 0 : x > 0;
+    final outward = growInward ? _xDirection < 0 : _xDirection > 0;
     if (from == ToolboxCardSize.extraWide) {
-      if (y >= threshold &&
-          !horizontal &&
+      if (_yDirection > 0 &&
+          !_horizontal &&
           module.allows(ToolboxCardSize.large)) {
         return ToolboxCardSize.large;
       }
-      if ((horizontal && x < 0) || y <= -threshold) return ToolboxCardSize.wide;
-    } else if (horizontal && outward && canWiden) {
+      if ((_horizontal && _xDirection < 0) || _yDirection < 0) {
+        return ToolboxCardSize.wide;
+      }
+    } else if (_horizontal && outward && canWiden) {
       return ToolboxCardSize.extraWide;
-    } else if (y >= threshold && module.allows(ToolboxCardSize.large)) {
+    } else if (_yDirection > 0 && module.allows(ToolboxCardSize.large)) {
       return ToolboxCardSize.large;
     } else if (from == ToolboxCardSize.large &&
-        (y <= -threshold || (horizontal && !outward))) {
+        (_yDirection < 0 || (_horizontal && !outward))) {
       return ToolboxCardSize.wide;
     }
     return from;

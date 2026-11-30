@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/network_toolbox/value_motion.dart';
 import 'package:fl_clash/models/models.dart' show TrafficShowExt;
 import 'package:fl_clash/models/traffic_history.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -327,23 +327,25 @@ class _TrafficRankRow extends StatelessWidget {
               .of(context)
               .copyWith(color: context.colorScheme.onSurfaceVariant),
         ),
-        ClipPath(
-          clipper: const ShapeBorderClipper(shape: AppShape.full),
-          child: SizedBox(
-            height: 4,
-            child: ColoredBox(
-              color: context.colorScheme.primary.withValues(alpha: .1),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: fraction.clamp(0, 1)),
-                  duration: context.disableAnimations
-                      ? Duration.zero
-                      : const Duration(milliseconds: 250),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, value, _) => FractionallySizedBox(
-                    widthFactor: math.max(0, value),
-                    heightFactor: 1,
+        RepaintBoundary(
+          child: ClipPath(
+            clipper: const ShapeBorderClipper(shape: AppShape.full),
+            child: SizedBox(
+              height: 4,
+              child: ColoredBox(
+                color: context.colorScheme.primary.withValues(alpha: .1),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ToolboxValueMotion<double>(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                    value: fraction.clamp(0, 1),
+                    tween: (value) => Tween(begin: 0, end: value),
+                    builder: (_, value, child) => FractionallySizedBox(
+                      widthFactor: value.clamp(0, 1),
+                      heightFactor: 1,
+                      child: child,
+                    ),
                     child: ColoredBox(color: context.colorScheme.primary),
                   ),
                 ),

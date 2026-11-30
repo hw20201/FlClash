@@ -5,6 +5,7 @@ import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/features/dns_lookup/controller.dart';
 import 'package:fl_clash/features/form/form_row.dart';
 import 'package:fl_clash/features/network_diagnostics/exit_card.dart';
+import 'package:fl_clash/features/network_toolbox/motion.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/toolbox_dns_summary.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -284,10 +285,19 @@ class _DnsLookupViewState extends ConsumerState<DnsLookupView> {
                                 ),
                           ),
                         ),
-                      if (state.result case final result?)
-                        _DnsResponseCard(state: state, result: result)
-                      else
-                        _DnsLookupMessage(state: state),
+                      ToolboxResultTransition(
+                        key: const ValueKey('dns-lookup-result-transition'),
+                        stateKey: state.phase,
+                        animate:
+                            state.phase == DnsLookupPhase.loading ||
+                            state.phase == DnsLookupPhase.complete,
+                        child: state.result != null
+                            ? _DnsResponseCard(
+                                state: state,
+                                result: state.result!,
+                              )
+                            : _DnsLookupMessage(state: state),
+                      ),
                     ],
                   ),
                 ),

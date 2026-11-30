@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/dto.dart' show DelayResult;
 import 'package:fl_clash/features/network_diagnostics/exit_card.dart'
     show DiagnosticFact, DiagnosticStatus;
+import 'package:fl_clash/features/network_toolbox/motion.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/network_diagnostics.dart';
 import 'package:fl_clash/providers/network_diagnostics.dart';
@@ -319,86 +320,89 @@ class _PolicyPaneState extends ConsumerState<_PolicyPane> {
           ],
         ),
         const SizedBox(height: 16),
-        Card(
-          radius: AppCorner.xxl,
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
-                      children: [
-                        Text(
-                          l10n.delay,
-                          style: AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(
-                                color: context.colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                        Text(
-                          value != null && value >= 0 ? '$value ms' : '—',
-                          style: AppTextStyle.largeTitle.of(
-                            context,
-                            emphasized: true,
+        ToolboxResultTransition(
+          animate: !failed,
+          child: Card(
+            radius: AppCorner.xxl,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            l10n.delay,
+                            style: AppTextStyle.footnote
+                                .of(context)
+                                .copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
+                                ),
                           ),
-                        ),
-                      ],
+                          Text(
+                            value != null && value >= 0 ? '$value ms' : '—',
+                            style: AppTextStyle.largeTitle.of(
+                              context,
+                              emphasized: true,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    Flexible(
+                      child: DiagnosticStatus(
+                        label: _busy
+                            ? l10n.diagnosticsChecking
+                            : failed
+                            ? value == -1
+                                  ? l10n.timeout
+                                  : l10n.diagnosticsUnknownError
+                            : value != null
+                            ? l10n.diagnosticsAvailable
+                            : l10n.diagnosticsNotRun,
+                        color: failed
+                            ? context.colorScheme.error
+                            : value != null
+                            ? context.colorScheme.success
+                            : context.colorScheme.onSurfaceVariant,
+                        loading: _busy,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_result case final result?) ...[
+                  DiagnosticFact(
+                    label: l10n.diagnosticsTestObject,
+                    value: result.name,
                   ),
-                  Flexible(
-                    child: DiagnosticStatus(
-                      label: _busy
-                          ? l10n.diagnosticsChecking
-                          : failed
-                          ? value == -1
-                                ? l10n.timeout
-                                : l10n.diagnosticsUnknownError
-                          : value != null
-                          ? l10n.diagnosticsAvailable
-                          : l10n.diagnosticsNotRun,
-                      color: failed
-                          ? context.colorScheme.error
-                          : value != null
-                          ? context.colorScheme.success
-                          : context.colorScheme.onSurfaceVariant,
-                      loading: _busy,
-                    ),
+                  DiagnosticFact(
+                    label: l10n.source,
+                    value: diagnosticEndpoint(result.url),
                   ),
                 ],
-              ),
-              if (_result case final result?) ...[
-                DiagnosticFact(
-                  label: l10n.diagnosticsTestObject,
-                  value: result.name,
-                ),
-                DiagnosticFact(
-                  label: l10n.source,
-                  value: diagnosticEndpoint(result.url),
+                if (_checkedAt case final time?)
+                  DiagnosticFact(
+                    label: l10n.diagnosticsCheckedAt,
+                    value: DateFormat.Hms().format(time),
+                  ),
+                TonalButton(
+                  key: const ValueKey('diagnostics-delay-run'),
+                  size: TonalButtonSize.bar,
+                  glyph: AppGlyphs.bolt,
+                  label: l10n.diagnosticsTestDelay,
+                  onPressed: !route.live || _busy || test == null
+                      ? null
+                      : () => _test(test),
                 ),
               ],
-              if (_checkedAt case final time?)
-                DiagnosticFact(
-                  label: l10n.diagnosticsCheckedAt,
-                  value: DateFormat.Hms().format(time),
-                ),
-              TonalButton(
-                key: const ValueKey('diagnostics-delay-run'),
-                size: TonalButtonSize.bar,
-                glyph: AppGlyphs.bolt,
-                label: l10n.diagnosticsTestDelay,
-                onPressed: !route.live || _busy || test == null
-                    ? null
-                    : () => _test(test),
-              ),
-            ],
+            ),
           ),
         ),
         generateSection(

@@ -230,37 +230,38 @@ class _RouteTraceViewState extends ConsumerState<RouteTraceView> {
                 : null,
           ),
         ),
-        if (headline != null)
-          RuleToolResultCard(
-            key: const ValueKey('route-trace-result'),
-            headline: headline,
-            busy: request != null,
-            positive: observation != null && observation.failure == null,
-            error: _invalid || observation?.failure != null,
-            fields: [
-              if (observation != null) ...[
-                (
-                  label: l10n.rule,
-                  value: observation.rule.isEmpty
-                      ? l10n.diagnosticsUnavailable
-                      : [
-                          observation.rule,
-                          if (observation.rulePayload.isNotEmpty)
-                            observation.rulePayload,
-                        ].join(' · '),
-                ),
-                (
-                  label: l10n.toolboxRouteChain,
-                  value: observation.chains.isEmpty
-                      ? l10n.diagnosticsUnavailable
-                      : observation.chains.reversed.join(' → '),
-                ),
-                if (observation.destinationIp case final ip?)
-                  (label: l10n.ipAddress, value: ip),
-              ],
-            ],
-          ),
       ],
+      result: headline == null
+          ? null
+          : RuleToolResultCard(
+              key: const ValueKey('route-trace-result'),
+              headline: headline,
+              busy: request != null,
+              positive: observation != null && observation.failure == null,
+              error: _invalid || observation?.failure != null,
+              fields: [
+                if (observation != null) ...[
+                  (
+                    label: l10n.rule,
+                    value: observation.rule.isEmpty
+                        ? l10n.diagnosticsUnavailable
+                        : [
+                            observation.rule,
+                            if (observation.rulePayload.isNotEmpty)
+                              observation.rulePayload,
+                          ].join(' · '),
+                  ),
+                  (
+                    label: l10n.toolboxRouteChain,
+                    value: observation.chains.isEmpty
+                        ? l10n.diagnosticsUnavailable
+                        : observation.chains.reversed.join(' → '),
+                  ),
+                  if (observation.destinationIp case final ip?)
+                    (label: l10n.ipAddress, value: ip),
+                ],
+              ],
+            ),
     );
   }
 }

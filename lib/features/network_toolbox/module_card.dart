@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/network_toolbox/decorations.dart';
+import 'package:fl_clash/features/network_toolbox/value_motion.dart';
 import 'package:fl_clash/models/toolbox_layout.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
@@ -134,8 +135,7 @@ class ToolboxModuleCard extends StatelessWidget {
           ),
       ],
     );
-    final animation = entrance;
-    if (animation == null) return content;
+    final animation = entrance ?? const AlwaysStoppedAnimation<double>(1);
     return FadeTransition(
       opacity: animation,
       child: SlideTransition(
@@ -258,11 +258,12 @@ class _ResizeHandleState extends State<_ResizeHandle> {
                   dimension: 44,
                   child: Align(
                     alignment: const Alignment(0.26, 0.26),
-                    child: AnimatedScale(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 130),
-                      scale: active ? 1.08 : 1,
+                    child: ToolboxValueMotion<double>(
+                      duration: const Duration(milliseconds: 130),
+                      value: active ? 1.08 : 1,
+                      tween: (value) => Tween(begin: value),
+                      builder: (_, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
                       child: CustomPaint(
                         size: const Size.square(15),
                         painter: _HandlePainter(

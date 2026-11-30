@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/ip_quality/ip_quality_sheet.dart';
+import 'package:fl_clash/features/network_toolbox/motion.dart';
 import 'package:fl_clash/models/network_diagnostics.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
@@ -147,7 +148,7 @@ class DiagnosticExitCard extends ConsumerWidget {
               builder: (bodyContext) => PrismListView(
                 itemCount: 1,
                 padding: bodyContext.listInsets.page(
-                  top: bodyContext.sectionsTopPadding,
+                  top: bodyContext.contentTopPadding,
                   bottom: 20 + bodyContext.bottomInset,
                 ),
                 itemBuilder: (context, _) => generateSection(
@@ -245,81 +246,87 @@ class DiagnosticExitCard extends ConsumerWidget {
       key: ValueKey('diagnostics-exit-${family.name}'),
       radius: AppCorner.xxl,
       padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 16,
-        children: [
-          Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: Text(
-                  family == DiagnosticFamily.ipv4 ? 'IPv4' : 'IPv6',
-                  style: AppTextStyle.headline.of(context),
-                ),
-              ),
-              Flexible(
-                child: DiagnosticStatus(
-                  label: label,
-                  color: color,
-                  loading: loading,
-                ),
-              ),
-            ],
-          ),
-          SelectableText(
-            result?.address == null
-                ? '—'
-                : hidden
-                ? '*****'
-                : result!.address!,
-            style:
-                (family == DiagnosticFamily.ipv4
-                        ? AppTextStyle.title1
-                        : AppTextStyle.title3)
-                    .of(context, emphasized: true),
-          ),
-          if (location.isNotEmpty)
-            Text(location, style: AppTextStyle.subheadline.of(context)),
-          if (result?.organization case final organization?)
-            Text(
-              organization,
-              style: AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: context.colorScheme.onSurfaceVariant),
-            ),
-          if (result != null) ...[
+      child: ToolboxResultTransition(
+        animate: !hidden && (result == null || success),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              spacing: 8,
+              spacing: 12,
               children: [
                 Expanded(
                   child: Text(
-                    [
-                      ?result.asn,
-                      DateFormat.Hm().format(result.checkedAt.toLocal()),
-                    ].join(' · '),
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                    family == DiagnosticFamily.ipv4 ? 'IPv4' : 'IPv6',
+                    style: AppTextStyle.headline.of(context),
                   ),
                 ),
-                if (!hidden && result.address != null)
-                  IconButton(
-                    icon: const GlyphIcon(AppGlyphs.copy),
-                    tooltip: l10n.copy,
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: result.address!)),
+                Flexible(
+                  child: DiagnosticStatus(
+                    label: label,
+                    color: color,
+                    loading: loading,
                   ),
-                IconButton(
-                  icon: const GlyphIcon(AppGlyphs.info),
-                  tooltip: l10n.diagnosticsDetails,
-                  onPressed: () => _details(context, result),
                 ),
               ],
             ),
+            SelectableText(
+              result?.address == null
+                  ? '—'
+                  : hidden
+                  ? '*****'
+                  : result!.address!,
+              style:
+                  (family == DiagnosticFamily.ipv4
+                          ? AppTextStyle.title1
+                          : AppTextStyle.title3)
+                      .of(context, emphasized: true),
+            ),
+            if (location.isNotEmpty)
+              Text(location, style: AppTextStyle.subheadline.of(context)),
+            if (result?.organization case final organization?)
+              Text(
+                organization,
+                style: AppTextStyle.footnote
+                    .of(context)
+                    .copyWith(color: context.colorScheme.onSurfaceVariant),
+              ),
+            if (result != null) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: Text(
+                      [
+                        ?result.asn,
+                        DateFormat.Hm().format(result.checkedAt.toLocal()),
+                      ].join(' · '),
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                  if (!hidden && result.address != null)
+                    IconButton(
+                      icon: const GlyphIcon(AppGlyphs.copy),
+                      tooltip: l10n.copy,
+                      onPressed: () => Clipboard.setData(
+                        ClipboardData(text: result.address!),
+                      ),
+                    ),
+                  IconButton(
+                    icon: const GlyphIcon(AppGlyphs.info),
+                    tooltip: l10n.diagnosticsDetails,
+                    onPressed: () => _details(context, result),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

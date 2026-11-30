@@ -11,17 +11,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'motion.dart';
 import 'probe_run.dart';
-
-Widget _reveal(BuildContext context, Widget child) {
-  if (MediaQuery.disableAnimationsOf(context)) return child;
-  return AnimatedSize(
-    duration: const Duration(milliseconds: 180),
-    alignment: AlignmentDirectional.topStart,
-    curve: Curves.easeOutCubic,
-    child: child,
-  );
-}
 
 String probeNumber(BuildContext context, num value, {int digits = 1}) =>
     (NumberFormat.decimalPattern(Localizations.localeOf(context).toString())
@@ -168,39 +159,48 @@ abstract class ToolboxProbeState<W extends ConsumerStatefulWidget, R>
                     ?form,
                     hero(action),
                   ],
-                  if (report != null) _reveal(context, report),
-                  _reveal(
-                    context,
-                    showStatus
-                        ? Card(
-                            key: ValueKey(
-                              '$id-${busy ? 'running' : 'message'}',
-                            ),
-                            inert: true,
-                            radius: AppCorner.lg,
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              spacing: 10,
-                              children: [
-                                if (busy)
-                                  const RepaintBoundary(
-                                    child: ActivityIndicator(size: 18),
+                  ToolboxResultTransition(
+                    key: ValueKey('$id-result-transition'),
+                    stateKey: (busy, message, result != null),
+                    animate: message == null,
+                    child: report == null && !showStatus
+                        ? null
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 16,
+                            children: [
+                              ?report,
+                              if (showStatus)
+                                Card(
+                                  key: ValueKey(
+                                    '$id-${busy ? 'running' : 'message'}',
                                   ),
-                                Expanded(
-                                  child: Semantics(
-                                    liveRegion: true,
-                                    child: Text(
-                                      busy
-                                          ? busyLabel ??
-                                                l10n.diagnosticsChecking
-                                          : message!,
-                                    ),
+                                  inert: true,
+                                  radius: AppCorner.lg,
+                                  padding: const EdgeInsets.all(16),
+                                  child: Row(
+                                    spacing: 10,
+                                    children: [
+                                      if (busy)
+                                        const RepaintBoundary(
+                                          child: ActivityIndicator(size: 18),
+                                        ),
+                                      Expanded(
+                                        child: Semantics(
+                                          liveRegion: true,
+                                          child: Text(
+                                            busy
+                                                ? busyLabel ??
+                                                      l10n.diagnosticsChecking
+                                                : message!,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          )
-                        : const SizedBox.shrink(),
+                            ],
+                          ),
                   ),
                   if (hero != null && scope.isNotEmpty)
                     Text(scope, style: context.listCaptionStyle),

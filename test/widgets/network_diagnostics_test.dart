@@ -95,33 +95,34 @@ class _FixtureDiagnostics extends NetworkDiagnostics {
   void refresh(Iterable<DiagnosticFamily> targets) => refreshes++;
 }
 
-RoutedProbeState<DiagnosticFamily, DiagnosticExit> _exits() =>
-    RoutedProbeState({
-      for (final family in DiagnosticFamily.values)
-        family: ProbeEntry(
-          phase: ProbePhase.fresh,
-          stamp: RouteStamp(
-            coreEpoch: _liveRoute.coreEpoch,
-            routeVersion: _liveRoute.routeVersion,
-            hostEpoch: _liveRoute.hostEpoch,
-            proxied: _liveRoute.proxied,
-          ),
-          value: DiagnosticExit(
-            family: family,
-            address: family == DiagnosticFamily.ipv4 ? '192.0.2.42' : _longIpv6,
-            country: 'United Kingdom',
-            region: 'Greater London',
-            asn: 'AS64496',
-            organization: _organization,
-            source: family == DiagnosticFamily.ipv4
-                ? 'https://v4.example.test/ip'
-                : 'https://v6.example.test/ip',
-            geoSource: 'https://metadata.example.test/lookup',
-            checkedAt: _clock,
-            chains: const ['Fixture node', 'Fixture selector'],
-          ),
-        ),
-    });
+RoutedProbeState<DiagnosticFamily, DiagnosticExit> _exits({
+  String? geoSource,
+}) => RoutedProbeState({
+  for (final family in DiagnosticFamily.values)
+    family: ProbeEntry(
+      phase: ProbePhase.fresh,
+      stamp: RouteStamp(
+        coreEpoch: _liveRoute.coreEpoch,
+        routeVersion: _liveRoute.routeVersion,
+        hostEpoch: _liveRoute.hostEpoch,
+        proxied: _liveRoute.proxied,
+      ),
+      value: DiagnosticExit(
+        family: family,
+        address: family == DiagnosticFamily.ipv4 ? '192.0.2.42' : _longIpv6,
+        country: 'United Kingdom',
+        region: 'Greater London',
+        asn: 'AS64496',
+        organization: _organization,
+        source: family == DiagnosticFamily.ipv4
+            ? 'https://v4.example.test/ip'
+            : 'https://v6.example.test/ip',
+        geoSource: geoSource ?? 'https://metadata.example.test/lookup',
+        checkedAt: _clock,
+        chains: const ['Fixture node', 'Fixture selector'],
+      ),
+    ),
+});
 
 DnsQuery _query({bool cached = false}) => DnsQuery(
   id: 7,
@@ -150,6 +151,7 @@ Future<({ProviderContainer container, GlobalKey shot})> _pump(
   Brightness brightness = Brightness.light,
   bool live = false,
   bool populated = false,
+  String? geoSource,
   _DiagnosticsPage page = _DiagnosticsPage.exit,
   List<DnsQuery> queries = const [],
   TrafficHistoryStore? traffic,
@@ -163,7 +165,7 @@ Future<({ProviderContainer container, GlobalKey shot})> _pump(
   _size(tester, size);
   final routes = _FixtureRoutes(live ? _liveRoute : const RouteState());
   final diagnostics = _FixtureDiagnostics(
-    populated ? _exits() : const RoutedProbeState(),
+    populated ? _exits(geoSource: geoSource) : const RoutedProbeState(),
   );
   final container = ProviderContainer(
     overrides: [
@@ -334,6 +336,108 @@ void main() {
     expect(diagnostics.refreshes, 0);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (device, size, textScale) in [
+    ('phone', const Size(390, 844), 1.0),
+    ('phone large text', const Size(390, 844), 1.6),
+    ('desktop', const Size(1280, 900), 1.0),
+  ]) {
+    testWidgets(
+      '$device exit details clear the header and scroll long metadata',
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final metadata = List.filled(
+          40,
+          'Fixture metadata remains selectable even when it wraps.',
+        ).join('\n');
+        await _pump(
+          tester,
+          size: size,
+          live: true,
+          populated: true,
+          geoSource: metadata,
+        );
+        final details = find.descendant(
+          of: _button('diagnostics-exit-ipv4'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is IconButton && widget.tooltip == 'Details',
+          ),
+        );
+        await tester.ensureVisible(details);
+        await tester.tap(details);
+        await tester.pumpAndSettle();
+
+        final source = find.text('Source');
+        final sourceValue = find.byWidgetPredicate(
+          (widget) =>
+              widget is SelectableText &&
+              widget.data == 'https://v4.example.test/ip',
+        );
+        final sourceRow = find.ancestor(
+          of: source,
+          matching: find.byWidgetPredicate((widget) => widget is ListItem),
+        );
+        final title = find.text('IPv4 · Details');
+        final close = find.byWidgetPredicate(
+          (widget) => widget is IconButton && widget.tooltip == 'Close',
+        );
+        expect(sourceRow, findsOneWidget);
+        expect(title, findsOneWidget);
+        expect(close, findsOneWidget);
+        expect(source.hitTestable(), findsOneWidget);
+        expect(sourceValue.hitTestable(), findsOneWidget);
+        final firstRow = tester.getRect(sourceRow);
+        expect(
+          firstRow.top,
+          greaterThanOrEqualTo(tester.getRect(title).bottom),
+        );
+        expect(
+          firstRow.top,
+          greaterThanOrEqualTo(tester.getRect(close).bottom),
+        );
+        expect(
+          MediaQuery.textScalerOf(tester.element(source)).scale(10),
+          closeTo(10 * textScale, .01),
+        );
+        expect(
+          find.byWidgetPredicate(
+            (widget) => widget is SelectableText && widget.data == metadata,
+          ),
+          findsOneWidget,
+        );
+
+        final list = find.ancestor(
+          of: source,
+          matching: find.byType(PrismListView),
+        );
+        final scrollable = find
+            .descendant(of: list, matching: find.byType(Scrollable))
+            .first;
+        final position = tester.state<ScrollableState>(scrollable).position;
+        final lastRow = _button('diagnostics-exit-quality');
+        expect(position.maxScrollExtent, greaterThan(0));
+        expect(lastRow.hitTestable(), findsNothing);
+        await tester.drag(
+          list,
+          Offset(0, -position.maxScrollExtent - tester.getSize(list).height),
+        );
+        await tester.pumpAndSettle();
+        expect(position.extentAfter, closeTo(0, .01));
+        expect(lastRow.hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(lastRow).bottom,
+          lessThanOrEqualTo(tester.getRect(list).bottom + .01),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.tap(close);
+        await tester.pumpAndSettle();
+        expect(find.text('Source'), findsNothing);
+        expect(find.byType(ExitIpView), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('observed DNS redacts credentials and never claims leak safety', (
     tester,
@@ -531,6 +635,8 @@ void main() {
       expect(find.text('47 ms'), findsOneWidget);
       expect(find.text(_testUrl), findsOneWidget);
       expect(tester.widget<TonalButton>(run).onPressed, isNotNull);
+      await tester.pumpAndSettle();
+      expect(run.hitTestable(), findsOneWidget);
       await tester.tap(run);
       await tester.pump();
       expect(find.text('47 ms'), findsNothing);

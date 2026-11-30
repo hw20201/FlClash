@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/network_toolbox/motion.dart';
 import 'package:fl_clash/models/common.dart' show DnsQueryExt;
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -78,49 +79,52 @@ class _ObservedDnsContent extends ConsumerWidget {
     final queries = ref.watch(dnsQueriesProvider.select((state) => state.list));
     final l10n = context.appLocalizations;
     final recent = queries.reversed.take(3).toList();
-    return generateSection(
-      atTop: true,
-      title: l10n.diagnosticsObservedDns,
-      actions: [
-        IconButtonData(
-          glyph: AppGlyphs.info,
-          tooltip: l10n.diagnosticsDetails,
-          onPressed: () => _explain(context),
-        ),
-      ],
-      footer: l10n.diagnosticsDnsUnverified,
-      items: recent.isEmpty
-          ? [
-              ListItem(
-                leading: const GlyphIcon(AppGlyphs.dns),
-                title: Text(l10n.diagnosticsNoDns),
-              ),
-            ]
-          : [
-              for (final query in recent)
+    return ToolboxResultTransition(
+      key: const ValueKey('observed-dns-region'),
+      child: generateSection(
+        atTop: true,
+        title: l10n.diagnosticsObservedDns,
+        actions: [
+          IconButtonData(
+            glyph: AppGlyphs.info,
+            tooltip: l10n.diagnosticsDetails,
+            onPressed: () => _explain(context),
+          ),
+        ],
+        footer: l10n.diagnosticsDnsUnverified,
+        items: recent.isEmpty
+            ? [
                 ListItem(
-                  title: Text(
-                    query.domain,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    '${query.type} · ${query.cached ? l10n.cache : diagnosticEndpoint(query.upstream)}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Text(
-                    query.isFailed ? l10n.error : '${query.delay} ms',
-                    style: AppTextStyle.footnote
-                        .of(context)
-                        .copyWith(
-                          color: query.isFailed
-                              ? context.colorScheme.error
-                              : context.colorScheme.onSurfaceVariant,
-                        ),
-                  ),
+                  leading: const GlyphIcon(AppGlyphs.dns),
+                  title: Text(l10n.diagnosticsNoDns),
                 ),
-            ],
+              ]
+            : [
+                for (final query in recent)
+                  ListItem(
+                    title: Text(
+                      query.domain,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      '${query.type} · ${query.cached ? l10n.cache : diagnosticEndpoint(query.upstream)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Text(
+                      query.isFailed ? l10n.error : '${query.delay} ms',
+                      style: AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(
+                            color: query.isFailed
+                                ? context.colorScheme.error
+                                : context.colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+              ],
+      ),
     );
   }
 }

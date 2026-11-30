@@ -2,11 +2,19 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
+import '../motion.dart';
+
 class RuleToolPage extends StatefulWidget {
-  const RuleToolPage({super.key, required this.title, required this.sections});
+  const RuleToolPage({
+    super.key,
+    required this.title,
+    required this.sections,
+    this.result,
+  });
 
   final String title;
   final List<Widget> sections;
+  final RuleToolResultCard? result;
 
   @override
   State<RuleToolPage> createState() => _RuleToolPageState();
@@ -46,7 +54,14 @@ class _RuleToolPageState extends State<RuleToolPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 16,
-                children: widget.sections,
+                children: [
+                  ...widget.sections,
+                  ToolboxResultTransition(
+                    stateKey: (widget.result?.busy, widget.result?.headline),
+                    animate: widget.result?.error != true,
+                    child: widget.result,
+                  ),
+                ],
               ),
             ),
           ),

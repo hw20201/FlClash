@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
@@ -9,6 +8,9 @@ import 'package:fl_clash/enum/enum.dart' show GroupType;
 import 'package:fl_clash/features/dns_lookup/controller.dart'
     show DnsLookupPhase;
 import 'package:fl_clash/features/network_toolbox/decorations.dart';
+import 'package:fl_clash/features/network_toolbox/module_card.dart';
+import 'package:fl_clash/features/network_toolbox/motion.dart';
+import 'package:fl_clash/features/network_toolbox/summaries.dart';
 import 'package:fl_clash/models/common.dart' show TrafficShowExt;
 import 'package:fl_clash/models/config.dart' show AppSettingProps;
 import 'package:fl_clash/models/models.dart' show Group, Profile, Proxy;
@@ -19,8 +21,8 @@ import 'package:fl_clash/providers/network_diagnostics.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/providers/toolbox_dns_summary.dart';
+import 'package:fl_clash/providers/toolbox_tool_summary.dart';
 import 'package:fl_clash/providers/traffic_history.dart';
-import 'package:fl_clash/providers/toolbox_dns_summary.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dns_lookup.dart';
@@ -138,6 +140,8 @@ typedef _ToolboxFixture = ({
   _FixtureDiagnostics diagnostics,
   TrafficHistoryStore traffic,
   void Function() pickRoute,
+  void Function(bool) setReducedMotion,
+  void Function(bool) setTickersEnabled,
   ModalRoute<dynamic>? Function() rootRoute,
 });
 
@@ -224,6 +228,9 @@ Future<_ToolboxFixture> _pumpToolbox(
   Size size = const Size(390, 844),
   double textScale = 1,
   bool disableAnimations = false,
+  bool tickersInitiallyEnabled = true,
+  bool settle = true,
+  TextDirection direction = TextDirection.ltr,
   TrafficHistoryStore? traffic,
   AppSettingProps? settings,
   RoutedProbeState<DiagnosticFamily, DiagnosticExit>? diagnosticsState,
@@ -234,6 +241,8 @@ Future<_ToolboxFixture> _pumpToolbox(
     diagnosticsState ?? const RoutedProbeState(),
   );
   final innerNavigator = GlobalKey<NavigatorState>();
+  final reducedMotion = ValueNotifier(disableAnimations);
+  final tickersEnabled = ValueNotifier(tickersInitiallyEnabled);
   final trafficStore = traffic ?? await _trafficStore(tester);
   final initialSettings =
       settings ??
@@ -271,11 +280,23 @@ Future<_ToolboxFixture> _pumpToolbox(
         homeBuilder: (child) => Builder(
           builder: (context) {
             root = ModalRoute.of(context);
-            return MediaQuery(
-              data: MediaQueryData(
-                size: size,
-                textScaler: TextScaler.linear(textScale),
-                disableAnimations: disableAnimations,
+            return ValueListenableBuilder(
+              valueListenable: reducedMotion,
+              builder: (context, disabled, navigator) => MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(textScale),
+                  disableAnimations: disabled,
+                ),
+                child: Directionality(
+                  textDirection: direction,
+                  child: ValueListenableBuilder(
+                    valueListenable: tickersEnabled,
+                    builder: (context, enabled, child) =>
+                        TickerMode(enabled: enabled, child: child!),
+                    child: navigator,
+                  ),
+                ),
               ),
               child: Navigator(
                 key: innerNavigator,
@@ -291,10 +312,12 @@ Future<_ToolboxFixture> _pumpToolbox(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
+    reducedMotion.dispose();
+    tickersEnabled.dispose();
   });
   return (
     container: container,
@@ -302,6 +325,8 @@ Future<_ToolboxFixture> _pumpToolbox(
     diagnostics: diagnostics,
     traffic: trafficStore,
     pickRoute: routes.pick,
+    setReducedMotion: (value) => reducedMotion.value = value,
+    setTickersEnabled: (value) => tickersEnabled.value = value,
     rootRoute: () => root,
   );
 }
@@ -392,6 +417,136 @@ void main() {
     final font = FontLoader('ToolboxFixture')..addFont(fontData);
     await font.load();
   });
+
+  Finder speedEntrance() => find
+      .descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is ToolboxModuleCard &&
+              widget.module == ToolboxModuleId.speedTest,
+        ),
+        matching: find.byType(FadeTransition),
+      )
+      .first;
+
+  for (final reducedMotion in [true, false]) {
+    final policy = reducedMotion ? 'reduced motion' : 'ticker mode';
+    testWidgets('entrance snaps under runtime $policy without replay', (
+      tester,
+    ) async {
+      final fixture = await _pumpToolbox(tester, settle: false);
+      final entrance = speedEntrance();
+      final element = tester.element(entrance);
+      await tester.pump(const Duration(milliseconds: 60));
+      double opacity() => tester.widget<FadeTransition>(entrance).opacity.value;
+      expect(opacity(), allOf(greaterThan(0), lessThan(1)));
+      final setDisabled = reducedMotion
+          ? fixture.setReducedMotion
+          : (bool value) => fixture.setTickersEnabled(!value);
+      setDisabled(true);
+      await tester.pump();
+      expect(opacity(), 1);
+      expect(tester.element(entrance), same(element));
+      await tester.pump(const Duration(milliseconds: 10));
+      setDisabled(false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 35));
+      expect(opacity(), 1);
+      expect(tester.element(entrance), same(element));
+      _expectNoResizeSideEffects(fixture);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'tool summaries snap under runtime $policy without stale text',
+      (tester) async {
+        final fixture = await _pumpToolbox(tester);
+        final writes = _recordLayoutWrites(fixture);
+        final results = fixture.container.read(
+          toolboxToolSummaryProvider.notifier,
+        );
+        const module = ToolboxModuleId.routeTrace;
+        results.setResult(module, 'First result');
+        await tester.pumpAndSettle();
+        results.setResult(module, 'Second result');
+        await tester.pump();
+        final current = find.text('Second result');
+        final element = tester.element(current);
+        final fade = find
+            .descendant(
+              of: find.descendant(
+                of: _byKey('toolbox-route-trace'),
+                matching: find.byType(ToolboxResultTransition),
+              ),
+              matching: find.byType(FadeTransition),
+            )
+            .first;
+        double opacity() => tester.widget<FadeTransition>(fade).opacity.value;
+        await tester.pump(const Duration(milliseconds: 45));
+        expect(opacity(), allOf(greaterThan(0), lessThan(1)));
+        expect(find.text('First result'), findsNothing);
+        final setDisabled = reducedMotion
+            ? fixture.setReducedMotion
+            : (bool value) => fixture.setTickersEnabled(!value);
+        setDisabled(true);
+        await tester.pump();
+        expect(opacity(), 1);
+        expect(tester.element(current), same(element));
+        results.setResult(module, 'Latest while disabled');
+        await tester.pump();
+        if (reducedMotion) {
+          expect(find.text('Second result'), findsNothing);
+          expect(find.text('Latest while disabled'), findsOneWidget);
+        } else {
+          expect(tester.element(current), same(element));
+          expect(
+            fixture.container.read(toolboxToolSummaryProvider)[module],
+            'Latest while disabled',
+          );
+        }
+        expect(opacity(), 1);
+        setDisabled(false);
+        await tester.pump();
+        final latest = find.text('Latest while disabled');
+        expect(find.text('Second result'), findsNothing);
+        final latestElement = tester.element(latest);
+        expect(opacity(), 1);
+        await tester.pump(const Duration(milliseconds: 35));
+        expect(opacity(), 1);
+        expect(tester.element(latest), same(latestElement));
+        results.setResult(module, 'New animated result');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 45));
+        expect(opacity(), allOf(greaterThan(0), lessThan(1)));
+        await tester.pumpAndSettle();
+        expect(opacity(), 1);
+        expect(writes, isEmpty);
+        _expectNoResizeSideEffects(fixture);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'initially hidden toolbox entrance renders complete without replay',
+    (tester) async {
+      final fixture = await _pumpToolbox(
+        tester,
+        tickersInitiallyEnabled: false,
+        settle: false,
+      );
+      final entrance = speedEntrance();
+      final element = tester.element(entrance);
+      expect(tester.widget<FadeTransition>(entrance).opacity.value, 1);
+      fixture.setTickersEnabled(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 35));
+      expect(tester.widget<FadeTransition>(entrance).opacity.value, 1);
+      expect(tester.element(entrance), same(element));
+      _expectNoResizeSideEffects(fixture);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('shows speed test full width at the top of the default toolbox', (
     tester,
@@ -711,6 +866,341 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final direction in TextDirection.values) {
+    testWidgets('summary text keeps its leading edge in $direction', (
+      tester,
+    ) async {
+      const module = ToolboxModuleId.routeTrace;
+      const previous = 'Previous first line\nSecond line\nThird line';
+      const current = 'OK';
+      final fixture = await _pumpToolbox(tester, direction: direction);
+      final writes = _recordLayoutWrites(fixture);
+      final results = fixture.container.read(
+        toolboxToolSummaryProvider.notifier,
+      );
+      results.setResult(module, previous);
+      await tester.pumpAndSettle();
+      final card = _byKey('toolbox-route-trace');
+      final bounds = tester.getRect(card);
+      results.setResult(module, current);
+      await tester.pump();
+      final text = find.text(current);
+      final switcher = find.ancestor(
+        of: text,
+        matching: find.byType(ToolboxResultTransition),
+      );
+      final slot = tester.getRect(switcher);
+      final first = tester.getRect(text);
+      expect(first.width, lessThan(slot.width));
+      expect(first.height, lessThan(slot.height));
+      expect(find.text(previous), findsNothing);
+      for (final step in [45, 90, 75]) {
+        final frame = tester.getRect(text);
+        expect(
+          direction == TextDirection.ltr ? frame.left : frame.right,
+          closeTo(direction == TextDirection.ltr ? slot.left : slot.right, .01),
+        );
+        expect(frame.center.dy, closeTo(slot.center.dy, .01));
+        expect(frame, first);
+        expect(tester.getRect(card), bounds);
+        await tester.pump(Duration(milliseconds: step));
+      }
+      expect(tester.getRect(text), first);
+      expect(find.text(previous), findsNothing);
+      expect(writes, isEmpty);
+      _expectNoResizeSideEffects(fixture);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (module, cardKey, direction) in [
+    (ToolboxModuleId.trafficStatistics, 'toolbox-traffic', const Offset(1, 0)),
+    (ToolboxModuleId.dnsLookup, 'toolbox-dns-lookup', const Offset(-1, 0)),
+    (ToolboxModuleId.exitIp, 'toolbox-exit-ip', const Offset(0, 1)),
+  ]) {
+    testWidgets('${module.id} resize holds through threshold jitter', (
+      tester,
+    ) async {
+      final fixture = await _pumpToolbox(tester);
+      final writes = _recordLayoutWrites(fixture);
+      final card = _byKey(cardKey);
+      final original = tester.getRect(card);
+      final origin = tester.getCenter(_resizeHandle(module));
+      final pointer = await tester.startGesture(origin);
+      Future<void> move(double distance) async {
+        await pointer.moveTo(origin + direction * distance);
+        await tester.pumpAndSettle();
+      }
+
+      await move(36);
+      expect(tester.getRect(card), original);
+      await move(42);
+      final expanded = tester.getRect(card);
+      expect(expanded, isNot(original));
+      for (final distance in [36.0, 40.0, 30.0, 25.0]) {
+        await move(distance);
+        expect(tester.getRect(card), expanded);
+        expect(writes, isEmpty);
+      }
+      await move(24);
+      expect(tester.getRect(card), original);
+      await move(36);
+      expect(tester.getRect(card), original);
+      await move(42);
+      expect(tester.getRect(card), expanded);
+      expect(_savedJson(fixture), ToolboxLayout.defaults().encode());
+      expect(writes, isEmpty);
+      await pointer.up();
+      await tester.pumpAndSettle();
+      expect(writes, [
+        ToolboxLayout.defaults()
+            .withSize(
+              module,
+              direction.dy > 0
+                  ? ToolboxCardSize.large
+                  : ToolboxCardSize.extraWide,
+            )
+            .encode(),
+      ]);
+      _expectNoResizeSideEffects(fixture);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('resize axis resists jitter and follows deliberate reversals', (
+    tester,
+  ) async {
+    const module = ToolboxModuleId.trafficStatistics;
+    final fixture = await _pumpToolbox(tester);
+    final writes = _recordLayoutWrites(fixture);
+    final card = _byKey('toolbox-traffic');
+    final original = tester.getRect(card);
+    final origin = tester.getCenter(_resizeHandle(module));
+    final pointer = await tester.startGesture(origin);
+    Future<void> move(Offset delta) async {
+      await pointer.moveTo(origin + delta);
+      await tester.pumpAndSettle();
+      expect(writes, isEmpty);
+    }
+
+    await move(const Offset(60, 48));
+    final horizontal = tester.getRect(card);
+    expect(horizontal.width, greaterThan(original.width));
+    expect(horizontal.height, original.height);
+    for (final y in [51.0, 48.0, 70.0]) {
+      await move(Offset(60, y));
+      expect(tester.getRect(card), horizontal);
+    }
+    await move(const Offset(60, 76));
+    final vertical = tester.getRect(card);
+    expect(vertical.width, original.width);
+    expect(vertical.height, greaterThan(original.height));
+    await move(const Offset(60, 68));
+    expect(tester.getRect(card), vertical);
+    await move(const Offset(80, 60));
+    expect(tester.getRect(card), horizontal);
+    await move(Offset.zero);
+    expect(tester.getRect(card), original);
+    await pointer.cancel();
+    await tester.pumpAndSettle();
+    expect(_savedJson(fixture), ToolboxLayout.defaults().encode());
+    expect(writes, isEmpty);
+    _expectNoResizeSideEffects(fixture);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final reducedMotion in [true, false]) {
+    for (final cancel in [false, true]) {
+      final policy = reducedMotion ? 'reduced motion' : 'ticker mode';
+      final behavior = reducedMotion
+          ? 'completes resize and preserves focus and drag'
+          : 'rolls back resize and preserves focus until release';
+      testWidgets('runtime $policy $behavior, cancel $cancel', (tester) async {
+        const module = ToolboxModuleId.trafficStatistics;
+        final fixture = await _pumpToolbox(tester);
+        final writes = _recordLayoutWrites(fixture);
+        final setDisabled = reducedMotion
+            ? fixture.setReducedMotion
+            : (bool disabled) => fixture.setTickersEnabled(!disabled);
+        final handle = _resizeHandle(module);
+        final element = tester.element(handle);
+        final state = tester.state(handle);
+        final focus = Focus.of(
+          tester.element(
+            find
+                .descendant(
+                  of: handle,
+                  matching: find.byType(RawGestureDetector),
+                )
+                .first,
+          ),
+        );
+        focus.requestFocus();
+        await tester.pump();
+        expect(focus.hasPrimaryFocus, isTrue);
+        final card = _byKey('toolbox-traffic');
+        final grid = _byKey('toolbox-grid');
+        final original = tester.getRect(card);
+        final originalGrid = tester.getSize(grid);
+        final gap = originalGrid.width - original.width * 2;
+        final target = Rect.fromLTWH(
+          original.left,
+          original.top,
+          originalGrid.width,
+          original.height,
+        );
+        final targetGrid = Size(
+          originalGrid.width,
+          originalGrid.height + original.height + gap,
+        );
+        double handleScale() => tester
+            .widget<Transform>(
+              find
+                  .descendant(of: handle, matching: find.byType(Transform))
+                  .first,
+            )
+            .transform
+            .entry(0, 0);
+        void expectPolicyGeometry() {
+          expect(tester.getRect(card), reducedMotion ? target : original);
+          expect(
+            tester.getSize(grid),
+            reducedMotion ? targetGrid : originalGrid,
+          );
+          expect(handleScale(), closeTo(1.08, .000001));
+          expect(tester.element(handle), same(element));
+          expect(tester.state(handle), same(state));
+          expect(focus.hasPrimaryFocus, isTrue);
+          expect(_savedJson(fixture), ToolboxLayout.defaults().encode());
+          expect(writes, isEmpty);
+        }
+
+        final pointer = await tester.startGesture(tester.getCenter(handle));
+        await pointer.moveBy(const Offset(64, 0));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 55));
+        expect(tester.getSize(card).width, greaterThan(original.width));
+        expect(tester.getSize(card).width, lessThan(target.width));
+        expect(tester.getSize(grid).height, lessThan(targetGrid.height));
+        expect(handleScale(), lessThan(1.08));
+        for (final disabled in [true, false, true]) {
+          setDisabled(disabled);
+          await tester.pump();
+          expectPolicyGeometry();
+          await tester.pump(const Duration(milliseconds: 1));
+          expectPolicyGeometry();
+          if (!reducedMotion && !disabled) {
+            await pointer.moveBy(const Offset(16, 0));
+            await tester.pumpAndSettle();
+            expectPolicyGeometry();
+          }
+        }
+        if (cancel) {
+          await pointer.cancel();
+        } else {
+          await pointer.up();
+        }
+        await tester.pumpAndSettle();
+        final committed = reducedMotion && !cancel;
+        final expected = committed
+            ? ToolboxLayout.defaults().withSize(
+                module,
+                ToolboxCardSize.extraWide,
+              )
+            : ToolboxLayout.defaults();
+        expect(_savedJson(fixture), expected.encode());
+        expect(writes, committed ? [expected.encode()] : isEmpty);
+        if (!reducedMotion) {
+          expect(tester.getRect(card), original);
+          expect(tester.getSize(grid), originalGrid);
+          fixture.setTickersEnabled(true);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(card), original);
+          expect(tester.getSize(grid), originalGrid);
+          expect(tester.element(handle), same(element));
+          expect(tester.state(handle), same(state));
+          expect(focus.hasPrimaryFocus, isTrue);
+          expect(writes, isEmpty);
+        }
+        await tester.tap(handle);
+        await tester.pumpAndSettle();
+        final next = expected.withSize(
+          module,
+          committed ? ToolboxCardSize.wide : ToolboxCardSize.large,
+        );
+        expect(_savedJson(fixture), next.encode());
+        expect(writes, [if (committed) expected.encode(), next.encode()]);
+        _expectNoResizeSideEffects(fixture);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('resize reuses summaries until their displayed variant changes', (
+    tester,
+  ) async {
+    const module = ToolboxModuleId.trafficStatistics;
+    final traffic = await _trafficStore(tester, seed: true);
+    final fixture = await _pumpToolbox(
+      tester,
+      traffic: traffic,
+      diagnosticsState: _diagnosticsWithExits(),
+    );
+    final writes = _recordLayoutWrites(fixture);
+    final summary = find.byType(ToolboxTrafficSummary);
+    final original = tester.widget<ToolboxTrafficSummary>(summary);
+    expect(original.size, ToolboxCardSize.wide);
+    expect(find.text('192.0.2.42'), findsOneWidget);
+    final pointer = await tester.startGesture(
+      tester.getCenter(_resizeHandle(module)),
+    );
+    await pointer.moveBy(const Offset(64, 0));
+    await tester.pump();
+    for (var frame = 0; frame < 2; frame++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(tester.widget<ToolboxTrafficSummary>(summary), same(original));
+    }
+    fixture.container
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(hideIp: true));
+    await tester.pump();
+    expect(find.text('192.0.2.42'), findsNothing);
+    expect(
+      tester.widget<ToolboxExitSummary>(find.byType(ToolboxExitSummary)).hideIp,
+      isTrue,
+    );
+    fixture.pickRoute();
+    await tester.pump();
+    expect(
+      tester
+          .widget<ToolboxExitSummary>(find.byType(ToolboxExitSummary))
+          .route
+          .picks,
+      1,
+    );
+    await tester.pumpAndSettle();
+    final expanded = tester.widget<ToolboxTrafficSummary>(summary);
+    expect(expanded.size, ToolboxCardSize.extraWide);
+    expect(expanded, isNot(same(original)));
+    expect(expanded.store, same(traffic));
+    final total = traffic.snapshot(TrafficHistoryPeriod.day).total.traffic.show;
+    expect(find.text(total), findsOneWidget);
+    await tester.runAsync(traffic.clear);
+    await tester.pump();
+    expect(find.text(total), findsNothing);
+    expect(
+      find.text(tester.element(summary).appLocalizations.trafficHistoryEmpty),
+      findsOneWidget,
+    );
+    expect(writes, [ToolboxLayout.defaults().encode()]);
+    await pointer.cancel();
+    await tester.pumpAndSettle();
+    expect(_savedJson(fixture), ToolboxLayout.defaults().encode());
+    expect(writes, [ToolboxLayout.defaults().encode()]);
+    _expectNoResizeSideEffects(fixture);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('a local node pick marks cached summaries stale', (tester) async {
     const longDomain = 'cached.example.test';

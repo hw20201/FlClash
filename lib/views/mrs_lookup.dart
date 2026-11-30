@@ -258,21 +258,22 @@ class _MrsLookupViewState extends ConsumerState<MrsLookupView> {
             ],
           ],
         ),
-        if (headline != null)
-          RuleToolResultCard(
-            key: const ValueKey('mrs-lookup-result'),
-            headline: headline,
-            busy: request != null,
-            positive: result?.status == MrsLookupStatus.matched,
-            error: _issue == _MrsIssue.invalid,
-            fields: [
-              if (result != null && source != null)
-                (label: l10n.source, value: source.name),
-              if (result?.pattern case final pattern?)
-                (label: l10n.rule, value: pattern),
-            ],
-          ),
       ],
+      result: headline == null
+          ? null
+          : RuleToolResultCard(
+              key: const ValueKey('mrs-lookup-result'),
+              headline: headline,
+              busy: request != null,
+              positive: result?.status == MrsLookupStatus.matched,
+              error: _issue == _MrsIssue.invalid,
+              fields: [
+                if (result != null && source != null)
+                  (label: l10n.source, value: source.name),
+                if (result?.pattern case final pattern?)
+                  (label: l10n.rule, value: pattern),
+              ],
+            ),
     );
   }
 }

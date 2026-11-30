@@ -6,7 +6,9 @@ import 'package:fl_clash/features/network_diagnostics/exit_card.dart'
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 
+import 'motion.dart';
 import 'probe_page.dart';
 import 'probe_run.dart';
 import 'speed_probe.dart';
@@ -31,131 +33,136 @@ class ToolboxSpeedContext extends StatelessWidget {
       inert: true,
       radius: AppCorner.xl,
       padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
-        children: [
-          Row(
-            spacing: 10,
-            children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: context.colorScheme.primary.withValues(alpha: 0.12),
-                  shape: AppShape.full,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: GlyphIcon(
-                    AppGlyphs.link,
-                    size: 18,
-                    color: context.colorScheme.primary,
+      child: ToolboxResultTransition(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            Row(
+              spacing: 10,
+              children: [
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: context.colorScheme.primary.withValues(alpha: 0.12),
+                    shape: AppShape.full,
                   ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Text(
-                      l10n.toolboxSpeedSettings,
-                      style: AppTextStyle.subheadline.of(
-                        context,
-                        emphasized: true,
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: GlyphIcon(
+                      AppGlyphs.link,
+                      size: 18,
+                      color: context.colorScheme.primary,
                     ),
-                    if (selected != null)
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
                       Text(
-                        selected.source.host,
-                        style: context.listCaptionStyle,
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (selected != null) ...[
-            if (busy) ...[
-              ListItem(
-                title: Text(l10n.toolboxSpeedSource),
-                trailing: Text(selected.source.label),
-                padding: EdgeInsets.zero,
-              ),
-              ListItem(
-                title: Text(l10n.toolboxSpeedDuration),
-                trailing: Text(
-                  l10n.toolboxSpeedSeconds(selected.duration.seconds),
-                ),
-                padding: EdgeInsets.zero,
-              ),
-            ] else ...[
-              const SizedBox(height: 4),
-              Text(l10n.toolboxSpeedSource, style: context.listCaptionStyle),
-              SegmentedControl<SpeedSource>(
-                key: const ValueKey('toolbox-speed-source'),
-                segments: [
-                  for (final source in SpeedSource.values)
-                    (source, source.label),
-                ],
-                value: selected.source,
-                onChanged: (source) => onChange(
-                  SpeedOptions(
-                    source: source,
-                    duration: selected.duration,
-                    downloadOnly: selected.downloadOnly,
-                  ),
-                ),
-                size: TonalButtonSize.compact,
-                stretches: true,
-              ),
-              const SizedBox(height: 4),
-              Text(l10n.toolboxSpeedDuration, style: context.listCaptionStyle),
-              SegmentedControl<SpeedDuration>(
-                key: const ValueKey('toolbox-speed-duration'),
-                segments: [
-                  for (final duration in SpeedDuration.values)
-                    (duration, l10n.toolboxSpeedSeconds(duration.seconds)),
-                ],
-                value: selected.duration,
-                onChanged: (duration) => onChange(
-                  SpeedOptions(
-                    source: selected.source,
-                    duration: duration,
-                    downloadOnly: selected.downloadOnly,
-                  ),
-                ),
-                size: TonalButtonSize.compact,
-                stretches: true,
-              ),
-            ],
-            if (selected.source.supportsUpload)
-              ListItem<bool>.toggle(
-                key: const ValueKey('toolbox-speed-download-only'),
-                title: Text(l10n.toolboxSpeedDownloadOnly),
-                value: selected.downloadOnly,
-                onChanged: busy
-                    ? null
-                    : (value) => onChange(
-                        SpeedOptions(
-                          source: selected.source,
-                          duration: selected.duration,
-                          downloadOnly: value,
+                        l10n.toolboxSpeedSettings,
+                        style: AppTextStyle.subheadline.of(
+                          context,
+                          emphasized: true,
                         ),
                       ),
-                padding: EdgeInsets.zero,
-              )
-            else
-              Text(
-                l10n.toolboxSpeedSourceDownloadOnly,
-                style: context.listCaptionStyle,
-              ),
-          ] else
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(l10n.loading, style: context.listCaptionStyle),
+                      if (selected != null)
+                        Text(
+                          selected.source.host,
+                          style: context.listCaptionStyle,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          Text(l10n.toolboxSpeedScope, style: context.listCaptionStyle),
-        ],
+            if (selected != null) ...[
+              if (busy) ...[
+                ListItem(
+                  title: Text(l10n.toolboxSpeedSource),
+                  trailing: Text(selected.source.label),
+                  padding: EdgeInsets.zero,
+                ),
+                ListItem(
+                  title: Text(l10n.toolboxSpeedDuration),
+                  trailing: Text(
+                    l10n.toolboxSpeedSeconds(selected.duration.seconds),
+                  ),
+                  padding: EdgeInsets.zero,
+                ),
+              ] else ...[
+                const SizedBox(height: 4),
+                Text(l10n.toolboxSpeedSource, style: context.listCaptionStyle),
+                SegmentedControl<SpeedSource>(
+                  key: const ValueKey('toolbox-speed-source'),
+                  segments: [
+                    for (final source in SpeedSource.values)
+                      (source, source.label),
+                  ],
+                  value: selected.source,
+                  onChanged: (source) => onChange(
+                    SpeedOptions(
+                      source: source,
+                      duration: selected.duration,
+                      downloadOnly: selected.downloadOnly,
+                    ),
+                  ),
+                  size: TonalButtonSize.compact,
+                  stretches: true,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.toolboxSpeedDuration,
+                  style: context.listCaptionStyle,
+                ),
+                SegmentedControl<SpeedDuration>(
+                  key: const ValueKey('toolbox-speed-duration'),
+                  segments: [
+                    for (final duration in SpeedDuration.values)
+                      (duration, l10n.toolboxSpeedSeconds(duration.seconds)),
+                  ],
+                  value: selected.duration,
+                  onChanged: (duration) => onChange(
+                    SpeedOptions(
+                      source: selected.source,
+                      duration: duration,
+                      downloadOnly: selected.downloadOnly,
+                    ),
+                  ),
+                  size: TonalButtonSize.compact,
+                  stretches: true,
+                ),
+              ],
+              if (selected.source.supportsUpload)
+                ListItem<bool>.toggle(
+                  key: const ValueKey('toolbox-speed-download-only'),
+                  title: Text(l10n.toolboxSpeedDownloadOnly),
+                  value: selected.downloadOnly,
+                  onChanged: busy
+                      ? null
+                      : (value) => onChange(
+                          SpeedOptions(
+                            source: selected.source,
+                            duration: selected.duration,
+                            downloadOnly: value,
+                          ),
+                        ),
+                  padding: EdgeInsets.zero,
+                )
+              else
+                Text(
+                  l10n.toolboxSpeedSourceDownloadOnly,
+                  style: context.listCaptionStyle,
+                ),
+            ] else
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l10n.loading, style: context.listCaptionStyle),
+              ),
+            Text(l10n.toolboxSpeedScope, style: context.listCaptionStyle),
+          ],
+        ),
       ),
     );
   }
@@ -220,9 +227,13 @@ class ToolboxSpeedHero extends StatelessWidget {
         : isUpload
         ? AppGlyphs.arrowUp
         : AppGlyphs.speed;
-    final motion = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 210);
+    final rateFormat =
+        NumberFormat.decimalPattern(Localizations.localeOf(context).toString())
+          ..minimumFractionDigits = 1
+          ..maximumFractionDigits = 1;
+    final rateStyle = AppTextStyle.largeTitle
+        .of(context, emphasized: true)
+        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     return Card(
       inert: true,
       shape: AppShape.all(AppCorner.xxl),
@@ -262,13 +273,8 @@ class ToolboxSpeedHero extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          begin: 0,
-                          end: ratio.clamp(0.0, 1.0).toDouble(),
-                        ),
-                        duration: motion,
-                        curve: Curves.easeOutCubic,
+                      child: _SpeedGaugeTween(
+                        value: ratio.clamp(0.0, 1.0).toDouble(),
                         builder: (_, value, _) => CustomPaint(
                           painter: _TransferArc(
                             value,
@@ -289,22 +295,15 @@ class ToolboxSpeedHero extends StatelessWidget {
                               if (rate == null)
                                 GlyphIcon(icon, size: 34, color: color)
                               else
-                                TweenAnimationBuilder<double>(
-                                  tween: Tween(begin: 0, end: rate),
-                                  duration: motion,
-                                  curve: Curves.easeOutCubic,
-                                  builder: (context, value, _) => Text(
-                                    probeNumber(context, value),
+                                _SpeedGaugeTween(
+                                  value: rate,
+                                  resetKey: (busy, phase),
+                                  builder: (_, value, _) => Text(
+                                    rateFormat.format(value),
                                     key: const ValueKey(
                                       'toolbox-speed-gauge-value',
                                     ),
-                                    style: AppTextStyle.largeTitle
-                                        .of(context, emphasized: true)
-                                        .copyWith(
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
+                                    style: rateStyle,
                                   ),
                                 ),
                               if (rate != null)
@@ -340,6 +339,58 @@ class ToolboxSpeedHero extends StatelessWidget {
   }
 }
 
+class _SpeedGaugeTween extends StatefulWidget {
+  const _SpeedGaugeTween({
+    required this.value,
+    required this.builder,
+    this.resetKey,
+  });
+
+  final double value;
+  final ValueWidgetBuilder<double> builder;
+  final Object? resetKey;
+
+  @override
+  State<_SpeedGaugeTween> createState() => _SpeedGaugeTweenState();
+}
+
+class _SpeedGaugeTweenState extends State<_SpeedGaugeTween> {
+  var _generation = 0;
+  var _animate = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animate =
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (_animate != animate) {
+      _animate = animate;
+      _generation++;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _SpeedGaugeTween oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetKey != widget.resetKey) _generation++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(_generation),
+      tween: Tween(
+        begin: _generation == 0 ? 0 : widget.value,
+        end: widget.value,
+      ),
+      duration: _animate ? const Duration(milliseconds: 210) : Duration.zero,
+      curve: Curves.easeOutCubic,
+      builder: widget.builder,
+    );
+  }
+}
+
 class _SpeedStages extends StatelessWidget {
   const _SpeedStages({
     required this.labels,
@@ -354,9 +405,12 @@ class _SpeedStages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 170);
+    final animate =
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    final duration = animate
+        ? const Duration(milliseconds: 170)
+        : Duration.zero;
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
@@ -366,6 +420,7 @@ class _SpeedStages extends StatelessWidget {
           Semantics(
             selected: running && i == phase,
             child: AnimatedContainer(
+              key: ValueKey(animate),
               duration: duration,
               decoration: ShapeDecoration(
                 color: colors.primary.withValues(
