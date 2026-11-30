@@ -36,20 +36,6 @@ class Preferences {
     return _instance!;
   }
 
-  Future<String?> getToolboxSpeedOptions() async {
-    try {
-      final preferences = await _store.value;
-      return preferences?.getString('toolboxSpeedOptions');
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> saveToolboxSpeedOptions(String value) async {
-    final preferences = await _store.value;
-    await preferences?.setString('toolboxSpeedOptions', value);
-  }
-
   Future<int> getVersion() async {
     final preferences = await _store.value;
     return preferences?.getInt('version') ?? 0;

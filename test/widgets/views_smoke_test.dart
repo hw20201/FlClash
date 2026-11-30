@@ -116,6 +116,43 @@ void main() {
     });
   }
 
+  testWidgets('tools retains settings after removing the toolbox', (
+    tester,
+  ) async {
+    const window = Size(1400, 1800);
+    tester.view.physicalSize = window;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).update((_) => window);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ToolsView()),
+      ),
+    );
+    await tester.pump();
+
+    for (final label in [
+      'Language',
+      'Theme',
+      'Backup and restore',
+      'Advanced configuration',
+      'General',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Toolbox'), findsNothing);
+    expect(tester.takeException(), null);
+  });
+
   final toolDestinations = <String, Type>{
     'Theme': ThemeView,
     'Backup and restore': BackupAndRestore,
