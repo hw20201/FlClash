@@ -13,6 +13,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:path/path.dart' as p;
 
 import '../helpers/app_paths.dart';
 import '../helpers/core_mocks.dart';
@@ -255,19 +256,121 @@ void main() {
       });
     });
 
-    test('validateConfigWithData validates a temporary copy', () async {
-      final home = Directory.systemTemp.createTempSync('validate_data_test');
-      addTearDown(() => home.deleteSync(recursive: true));
-      await useAppPaths(home);
-      String? validated;
-      when(() => api.validateConfig(any())).thenAnswer((invocation) async {
-        validated = invocation.positionalArguments.single as String;
-        expect(File(validated!).readAsStringSync(), 'a: 1');
-        return const [IssueInfo(message: 'bad')];
+    group('validateConfigWithData', () {
+      late Directory dir;
+      late Directory home;
+      late Directory temporary;
+      late Future<Directory> Function() supportDirectory;
+      late Future<Directory> Function() temporaryDirectory;
+
+      setUp(() async {
+        dir = Directory.systemTemp.createTempSync('validate_data_test');
+        await useAppPaths(dir);
+        supportDirectory = AppPath.supportDirectory;
+        temporaryDirectory = AppPath.temporaryDirectory;
+        home = await Directory(p.join(dir.path, 'support')).create();
+        temporary = await Directory(p.join(dir.path, 'temporary')).create();
+        AppPath.supportDirectory = () async => home;
+        AppPath.temporaryDirectory = () async => temporary;
+        await appPath.rebind();
       });
 
-      expect(await controller.validateConfigWithData('a: 1'.codeUnits), 'bad');
-      expect(File(validated!).existsSync(), isFalse);
+      tearDown(() async {
+        AppPath.supportDirectory = supportDirectory;
+        AppPath.temporaryDirectory = temporaryDirectory;
+        await appPath.rebind();
+        dir.deleteSync(recursive: true);
+      });
+
+      test('validates a temporary copy', () async {
+        String? validated;
+        when(() => api.validateConfig(any())).thenAnswer((invocation) async {
+          validated = invocation.positionalArguments.single as String;
+          expect(p.isWithin(home.path, validated!), isTrue);
+          expect(p.isWithin(temporary.path, validated!), isFalse);
+          expect(File(validated!).readAsStringSync(), 'a: 1');
+          return const [IssueInfo(message: 'bad')];
+        });
+
+        expect(
+          await controller.validateConfigWithData('a: 1'.codeUnits),
+          'bad',
+        );
+        expect(File(validated!).existsSync(), isFalse);
+      });
+
+      test('cleans staging after successful validation', () async {
+        String? validated;
+        when(() => api.validateConfig(any())).thenAnswer((invocation) async {
+          validated = invocation.positionalArguments.single as String;
+          expect(p.isWithin(home.path, validated!), isTrue);
+          expect(File(validated!).readAsStringSync(), 'a: 1');
+          return const [];
+        });
+
+        expect(
+          await controller.validateConfigWithData('a: 1'.codeUnits),
+          isNull,
+        );
+        expect(File(validated!).existsSync(), isFalse);
+        expect(p.isWithin(temporary.path, await appPath.tempFilePath), isTrue);
+      });
+
+      test('cleans staging when the Core throws', () async {
+        final error = StateError('validation failed');
+        String? validated;
+        when(() => api.validateConfig(any())).thenAnswer((invocation) async {
+          validated = invocation.positionalArguments.single as String;
+          expect(p.isWithin(home.path, validated!), isTrue);
+          expect(File(validated!).readAsStringSync(), 'a: 1');
+          throw error;
+        });
+
+        await expectLater(
+          controller.validateConfigWithData('a: 1'.codeUnits),
+          throwsA(same(error)),
+        );
+        expect(File(validated!).existsSync(), isFalse);
+      });
+
+      test('uses distinct files for concurrent validation', () async {
+        final ready = Completer<void>();
+        final release = Completer<List<IssueInfo>>();
+        final validated = <String>[];
+        final contents = <String>[];
+        when(() => api.validateConfig(any())).thenAnswer((invocation) {
+          final path = invocation.positionalArguments.single as String;
+          expect(p.isWithin(home.path, path), isTrue);
+          validated.add(path);
+          contents.add(File(path).readAsStringSync());
+          if (validated.length == 2) {
+            ready.complete();
+          }
+          return release.future;
+        });
+
+        final pending = Future.wait([
+          controller.validateConfigWithData('a: 1'.codeUnits),
+          controller.validateConfigWithData('b: 2'.codeUnits),
+        ]);
+        late List<String?> results;
+        try {
+          await Future.any([ready.future, pending.then<void>((_) {})]);
+          expect(validated.toSet(), hasLength(2));
+          expect(contents, unorderedEquals(['a: 1', 'b: 2']));
+          for (final path in validated) {
+            expect(File(path).existsSync(), isTrue);
+          }
+        } finally {
+          release.complete(const []);
+          results = await pending;
+        }
+
+        expect(results, [null, null]);
+        for (final path in validated) {
+          expect(File(path).existsSync(), isFalse);
+        }
+      });
     });
 
     test('updateConfig hands the patch to the Core', () async {

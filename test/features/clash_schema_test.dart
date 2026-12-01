@@ -45,6 +45,13 @@ void main() {
     expect(proxy.variants['nowhere']!['cipher']!.values, ['chacha', 'aes']);
   });
 
+  test('does not complete removed TUN and proxy IP stack modes', () {
+    expect(top['tun']!.listedFields, isNot(contains('stack')));
+    final ipStack = proxy.fieldsFor(null)['ip-stack']!;
+    expect(ipStack.listedFields, isNot(contains('mode')));
+    expect(ipStack.fields, contains('congestion-controller'));
+  });
+
   test('completes only the rule types Concord applies', () {
     expect(concordSupportedKeys('rule-types'), containsAll(ruleTypes.keys));
   });

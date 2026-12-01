@@ -89,6 +89,14 @@ class AppPath {
     return join(mTempDir.path, 'temp$uniqueId');
   }
 
+  Future<File> createCoreStagingFile() async {
+    final directory = Directory(join(await homeDirPath, 'staging'));
+    await directory.create(recursive: true);
+    return File(
+      join(directory.path, 'config-$uniqueId.yaml'),
+    ).create(exclusive: true);
+  }
+
   /// On Android the app's external downloads directory, the one the system
   /// download manager can write to.
   Future<String> get updateDirPath async {

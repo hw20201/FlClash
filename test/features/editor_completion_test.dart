@@ -59,12 +59,12 @@ void main() {
       expect(_inserted(completion, 'mixed-port'), 'mixed-port: ');
     });
 
-    test('omits disabled controllers and the listeners Concord ignores', () {
+    test('omits disabled controllers and completes listeners', () {
       final controllers = _labels(_complete('external-controller-|'));
       expect(controllers, isNot(contains('external-controller-tls')));
       expect(controllers, isNot(contains('external-controller-unix')));
       expect(controllers, isNot(contains('external-controller-pipe')));
-      expect(_labels(_complete('listen|')), isNot(contains('listeners')));
+      expect(_labels(_complete('listen|')), ['listeners']);
     });
 
     test('keeps dashes in the prefix and opens a sequence', () {
@@ -368,7 +368,7 @@ void main() {
       expect(_labels(script("({ type: 'vm|")), ['vmess']);
       expect(
         _labels(script("proxy.type === 'hyst|")),
-        unorderedEquals(['hysteria2', 'hysteria']),
+        unorderedEquals(['hysteria2', 'hysteria', 'hysteria2-realm']),
       );
     });
 
