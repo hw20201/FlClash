@@ -11,7 +11,6 @@ import 'package:fl_clash/widgets/group_visibility_form.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:prism_ui/inherited.dart';
 
 import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
@@ -351,7 +350,7 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: TestApp(child: ProxiesView()),
+            child: const TestApp(child: ProxiesView()),
           ),
         );
         await tester.pump(const Duration(milliseconds: 100));

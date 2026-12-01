@@ -401,7 +401,7 @@ void main() {
       onlyProxy: false,
     );
     store.recordConnections(
-      ConnectionsChanged(
+      const ConnectionsChanged(
         ConnectionDelta(
           opened: [
             ConnectionInfo(
@@ -413,7 +413,7 @@ void main() {
               destinationPort: 443,
               host: 'a.example',
               inboundType: 'mixed',
-              chains: const [],
+              chains: [],
               rule: 'RuleSet',
               rulePayload: 'video',
               upload: 0,
@@ -428,7 +428,7 @@ void main() {
               destinationPort: 443,
               host: 'b.example',
               inboundType: 'mixed',
-              chains: const [],
+              chains: [],
               rule: 'GeoIP',
               rulePayload: 'CN',
               upload: 0,

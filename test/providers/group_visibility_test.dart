@@ -33,14 +33,14 @@ void main() {
       overrides: [
         profilesProvider.overrideWith(
           () => TestProfiles([
-            Profile(
+            const Profile(
               id: 1,
               autoUpdateDuration: Duration.zero,
               currentGroupName: 'B',
               selectedMap: {'A': 'B'},
               hiddenGroupNames: {'B'},
             ),
-            Profile(
+            const Profile(
               id: 2,
               autoUpdateDuration: Duration.zero,
               hiddenGroupNames: {'A'},
