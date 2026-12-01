@@ -239,7 +239,7 @@ jobs:
       - name: Build signed release APK
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: flutter build apk --release --target-platform android-arm64 --split-per-abi
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=APP_ENV=stable
 
       - name: Verify and stage release artifacts
         shell: bash
