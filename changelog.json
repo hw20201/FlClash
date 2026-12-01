@@ -11,6 +11,192 @@
           "type": "feat",
           "entries": [
             {
+              "id": "6480c79",
+              "scope": "toolbox",
+              "text": "Remove the network toolbox, its diagnostic pages and remaining settings support",
+              "merges": [
+                "8570994",
+                "067c5fb",
+                "1b37227",
+                "659abe4",
+                "f2d043f"
+              ]
+            },
+            {
+              "id": "39834b4",
+              "scope": "proxies",
+              "text": "Choose which policy groups appear on the proxy page, with search and saved visibility settings that do not change routing"
+            },
+            {
+              "id": "d17fbb4",
+              "scope": "traffic",
+              "text": "Traffic history uses capsule bars with a full-width baseline, tap-to-inspect values and elastic growth when switching day, week or month",
+              "merges": [
+                "e476c93",
+                "c8fa799",
+                "947d538"
+              ]
+            },
+            {
+              "id": "9b282f3",
+              "scope": "nowhere",
+              "text": "Select the Morph cipher for Nowhere proxies"
+            },
+            {
+              "id": "79245a1",
+              "scope": "concord",
+              "text": "MITM module details open faster, and an invalid hostname shows why it was refused"
+            },
+            {
+              "id": "f98dac0",
+              "scope": "mitm",
+              "text": "The MITM hostname page also lists the hosts of each enabled module, one to a row, with excluded hosts tagged and refused ones marked with why; a module's hostname row opens the same list"
+            },
+            {
+              "id": "228d32b",
+              "scope": "concord",
+              "text": "A module's downloaded scripts and map-local files no longer show as missing on its page"
+            },
+            {
+              "id": "1ff6ba3",
+              "scope": "concord",
+              "text": "The Android app no longer crashes about a second after start when a plain DNS server answers",
+              "merges": [
+                "bdf83ca"
+              ]
+            },
+            {
+              "id": "f8c6ec0",
+              "scope": "concord",
+              "text": "AnyTLS downloads take less CPU",
+              "merges": [
+                "d591e28"
+              ]
+            },
+            {
+              "id": "abc9294",
+              "scope": "core",
+              "text": "Start without a profile: all traffic goes direct, with HTTPS decryption, modules and capture still working",
+              "merges": [
+                "38807f5"
+              ]
+            },
+            {
+              "id": "1ff8464",
+              "scope": "proxies",
+              "text": "Support smart proxy groups, which pick a node per site and switch to the next one when it fails, and the config editor offers them with their own options",
+              "merges": [
+                "7a4e77e"
+              ]
+            },
+            {
+              "id": "5834cc8",
+              "scope": "requests",
+              "text": "A connection's timeline shows which rule in the list routed it, when each step of setting it up happened with the DNS lookup and handshake times, the DNS lookups that gave its address, and why it ended or why its dial failed; a DNS query's details list the connections that used it, DNS queries that apps send show App as their initiator, and connections opened after the desktop core restarts no longer go missing from the requests page",
+              "merges": [
+                "86ee806"
+              ]
+            },
+            {
+              "id": "39cbdaf",
+              "scope": "requests",
+              "text": "Captured HTTP requests show the rule and chain each took, what answered or rewrote them and which module made each change, their status with its reason phrase, the header rewrite lines that acted, and each body's size and type; the HTTP segment shows only while decryption and capture are on, and HTTP capture moves into the requests menu",
+              "merges": [
+                "12c678e"
+              ]
+            },
+            {
+              "id": "b0ea5a9",
+              "scope": "dns",
+              "text": "With \"Append system DNS\" on, a module that replaces the nameservers no longer drops the system resolver.",
+              "merges": [
+                "d5fb2c5"
+              ]
+            },
+            {
+              "id": "6cd69cd",
+              "scope": "mitm",
+              "text": "MITM scripts that rewrite gRPC responses keep grpc-status, scripts that ask for full-header-mode run, a script's max-size can exceed one body's limit, and a script's $notification.post shows as a banner in the app while it is in front, opening its link after a confirmation.",
+              "merges": [
+                "2a10f30"
+              ]
+            },
+            {
+              "id": "21bc4aa",
+              "scope": "mitm",
+              "text": "MITM modules are read, merged and fetched by the core: the module page shows each line as the core reads it, SCRIPT rules and rule and dns scripts included, lists each module's remote files and fetches them again, says how many routing rules ask for extended matching, and moves a subscribed module to a new URL. A turned-off module keeps its remote files, and files no installed module reads any more are removed. A script line an argument fills in whole asks for consent, and a Loon cron expression an argument fills in runs. Adding, editing or updating a module needs the core running; until it has started FlowCat says so and leaves the module as it was.",
+              "merges": [
+                "dd0d629"
+              ]
+            },
+            {
+              "id": "9aaec79",
+              "scope": "core",
+              "text": "The app's own requests are never decrypted by MITM, and a core Android starts without the app, as from a quick settings tile, admits them and opens the external controller at once, decrypting only under a CA the device still trusts; with local authentication on, an IN-USER rule naming that user no longer matches them",
+              "merges": [
+                "e1ffe09"
+              ]
+            },
+            {
+              "id": "920c5ea",
+              "scope": "identity",
+              "text": "FlowCat RS installs beside FlClash with its own launcher icon, app data, autostart registration and helper services",
+              "merges": [
+                "999767c",
+                "f4d49e6",
+                "889a8ef",
+                "922a425"
+              ]
+            },
+            {
+              "id": "64c59a8",
+              "scope": "dashboard",
+              "text": "Services that did not start and config warnings show on the dashboard",
+              "merges": [
+                "abdc433",
+                "275f2fd"
+              ]
+            },
+            {
+              "id": "652b94c",
+              "scope": "concord",
+              "text": "URL-REGEX and USER-AGENT rules route each decrypted MITM request and Surge's REJECT variants answer requests by name; MITM hostname lists take Surge's <ip-address>, <ipv4-address>, <ipv6-address> and <simple-hostname> entries, so \"-<ip-address>, *\" no longer decrypts connections made straight to an address, and hostname-disabled takes entries out of the list; a request is rewritten in Surge's order, headers first and then the URL and Map Local; domain rules marked extended-matching also match the dialed name and the request Host header, and the SNI when domain sniffing is on; a module redirect to the gateway address is ignored instead of sending the browser to literal text",
+              "merges": [
+                "70cd9e8"
+              ]
+            },
+            {
+              "id": "2dedbe4",
+              "scope": "concord",
+              "text": "Modules and profiles may use Surge's SCRIPT rules and dns scripts (hosts entries written script:name), and a script that fails or runs out of time leaves the rule unmatched or the name to normal resolution; body rewrites may call jq 1.7 builtins such as IN and patterns may hold a \\cX escape; quoted values holding JSON, such as data=\"{\"code\":0}\", and body rewrites that start with a quoted JSON key keep their quotes; a Stash module's domain, ipcidr, yaml and mrs rule providers work, and a Surge DOMAIN-SET entry .example.com also covers example.com",
+              "merges": [
+                "84d975a"
+              ]
+            },
+            {
+              "id": "619edf5",
+              "scope": "core",
+              "text": "Built on the Concord core, with HTTPS decryption and rewrite modules in the Surge, Loon and Quantumult X formats",
+              "merges": [
+                "ef049e0",
+                "36f58dd"
+              ]
+            },
+            {
+              "id": "b9e5d32",
+              "scope": "dashboard",
+              "text": "Remove the exit map dashboard card and ignore it in saved dashboard layouts",
+              "merges": [
+                "50ef968",
+                "8035795",
+                "4ee45fd",
+                "ad0a5f8",
+                "31e1f9e",
+                "a02f0f2",
+                "1d1ddf9"
+              ]
+            },
+            {
               "id": "1951468",
               "scope": "about",
               "text": "Icons and even spacing for the update settings on the About page"
@@ -126,6 +312,144 @@
         {
           "type": "fix",
           "entries": [
+            {
+              "id": "9459296",
+              "scope": "core",
+              "text": "Remove vulnerable Curve25519 dependency versions by updating to the patched 5.1.0 backend"
+            },
+            {
+              "id": "6d93b8a",
+              "scope": "core",
+              "text": "Connection, traffic, DNS and log updates pause while the app is hidden"
+            },
+            {
+              "id": "bd4e09c",
+              "scope": "core",
+              "text": "Nowhere carrier connections use VPN-protected sockets"
+            },
+            {
+              "id": "6a50205",
+              "scope": "concord",
+              "text": "Subscription and rule-set downloads now send their requests the way mihomo does, fixing 403 responses from some sites"
+            },
+            {
+              "id": "1e8a3de",
+              "scope": "concord",
+              "text": "TUN mode on macOS creates its tunnel again instead of staying off while its switch shows on"
+            },
+            {
+              "id": "fb98ac2",
+              "scope": "mitm",
+              "text": "A module's USER-AGENT and URL-REGEX routing rules no longer show as an unsupported rule type, and a rule the core leaves out shows why"
+            },
+            {
+              "id": "13c4af5",
+              "scope": "mitm",
+              "text": "An enabled MITM module whose new URL, or whose restored file, needs consent is turned off until you agree again; a slow module update no longer undoes a URL change made while it ran; replacing an attached file no longer leaves the old copy on disk; module details say why a module cannot be read and keep their network changes when another module is unreadable; turning on a module always says when it runs scripts; and script notifications open only web links and no longer flood the screen with banners",
+              "merges": [
+                "0d7d864"
+              ]
+            },
+            {
+              "id": "b48b427",
+              "scope": "android",
+              "text": "On Android, a connection the system refused to exempt from the VPN is retried instead of being taken as exempt, an internal check in a bundled C library can no longer close the app, and the traffic in the notification no longer stops updating after the core catches up or reconnects and is no longer read while the screen is off",
+              "merges": [
+                "132a7b9"
+              ]
+            },
+            {
+              "id": "df0d984",
+              "scope": "android",
+              "text": "On Android, starting from the tile no longer waits forever when the core stops answering, starting with MITM modules on no longer waits about ten seconds per module and their routes apply from the first start, a start whose proxy listener fails reports the failure instead of showing the proxy running, and neither a slow certificate store nor a memory warning holds up the core or the app while it starts",
+              "merges": [
+                "41bba4a"
+              ]
+            },
+            {
+              "id": "d0e83e0",
+              "scope": "core",
+              "text": "A proxy picked from the external dashboard while a pick in the app is still pending is no longer lost, and a geo data update no longer shows as running forever after the app catches up with the core",
+              "merges": [
+                "487a279"
+              ]
+            },
+            {
+              "id": "5398e5e",
+              "scope": "core",
+              "text": "Connection and traffic lists no longer stop updating when events arrive while a large snapshot is being read or after the connection to the core drops while they were catching up, and a large connection snapshot is read off the UI thread; connections that open and close as you enter or leave a page showing traffic are no longer missing from the request history, and a request or connection left open across a core restart no longer shows requests from after the restart",
+              "merges": [
+                "9f09777"
+              ]
+            },
+            {
+              "id": "a3685d3",
+              "scope": "concord",
+              "text": "Hysteria2's initial-stream-receive-window and initial-connection-receive-window take effect, ShadowQUIC's zero-rtt is reported as ignored, and TUIC's reduce-rtt is accepted without effect, as in mihomo",
+              "merges": [
+                "af764e3"
+              ]
+            },
+            {
+              "id": "85e97e0",
+              "scope": "concord",
+              "text": "Template keys that hold YAML anchors, such as rule-anchor, no longer show up as unknown-key warnings",
+              "merges": [
+                "5362361"
+              ]
+            },
+            {
+              "id": "fbc2726",
+              "scope": "concord",
+              "text": "A config the core turns down no longer changes its geo data, user agent or trusted certificates",
+              "merges": [
+                "4207c72"
+              ]
+            },
+            {
+              "id": "d531cf3",
+              "scope": "network",
+              "text": "The TUN and WireGuard/MASQUE congestion control bbr now really runs BBR instead of CUBIC, and TCP congestion control no longer offers bbr3, which the core ran as cubic, and a saved bbr3 now reads as cubic",
+              "merges": [
+                "2df8d45"
+              ]
+            },
+            {
+              "id": "b62af45",
+              "scope": "concord",
+              "text": "The DNS listener stops with the proxy and frees its port; on Windows the core no longer disconnects when a TLS handshake through the BoringSSL backend (ECH or a client fingerprint) fails; subscriptions whose body is URL-safe base64 load their nodes; and a node's tfo works on macOS",
+              "merges": [
+                "a59dfac"
+              ]
+            },
+            {
+              "id": "2875621",
+              "scope": "concord",
+              "text": "Parallel downloads over the VPN no longer stall some of their connections, TCP uploads through the Android VPN no longer slow down after a dropped packet, and connections over WireGuard or TUN no longer stall under packet loss",
+              "merges": [
+                "5faeb4d"
+              ]
+            },
+            {
+              "id": "743dbb0",
+              "scope": "common",
+              "text": "Clearing a provider cache no longer fails if its file was already removed during a download"
+            },
+            {
+              "id": "b91d067",
+              "scope": "traffic",
+              "text": "Fix traffic chart overflow, month labels, ranking percentages and recorded runtime"
+            },
+            {
+              "id": "6107eb0",
+              "scope": "traffic",
+              "text": "Traffic history now counts traffic while the app is in the background, and the history sheet is easier to read"
+            },
+            {
+              "id": "1050647",
+              "scope": "home",
+              "text": "Skip the first-run disclaimer prompt"
+            },
             {
               "id": "0105a4f",
               "scope": "proxies",
@@ -273,6 +597,32 @@
           "type": "perf",
           "entries": [
             {
+              "id": "56a9cf9",
+              "scope": "concord",
+              "text": "WireGuard moves large transfers faster and with less CPU on Android and Linux"
+            },
+            {
+              "id": "1dbe774",
+              "scope": "route",
+              "text": "The MITM hostname list opens without a pause"
+            },
+            {
+              "id": "8bdaf4d",
+              "scope": "concord",
+              "text": "MITM scripts start several times faster and a dns script's server answers are cached for their TTL; large module sets load in about half the time and far less memory, with module files downloaded straight to disk; large map-local files stay on disk; and geo database updates no longer load the whole file into memory or keep the extra memory after a GeoSite update",
+              "merges": [
+                "c4bb56d"
+              ]
+            },
+            {
+              "id": "5849d79",
+              "scope": "concord",
+              "text": "MASQUE downloads are faster and use less CPU, uploads through TUN on Linux are back to full speed, XHTTP over HTTP/3 connections open about 20% faster and use about 20% less CPU on Linux and Android, VMess uploads with aes-128-cfb are faster, and AnyTLS uploads take less CPU",
+              "merges": [
+                "1c7f4cb"
+              ]
+            },
+            {
               "id": "c5c7ef0",
               "scope": "code_forge",
               "text": "Large files open in the editor without a pause"
@@ -318,7 +668,21 @@
       "omit": [
         "9281e12",
         "32e40e4",
-        "a8c4144"
+        "a8c4144",
+        "e0d0895",
+        "3172fb6",
+        "75b24b4",
+        "4f62e30",
+        "8340bd4",
+        "863d5ac",
+        "2e7123b",
+        "8e42329",
+        "73406ec",
+        "4e38ca5",
+        "874f2fc",
+        "47e03e5",
+        "8fc1e5a",
+        "bd1dbf2"
       ]
     },
     {
