@@ -50,6 +50,7 @@
 
 **Bug Fixes**
 
+- **core** Adapt profiles and editor to synced concord (7588714)
 - **core** Remove vulnerable Curve25519 dependency versions by updating to the patched 5.1.0 backend (9459296)
 - **core** Connection, traffic, DNS and log updates pause while the app is hidden (6d93b8a)
 - **core** Nowhere carrier connections use VPN-protected sockets (bd4e09c)

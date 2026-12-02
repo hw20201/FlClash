@@ -313,6 +313,11 @@
           "type": "fix",
           "entries": [
             {
+              "id": "7588714",
+              "scope": "core",
+              "text": "Adapt profiles and editor to synced concord"
+            },
+            {
               "id": "9459296",
               "scope": "core",
               "text": "Remove vulnerable Curve25519 dependency versions by updating to the patched 5.1.0 backend"
@@ -682,7 +687,8 @@
         "874f2fc",
         "47e03e5",
         "8fc1e5a",
-        "bd1dbf2"
+        "bd1dbf2",
+        "52318fd"
       ]
     },
     {
