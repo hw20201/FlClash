@@ -187,9 +187,7 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'dialer-proxy': ConcordTier.t0,
     'write-to-system': ConcordTier.t0,
   },
-  'mesh': {
-    'tailscale': ConcordTier.t1,
-  },
+  'mesh': {'tailscale': ConcordTier.t1},
   'mesh.tailscale': {
     'hostname': ConcordTier.t1,
     'auth-key': ConcordTier.t1,
