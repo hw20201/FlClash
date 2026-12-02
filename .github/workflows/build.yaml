@@ -285,9 +285,9 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       # The release budget in bytes for the desktop Core.
-      # Must stay above the release binary, which the vendored Nowhere
-      # protocol pushed past 30000000.
-      CORE_MAX_BYTES: 31000000
+      # Must stay above the release binary, which the upstream sync's
+      # mesh/tsnet, AnyTLS and REALITY work pushed past 35000000.
+      CORE_MAX_BYTES: 36000000
       CONCORD_REQUIRE_APP_TREE: '1'
     steps:
       - name: Checkout
