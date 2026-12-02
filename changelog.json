@@ -313,6 +313,11 @@
           "type": "fix",
           "entries": [
             {
+              "id": "cdd5d05",
+              "scope": "editor",
+              "text": "Emit one-entry tier sections on a single line"
+            },
+            {
               "id": "7588714",
               "scope": "core",
               "text": "Adapt profiles and editor to synced concord"
