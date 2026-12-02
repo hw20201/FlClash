@@ -15,6 +15,17 @@ String renderConcordTiers(ConcordSchema schema) {
     ..writeln()
     ..writeln('const concordKeyTiers = <String, Map<String, ConcordTier>>{');
   for (final MapEntry(key: section, value: tiers) in schema.sections.entries) {
+    // A one-entry section fits on a single line, which is also what
+    // `dart format` produces; emitting it split would fail the format
+    // check, while the formatted file would fail the generated-file test.
+    if (tiers.length == 1) {
+      final MapEntry(:key, :value) = tiers.entries.single;
+      final single = "  '$section': {'$key': ConcordTier.$value},";
+      if (single.length <= 80) {
+        out.writeln(single);
+        continue;
+      }
+    }
     out.writeln("  '$section': {");
     for (final MapEntry(:key, :value) in tiers.entries) {
       out.writeln("    '$key': ConcordTier.$value,");
