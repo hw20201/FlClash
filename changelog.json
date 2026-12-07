@@ -313,6 +313,11 @@
           "type": "fix",
           "entries": [
             {
+              "id": "5a4cc26",
+              "scope": "requests",
+              "text": "Improve request list spacing and the fade below filters"
+            },
+            {
               "id": "cdd5d05",
               "scope": "editor",
               "text": "Emit one-entry tier sections on a single line"
