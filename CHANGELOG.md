@@ -50,6 +50,7 @@
 
 **Bug Fixes**
 
+- **core** Update the core JSON parser to address invalid-input injection and stack-overflow advisories (ec9c96e)
 - **requests** Improve request list spacing and the fade below filters (5a4cc26)
 - **editor** Emit one-entry tier sections on a single line (cdd5d05)
 - **core** Adapt profiles and editor to synced concord (7588714)

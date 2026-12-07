@@ -313,6 +313,11 @@
           "type": "fix",
           "entries": [
             {
+              "id": "ec9c96e",
+              "scope": "core",
+              "text": "Update the core JSON parser to address invalid-input injection and stack-overflow advisories"
+            },
+            {
               "id": "5a4cc26",
               "scope": "requests",
               "text": "Improve request list spacing and the fade below filters"
