@@ -175,7 +175,10 @@ class _RecordFeedViewState<T> extends State<RecordFeedView<T>> {
             rows: widget.rows,
             physics: _physics,
             controller: widget.controller,
-            padding: context.listInsets.page(bottom: 16 + context.bottomInset),
+            padding: context.listInsets.page(
+              top: context.contentTopPadding,
+              bottom: 16 + context.bottomInset,
+            ),
             itemBuilder: widget.itemBuilder,
             addAutomaticKeepAlives: widget.addAutomaticKeepAlives,
           ),
