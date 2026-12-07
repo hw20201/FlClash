@@ -671,9 +671,22 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     required bool offersCapture,
   }) {
     final mobile = ViewScope.isMobileOf(context);
-    final list = mobile
-        ? body
-        : TrackerSelection(selected: _selected, onSelect: _select, child: body);
+    final list = TopInsetScope(
+      inset: _listTop,
+      child: Builder(
+        builder: (context) => FloatingHeaderBody(
+          backgroundColor: SurfaceLevel.page.colorOf(context.colorScheme),
+          header: const IgnorePointer(child: SizedBox(height: _listTop)),
+          body: mobile
+              ? body
+              : TrackerSelection(
+                  selected: _selected,
+                  onSelect: _select,
+                  child: body,
+                ),
+        ),
+      ),
+    );
     final header = _buildHeader(showsHttp: showsHttp);
     return Scaffold(
       title: PageLabel.requests.label,
@@ -738,7 +751,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   Widget _buildHeader({required bool showsHttp}) {
     return Padding(
-      padding: const EdgeInsets.only(top: _headerTop, bottom: 4),
+      padding: const EdgeInsets.only(top: _headerTop, bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -836,4 +849,5 @@ bool _offersCapture(PatchClashConfig state) => state.mitm.enable;
 
 const _listWidth = 392.0;
 const _headerTop = 4.0;
+const _listTop = 16.0;
 final _splitMinWidth = _listWidth + RequestsDetailPane.minWidth;
