@@ -10,9 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fake_channel.dart';
 import 'schema_core.dart';
 
-/// Methods of the schema this app never calls: the Kotlin service owns the
-/// first three, and the rest serve the views of a dashboard on the external
-/// controller.
+/// Methods this app never calls: native service controls, external dashboard
+/// queries, usage batch collection and mesh runtime management.
 const _notCalledByDart = {
   'core.setPressure',
   'tun.start',
@@ -21,6 +20,14 @@ const _notCalledByDart = {
   'dns.query',
   'provider.healthCheck',
   'proxy.states',
+  'usage.take',
+  'usage.ack',
+  'usage.stop',
+  'mesh.status',
+  'mesh.watch',
+  'mesh.setExitNode',
+  'mesh.logout',
+  'mesh.ping',
 };
 
 /// The schema types its answer as optional where the core always fills it, so

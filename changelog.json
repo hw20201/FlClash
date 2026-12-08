@@ -313,6 +313,11 @@
           "type": "fix",
           "entries": [
             {
+              "id": "ddb8cf5",
+              "scope": "ui",
+              "text": "Keep request rows clear of the floating header by measuring its actual height"
+            },
+            {
               "id": "ec9c96e",
               "scope": "core",
               "text": "Update the core JSON parser to address invalid-input injection and stack-overflow advisories"

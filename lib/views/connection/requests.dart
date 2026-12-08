@@ -691,11 +691,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     final mobile = ViewScope.isMobileOf(context);
     final feed = mobile
         ? body
-        : TrackerSelection(
-            selected: _selected,
-            onSelect: _select,
-            child: body,
-          );
+        : TrackerSelection(selected: _selected, onSelect: _select, child: body);
     final header = _buildHeader(showsHttp: showsHttp);
     return Scaffold(
       title: PageLabel.requests.label,
