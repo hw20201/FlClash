@@ -50,6 +50,7 @@
 
 **Bug Fixes**
 
+- **requests** Keep the first request clear of the floating controls when opening the page or expanding filters (a79d553)
 - Keep traffic history accurate and reduce idle work on the request page (2bd92b1)
 - **ui** Keep request rows clear of the floating header by measuring its actual height (ddb8cf5)
 - **core** Update the core JSON parser to address invalid-input injection and stack-overflow advisories (ec9c96e)

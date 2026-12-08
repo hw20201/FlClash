@@ -313,6 +313,11 @@
           "type": "fix",
           "entries": [
             {
+              "id": "a79d553",
+              "scope": "requests",
+              "text": "Keep the first request clear of the floating controls when opening the page or expanding filters"
+            },
+            {
               "id": "2bd92b1",
               "text": "Keep traffic history accurate and reduce idle work on the request page"
             },
