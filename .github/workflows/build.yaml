@@ -293,15 +293,22 @@ jobs:
         with:
           submodules: true
 
-      - name: Reserve both protocols for the pinned core DNS tests
-        id: dns_fixture
+      - name: Apply the pinned core test fixes
+        id: core_tests
         working-directory: concord
         run: |
           test "$(git rev-parse HEAD)" = 7c344b6314ddebb7c51e27aef9e4342fec38eecc
           git diff --exit-code
-          git apply --check ../.github/patches/concord-dns-test-ports.patch
-          git apply ../.github/patches/concord-dns-test-ports.patch
-          test "$(git diff --name-only)" = crates/engine/src/engine/dns_reload_tests.rs
+          patches=(
+            ../.github/patches/concord-dns-test-ports.patch
+            ../.github/patches/concord-h2-protocol-error-test.patch
+          )
+          git apply --check "${patches[@]}"
+          git apply "${patches[@]}"
+          expected=$(printf '%s\n' \
+            crates/engine/src/engine/dns_reload_tests.rs \
+            crates/transport/src/h2io/tests/direct_write/maturity.rs)
+          test "$(git diff --name-only)" = "$expected"
 
       - name: Setup Rust cache
         uses: Swatinem/rust-cache@v2
@@ -351,11 +358,15 @@ jobs:
         run: cargo deny check
 
       - name: Restore the pinned core test sources
-        if: always() && steps.dns_fixture.outcome == 'success'
+        if: always() && steps.core_tests.outcome == 'success'
         working-directory: concord
         run: |
-          git apply --reverse --check ../.github/patches/concord-dns-test-ports.patch
-          git apply --reverse ../.github/patches/concord-dns-test-ports.patch
+          patches=(
+            ../.github/patches/concord-dns-test-ports.patch
+            ../.github/patches/concord-h2-protocol-error-test.patch
+          )
+          git apply --reverse --check "${patches[@]}"
+          git apply --reverse "${patches[@]}"
           git diff --exit-code -- . ':(exclude)assets/ca-certificates.crt'
 
       - name: Build release core
