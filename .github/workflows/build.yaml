@@ -319,7 +319,7 @@ jobs:
       - name: Run tests
         working-directory: concord
         run: |
-          sudo --preserve-env=HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,CONCORD_REQUIRE_APP_TREE \
+          sudo --preserve-env=HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,CARGO_INCREMENTAL,CONCORD_REQUIRE_APP_TREE \
             setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
             --inh-caps=+net_raw --ambient-caps=+net_raw \
             env "PATH=$PATH" cargo test --workspace
