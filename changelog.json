@@ -313,6 +313,10 @@
           "type": "fix",
           "entries": [
             {
+              "id": "2bd92b1",
+              "text": "Keep traffic history accurate and reduce idle work on the request page"
+            },
+            {
               "id": "ddb8cf5",
               "scope": "ui",
               "text": "Keep request rows clear of the floating header by measuring its actual height"

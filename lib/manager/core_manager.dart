@@ -424,6 +424,22 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     final counters = ref.read(connectionBookProvider).countersOf(update);
     if (counters.isNotEmpty) {
       ref.read(requestsProvider.notifier).updateTraffic(counters);
+      if (_recordingHistory) {
+        _history.recordConnections(
+          ConnectionsChanged(
+            ConnectionDelta(
+              counters: [
+                for (final entry in counters.entries)
+                  ConnectionCounter(
+                    id: entry.key,
+                    upload: entry.value.upload,
+                    download: entry.value.download,
+                  ),
+              ],
+            ),
+          ),
+        );
+      }
     }
   }
 

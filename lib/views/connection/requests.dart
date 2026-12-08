@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -229,10 +227,17 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    await Future.wait([
-      _readConnections(),
-      if (_segment == RequestsSegment.http) _readHttp(),
-    ]);
+    switch (_segment) {
+      case RequestsSegment.connections:
+        await _readConnections();
+        if (isCurrent() && _behind.remove(RequestsSegment.connections)) {
+          _rows.catchUp(ref.read(requestsProvider));
+        }
+      case RequestsSegment.http:
+        await _readHttp();
+      case RequestsSegment.dns:
+        break;
+    }
   }
 
   Future<void> _readHttp() async {
@@ -333,11 +338,15 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         _rows.catchUp(ref.read(requestsProvider));
       case RequestsSegment.dns when behind:
         _setDnsQueries(ref.read(dnsQueriesProvider).list);
-      case RequestsSegment.http:
-        unawaited(_readHttp());
-      case RequestsSegment.connections || RequestsSegment.dns:
+      case RequestsSegment.connections ||
+          RequestsSegment.http ||
+          RequestsSegment.dns:
         break;
     }
+    if (segment == RequestsSegment.connections) {
+      _behind.add(segment);
+    }
+    restartPolling();
   }
 
   void _openConnection(TrackerInfo trackerInfo) {
