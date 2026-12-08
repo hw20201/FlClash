@@ -9,13 +9,10 @@ const _ageArmorHeader = '-----BEGIN AGE ENCRYPTED FILE-----';
 extension FileExt on File {
   Future<void> safeCopy(String newPath) async {
     if (!await exists()) {
-      await create(recursive: true);
-      return;
+      throw FileSystemException('Source file does not exist', path);
     }
     final targetFile = File(newPath);
-    if (!await targetFile.exists()) {
-      await targetFile.create(recursive: true);
-    }
+    await targetFile.parent.create(recursive: true);
     await copy(newPath);
   }
 
