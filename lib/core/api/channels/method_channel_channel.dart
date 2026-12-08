@@ -59,9 +59,12 @@ final class MethodChannelFrameChannel implements SessionFrameChannel {
   @override
   void send(List<int> frame) {
     final data = frame is Uint8List ? frame : Uint8List.fromList(frame);
+    final generation = this.generation;
     unawaited(
       _channel.invokeMethod<void>('send', data).catchError((Object error) {
-        disconnect(error);
+        if (generation == this.generation) {
+          disconnect(error);
+        }
       }),
     );
   }
