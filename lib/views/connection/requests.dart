@@ -84,6 +84,24 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   CoreController get _core => ref.read(coreHandlerProvider);
 
+  /// The floating header, measured so the list keeps clear of exactly its
+  /// height whatever the filter row shows.
+  final _headerKey = GlobalKey();
+  var _headerHeight = 0.0;
+
+  void _settleHeaderHeight() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final box = _headerKey.currentContext?.findRenderObject();
+      final height = box is RenderBox && box.hasSize ? box.size.height : 0.0;
+      if ((height - _headerHeight).abs() > 0.5) {
+        setState(() => _headerHeight = height);
+      }
+    });
+  }
+
   /// The dashboard's sheet can show over this page, each refreshing its own.
   late final _refreshTag = (FunctionTag.requests, this);
   late final _dnsRefreshTag = (FunctionTag.dnsQueries, this);
@@ -671,32 +689,46 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     required bool offersCapture,
   }) {
     final mobile = ViewScope.isMobileOf(context);
-    final list = TopInsetScope(
-      inset: _listTop,
-      child: Builder(
-        builder: (context) => FloatingHeaderBody(
-          backgroundColor: SurfaceLevel.page.colorOf(context.colorScheme),
-          header: const IgnorePointer(child: SizedBox(height: _listTop)),
-          body: mobile
-              ? body
-              : TrackerSelection(
-                  selected: _selected,
-                  onSelect: _select,
-                  child: body,
-                ),
-        ),
-      ),
-    );
+    final feed = mobile
+        ? body
+        : TrackerSelection(
+            selected: _selected,
+            onSelect: _select,
+            child: body,
+          );
     final header = _buildHeader(showsHttp: showsHttp);
     return Scaffold(
       title: PageLabel.requests.label,
       searchState: AppBarSearchState(onSearch: _search),
-      header: split ? null : header,
       menuItems: _buildMenuItems(
         hasActive: hasActive,
         offersCapture: offersCapture,
       ),
-      body: split ? _buildSplit(header, list) : list,
+      body: split
+          ? _buildSplit(header, feed)
+          : _buildFloatingHeader(feed, header),
+    );
+  }
+
+  /// The header rides over the list, which fades out beneath it as in the
+  /// traffic history sheet, instead of keeping a band of its own above it.
+  Widget _buildFloatingHeader(Widget feed, Widget header) {
+    return Builder(
+      builder: (context) {
+        _settleHeaderHeight();
+        return FloatingHeaderBody(
+          backgroundColor: SurfaceLevel.page.colorOf(context.colorScheme),
+          header: Padding(
+            padding: EdgeInsets.only(top: context.contentTopPadding),
+            child: KeyedSubtree(key: _headerKey, child: header),
+          ),
+          body: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: TopInsetScope(inset: _headerHeight, child: feed),
+          ),
+        );
+      },
     );
   }
 
@@ -849,5 +881,4 @@ bool _offersCapture(PatchClashConfig state) => state.mitm.enable;
 
 const _listWidth = 392.0;
 const _headerTop = 4.0;
-const _listTop = 16.0;
 final _splitMinWidth = _listWidth + RequestsDetailPane.minWidth;

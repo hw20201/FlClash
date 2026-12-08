@@ -372,13 +372,9 @@ void main() {
       find.descendant(of: find.byKey(hintKey), matching: find.byType(Text)),
     );
     expect(label.data, requests.last.start.showFull);
-    // The hint is pinned to the thumb: at the newest end the thumb center
-    // rests 24 dp (half the 48 dp minimum thumb) below the track's top edge.
-    final track = tester.getRect(find.byType(ScrollToEndBox));
-    expect(
-      tester.getCenter(find.byKey(hintKey)).dy,
-      closeTo(track.top + 24, 6),
-    );
+    // The hint is pinned to the thumb: the bar insets the track below the
+    // floating app bar, and the hint follows the thumb wherever it rests.
+    expect(tester.getCenter(find.byKey(hintKey)).dy, closeTo(thumb.dy, 6));
 
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 100));
