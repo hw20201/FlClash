@@ -55,6 +55,10 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'ss-config': ConcordTier.t1,
     'vmess-config': ConcordTier.t1,
     'tuic-server': ConcordTier.t1,
+    'memory-watchdog': ConcordTier.t1,
+    'memory-limit': ConcordTier.t1,
+    'memory-safety-margin': ConcordTier.t1,
+    'memory-report-only': ConcordTier.t1,
     'iptables': ConcordTier.t2,
     'clash-for-android': ConcordTier.t2,
     'inbound-tfo': ConcordTier.t2,
@@ -189,6 +193,7 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
   },
   'mesh': {'tailscale': ConcordTier.t1},
   'mesh.tailscale': {
+    'enable': ConcordTier.t1,
     'hostname': ConcordTier.t1,
     'auth-key': ConcordTier.t1,
     'control-url': ConcordTier.t1,
@@ -270,7 +275,6 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'wireguard': ConcordTier.t1,
     'masque': ConcordTier.t1,
     'openvpn': ConcordTier.t1,
-    'tailscale': ConcordTier.t1,
     'hysteria': ConcordTier.t1,
     'ssr': ConcordTier.t1,
     'snell': ConcordTier.t1,
@@ -281,6 +285,7 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'rematch': ConcordTier.t1,
     'gost-relay': ConcordTier.t1,
     'naive': ConcordTier.t1,
+    'tailscale': ConcordTier.t2,
     'easytier': ConcordTier.t2,
     'zerotier': ConcordTier.t2,
     'sudoku': ConcordTier.t2,
@@ -347,3 +352,5 @@ const concordTunCongestionController = ['cubic', 'reno', 'bbr'];
 const concordProxyIpStackCongestionController = ['cubic', 'reno', 'bbr'];
 
 const concordProxyNowhereCipher = ['chacha', 'aes'];
+
+const concordProxyNowhereGrade = ['full', 'core'];

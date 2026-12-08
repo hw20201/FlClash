@@ -13,12 +13,6 @@ Future<List<Rule>> _readGlobalRules(Database db) =>
 Future<List<ProxyGroup>> Function(Database) _readGroups(int profileId) =>
     (db) => db.proxyGroupsDao.query(profileId).get();
 
-Future<List<Rule>> _readGlobalRulesSlowly(Database db) async {
-  final rules = await db.rulesDao.queryGlobalRules().get();
-  await Future<void>.delayed(const Duration(milliseconds: 300));
-  return rules;
-}
-
 Rule _rule(int id) => Rule(
   id: id,
   ruleAction: RuleAction.DOMAIN,
@@ -70,16 +64,20 @@ void main() {
       expect(readOnce, [firstRule]);
 
       final emissions = <List<Rule>>[];
+      final firstArrived = Completer<void>();
       final secondArrived = Completer<void>();
       final sub = db.watchApart([db.rules], _readGlobalRules).listen((rows) {
         emissions.add(rows);
+        if (!firstArrived.isCompleted) {
+          firstArrived.complete();
+        }
         if (rows.length == 2 && !secondArrived.isCompleted) {
           secondArrived.complete();
         }
       });
       addTearDown(sub.cancel);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await firstArrived.future.timeout(const Duration(seconds: 5));
       expect(emissions.last, [firstRule]);
 
       const secondRule = Rule(
@@ -131,31 +129,47 @@ void main() {
   );
 
   test('watchApart drops a read that a later change overtook', () async {
-    final dir = await Directory.systemTemp.createTemp('flclash_read_apart_');
-    addTearDown(() => dir.delete(recursive: true));
-    final db = Database.onFile(File('${dir.path}/test.sqlite'));
+    final db = Database(NativeDatabase.memory());
     addTearDown(db.close);
     await db.rulesDao.putRule(_rule(1));
 
+    final firstArrived = Completer<void>();
+    final secondRead = Completer<void>();
+    final release = Completer<void>();
+    var reads = 0;
+    Future<List<Rule>> read(Database db) async {
+      final rows = await _readGlobalRules(db);
+      if (++reads == 2) {
+        secondRead.complete();
+        await release.future;
+      }
+      return rows;
+    }
+
     final emitted = <Set<int>>[];
     final all = Completer<void>();
-    final sub = db.watchApart([db.rules], _readGlobalRulesSlowly).listen((
-      rows,
-    ) {
+    final sub = db.watchApart([db.rules], read).listen((rows) {
       emitted.add({for (final rule in rows) rule.id});
-      if (rows.length == 3) {
+      if (!firstArrived.isCompleted) {
+        firstArrived.complete();
+      }
+      if (rows.length == 3 && !all.isCompleted) {
         all.complete();
       }
     });
     addTearDown(sub.cancel);
-    while (emitted.isEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
+    await firstArrived.future.timeout(const Duration(seconds: 5));
 
     await db.rulesDao.putRule(_rule(2));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await secondRead.future.timeout(const Duration(seconds: 5));
+    final thirdWriteSeen = db.tableUpdates().first;
     await db.rulesDao.putRule(_rule(3));
-    await all.future.timeout(const Duration(seconds: 10));
+    await thirdWriteSeen.timeout(const Duration(seconds: 5));
+    release.complete();
+    await all.future.timeout(const Duration(seconds: 5));
 
     expect(emitted, [
       {1},

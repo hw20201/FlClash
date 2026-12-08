@@ -6,6 +6,7 @@ import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/core_manager.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/traffic_history.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -13,6 +14,7 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/traffic_history.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -886,6 +888,133 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('history ranks follow the counting watch once across days '
+      'only while recording', (tester) async {
+    final harness = _harness();
+    final watches = splitConnectionWatches(harness);
+    var now = DateTime(2026, 11, 19, 23, 59);
+    final history = (await tester.runAsync(() async {
+      final dir = await Directory(
+        '${profileSwitchTempDir.path}/counting-history',
+      ).create();
+      final history = TrafficHistoryStore(
+        directory: () async => dir,
+        now: () => now,
+      );
+      await history.setRecording(true);
+      return history;
+    }))!;
+    final container = await _pumpConnected(
+      tester,
+      harness,
+      overrides: [
+        trafficHistoryProvider.overrideWithValue(history),
+        runTimeProvider.overrideWithBuild((_, _) => 0),
+      ],
+    );
+    final demand = container.read(connectionBookProvider).demand..acquire();
+    List<(String, int, int, int)> ranks({int offset = 0}) => history
+        .snapshot(TrafficHistoryPeriod.day, offset: offset)
+        .ranks('domain')
+        .map((rank) => (rank.name, rank.upload, rank.download, rank.hits))
+        .toList();
+    try {
+      watches.lifecycle.add(
+        ConnectionsChanged(
+          ConnectionDelta(opened: [_connection(1), _connection(2)]),
+        ),
+      );
+      await tester.pump();
+      watches.counting.add(
+        ConnectionsReset(
+          ConnectionSnapshot([
+            _connection(1, upload: 10, download: 20),
+            _connection(9, upload: 1000, download: 2000),
+          ]),
+        ),
+      );
+      await tester.pump();
+      expect(ranks(), [('host1.test', 10, 20, 1)]);
+
+      watches.lifecycle.add(
+        ConnectionsReset(
+          ConnectionSnapshot([
+            _connection(1, upload: 10, download: 20),
+            _connection(2),
+          ]),
+        ),
+      );
+      await tester.pump();
+      watches.counting.add(
+        const ConnectionsChanged(
+          ConnectionDelta(
+            counters: [ConnectionCounter(id: 1, upload: 8, download: 15)],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(ranks(), [('host1.test', 10, 20, 1)]);
+
+      watches.counting.add(
+        const ConnectionsChanged(
+          ConnectionDelta(
+            counters: [
+              ConnectionCounter(id: 1, upload: 15, download: 30),
+              ConnectionCounter(id: 2, upload: 3, download: 4),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(ranks(), [('host1.test', 15, 30, 1), ('host2.test', 3, 4, 1)]);
+
+      now = DateTime(2026, 11, 20, 0, 1);
+      const finalCounters = [
+        ConnectionCounter(id: 1, upload: 20, download: 40),
+        ConnectionCounter(id: 2, upload: 5, download: 8),
+      ];
+      watches.counting.add(
+        const ConnectionsChanged(ConnectionDelta(counters: finalCounters)),
+      );
+      await tester.pump();
+      expect(ranks(), [('host1.test', 5, 10, 0), ('host2.test', 2, 4, 0)]);
+      watches.lifecycle.add(
+        const ConnectionsChanged(
+          ConnectionDelta(counters: finalCounters, closed: [1, 2]),
+        ),
+      );
+      await tester.pump();
+      expect(ranks(), [('host1.test', 5, 10, 0), ('host2.test', 2, 4, 0)]);
+      expect(ranks(offset: 1), [
+        ('host1.test', 15, 30, 1),
+        ('host2.test', 3, 4, 1),
+      ]);
+
+      await tester.runAsync(() => history.setRecording(false));
+      watches.lifecycle.add(
+        ConnectionsChanged(ConnectionDelta(opened: [_connection(3)])),
+      );
+      await tester.pump();
+      expect(watches.counting.hasListener, isTrue);
+      watches.counting.add(
+        const ConnectionsChanged(
+          ConnectionDelta(
+            counters: [ConnectionCounter(id: 3, upload: 100, download: 200)],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(container.read(requestsProvider)[3]!.download, 200);
+      expect(ranks(), [('host1.test', 5, 10, 0), ('host2.test', 2, 4, 0)]);
+    } finally {
+      await tester.runAsync(() => history.setRecording(false));
+      demand.release();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpWidget(const SizedBox.shrink());
+      history.dispose();
+    }
+  });
 
   testWidgets('a connection that opens and closes as counters are turned on '
       'is recorded with its totals', (tester) async {

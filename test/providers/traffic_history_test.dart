@@ -410,7 +410,7 @@ void main() {
       expect(application.name, 'Browser');
       expect(
         (application.upload, application.download, application.hits),
-        (25, 100, 1),
+        (15, 100, 1),
       );
       store.recordConnections(
         ConnectionsChanged(
@@ -427,6 +427,45 @@ void main() {
       expect((other.upload, other.download, other.hits), (4, 7, 1));
     },
   );
+
+  test('keeps counter baselines when updates arrive out of order', () async {
+    await store.setRecording(true);
+    store.recordConnections(
+      ConnectionsChanged(ConnectionDelta(opened: [_connection(1)])),
+    );
+    void counters(int upload, int download) => store.recordConnections(
+      ConnectionsChanged(
+        ConnectionDelta(
+          counters: [
+            ConnectionCounter(id: 1, upload: upload, download: download),
+          ],
+        ),
+      ),
+    );
+    (int, int) totals() {
+      final rank = day().ranks('domain').single;
+      return (rank.upload, rank.download);
+    }
+
+    counters(100, 200);
+    counters(90, 220);
+    expect(totals(), (100, 220));
+    counters(120, 210);
+    expect(totals(), (120, 220));
+    counters(80, 180);
+    counters(120, 240);
+    counters(120, 240);
+    expect(totals(), (120, 240));
+    store.recordConnections(
+      const ConnectionsChanged(
+        ConnectionDelta(
+          counters: [ConnectionCounter(id: 1, upload: 120, download: 240)],
+          closed: [1],
+        ),
+      ),
+    );
+    expect(totals(), (120, 240));
+  });
 
   test('persists daily totals and prunes expired local files', () async {
     final old = File(p.join(dir.path, '2026-08-01.json'));

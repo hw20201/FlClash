@@ -1548,6 +1548,56 @@ void main() {
     expect(demand.wanted, isFalse);
   });
 
+  for (final segment in ['DNS', 'HTTP']) {
+    testWidgets('the $segment segment does not read connections, and returning '
+        'reads immediately and resumes polling', (tester) async {
+      final open = _tracker(id: 1, host: 'alpha.test');
+      seedRequests([open]);
+      if (segment == 'HTTP') {
+        container.listen(patchClashConfigProvider, (_, _) {});
+        container
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (state) => state.copyWith(
+                mitm: state.mitm.copyWith(enable: true, capture: true),
+              ),
+            );
+      }
+      var reads = 0;
+      await pumpRequests(
+        tester,
+        size: _listSize,
+        connectionsReader: () async {
+          reads++;
+          return [open];
+        },
+      );
+      expect(reads, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(reads, 2);
+
+      await tester.tap(find.text(segment).first);
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      for (var second = 0; second < 3; second++) {
+        await tester.pump(const Duration(seconds: 1));
+        expect(reads, 2);
+      }
+
+      await tester.tap(find.text('Connections').first);
+      await tester.pump();
+      expect(reads, 3);
+      expect(targetOf('alpha.test'), findsOneWidget);
+      for (var second = 0; second < 3; second++) {
+        await tester.pump(const Duration(seconds: 1));
+        expect(reads, 4 + second);
+      }
+      expect(tester.takeException(), isNull);
+
+      await teardownView(tester);
+    });
+  }
+
   testWidgets('a list hidden behind another segment builds nothing as '
       'connections open, move and close, and shown again takes the rows '
       'that changed a few a frame', (tester) async {

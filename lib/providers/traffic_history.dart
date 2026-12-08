@@ -274,12 +274,12 @@ class TrafficHistoryStore extends ChangeNotifier {
   }
 
   void _attribute(_Connection entry, DateTime now, int upload, int download) {
-    final up = upload - entry.upload;
-    final down = download - entry.download;
+    final up = upload > entry.upload ? upload - entry.upload : 0;
+    final down = download > entry.download ? download - entry.download : 0;
     entry
-      ..upload = upload
-      ..download = download;
-    if (up < 0 || down < 0 || up + down == 0) return;
+      ..upload += up
+      ..download += down;
+    if (up + down == 0) return;
     final day = _day(now);
     _addDetails(day, entry, up, down);
     _changed(day);
