@@ -147,6 +147,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         _httpSelected.value = null;
       }
     });
+    for (final filters in [_filters, _dnsFilters, _httpFilters]) {
+      filters.addListener(_settleHeaderHeight);
+    }
     _setDnsQueries(ref.read(dnsQueriesProvider).list);
     ref.listenManual(dnsQueriesProvider.select((state) => state.revision), (
       _,
@@ -724,8 +727,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         return FloatingHeaderBody(
           backgroundColor: SurfaceLevel.page.colorOf(context.colorScheme),
           header: Padding(
+            key: _headerKey,
             padding: EdgeInsets.only(top: context.contentTopPadding),
-            child: KeyedSubtree(key: _headerKey, child: header),
+            child: header,
           ),
           body: MediaQuery.removePadding(
             context: context,

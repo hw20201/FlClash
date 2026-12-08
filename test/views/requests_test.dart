@@ -291,6 +291,88 @@ void main() {
     await teardownView(tester);
   });
 
+  for (final (layout, size, scale) in [
+    ('phone', const Size(390, 844), 1.0),
+    ('phone with larger text', const Size(390, 844), 1.5),
+    ('narrow desktop', _sheetSize, 1.0),
+  ]) {
+    testWidgets('the $layout feed starts below the whole floating header', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      seedRequests([
+        for (var id = 0; id < 20; id++) _tracker(id: id, host: 'host-$id.test'),
+      ]);
+
+      await pumpRequests(tester, size: size);
+      await tester.pumpAndSettle();
+
+      final filters = find.byType(
+        ConditionFilterRow<TrackerInfo, ConnectionStatus>,
+      );
+      final header = tester.getRect(filters);
+      final minute = find.byType(RecordMinuteHeader).first;
+      expect(tester.getTopLeft(minute).dy, greaterThanOrEqualTo(header.bottom));
+      expect(tester.getTopLeft(rowOf(19)).dy, greaterThan(header.bottom));
+      expect(targetOf('host-19.test').hitTestable(), findsOneWidget);
+
+      final list = find.descendant(
+        of: find.byType(RecordMinuteList<int>),
+        matching: find.byType(CustomScrollView),
+      );
+      final controller = tester.widget<CustomScrollView>(list).controller!;
+      final before = controller.offset;
+      await tester.drag(list, const Offset(0, -80));
+      await tester.pumpAndSettle();
+      expect(controller.offset, isNot(before));
+      expect(tester.getRect(filters), header);
+      expect(tester.takeException(), isNull);
+
+      await teardownView(tester);
+    });
+  }
+
+  testWidgets('the feed clears filters as they expand and collapse', (
+    tester,
+  ) async {
+    seedRequests([
+      for (var id = 0; id < 20; id++) _tracker(id: id, host: 'host-$id.test'),
+    ]);
+    await pumpRequests(tester, size: const Size(390, 844));
+    await tester.pumpAndSettle();
+
+    final filters = find.byType(
+      ConditionFilterRow<TrackerInfo, ConnectionStatus>,
+    );
+    final minute = find.byType(RecordMinuteHeader).first;
+    final original = tester.getTopLeft(minute).dy;
+    expect(original, greaterThanOrEqualTo(tester.getRect(filters).bottom));
+
+    await tester.tap(addCondition);
+    await tester.pumpAndSettle();
+    await tester.enterText(dialogField, 'host');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConditionBlock<TrackerInfo>), findsOneWidget);
+    expect(tester.getTopLeft(minute).dy, greaterThan(original));
+    expect(
+      tester.getTopLeft(minute).dy,
+      greaterThanOrEqualTo(tester.getRect(filters).bottom),
+    );
+
+    await tester.tap(inBlock(find.text('Clear all')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ConditionBlock<TrackerInfo>), findsNothing);
+    expect(tester.getTopLeft(minute).dy, closeTo(original, 0.5));
+    expect(tester.takeException(), isNull);
+    await teardownView(tester);
+  });
+
   testWidgets('a request arriving after mount reaches the list', (
     tester,
   ) async {
@@ -1678,10 +1760,16 @@ void main() {
           .first;
       List<(int, double)> inView() {
         final bounds = tester.getRect(list);
+        final headerBottom = tester
+            .getBottomLeft(
+              find.byType(ConditionFilterRow<TrackerInfo, ConnectionStatus>),
+            )
+            .dy;
+        final top = headerBottom > bounds.top ? headerBottom : bounds.top;
         return [
           for (final element in rows.evaluate())
             if (tester.getRect(find.byWidget(element.widget)) case final rect
-                when rect.bottom > bounds.top && rect.top < bounds.bottom)
+                when rect.bottom > top && rect.top < bounds.bottom)
               ((element.widget as TrackerInfoItem).trackerInfo.id, rect.top),
         ]..sort((a, b) => a.$2.compareTo(b.$2));
       }
