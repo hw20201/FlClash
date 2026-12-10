@@ -23,6 +23,7 @@ final _decoder = utf8.decoder.fuse(json.decoder);
 final _responsePrefix = utf8.encode('{"jsonrpc":"2.0","id":');
 
 typedef Decoder<T> = T Function(Object? result);
+typedef _FrameWriter = void Function(List<int> frame);
 
 /// A string counts its UTF-16 length, which its UTF-8 never undercuts.
 bool _encodesToAtLeast(Object? value, int bytes) {
@@ -142,6 +143,9 @@ final class CoreClient {
       );
     }
     if (_helloGeneration != generation || _hello == null) {
+      if (_helloGeneration != generation) {
+        _session = null;
+      }
       _helloGeneration = generation;
       _hello = _sayHello(generation);
     }
@@ -178,10 +182,53 @@ final class CoreClient {
     Object? params,
     required Decoder<T> decode,
     Duration? timeout,
+    int? generation,
   }) async {
     final wait = timeout ?? _defaultTimeout;
+    final write = generation == null ? null : _targetedWriter(generation);
     await ready(wait < connectTimeout ? wait : connectTimeout);
-    return _begin<T>(method, params, decode, wait).result;
+    final call = _begin<T>(method, params, decode, wait, write: write);
+    return call.result;
+  }
+
+  int? get readyGeneration {
+    final generation = _channel.generation;
+    return !_closed &&
+            generation != null &&
+            _helloGeneration == generation &&
+            _session != null
+        ? generation
+        : null;
+  }
+
+  Future<T> callReady<T>(String method, {required Decoder<T> decode}) {
+    final generation = readyGeneration;
+    if (generation == null) {
+      return Future.error(
+        _unavailable('Core is not ready', 'core_unavailable'),
+      );
+    }
+    return _begin<T>(
+      method,
+      null,
+      decode,
+      _defaultTimeout,
+      write: _targetedWriter(generation),
+    ).result;
+  }
+
+  _FrameWriter _targetedWriter(int generation) {
+    final channel = _channel;
+    return (frame) {
+      if (channel.generation == generation) {
+        channel.send(frame);
+        return;
+      }
+      throw _unavailable(
+        'Core connection $generation was replaced',
+        'session_superseded',
+      );
+    };
   }
 
   /// Reads a stream's snapshot and unsubscribes at once.
@@ -237,8 +284,9 @@ final class CoreClient {
     String method,
     Object? params,
     Decoder<T> decode,
-    Duration timeout,
-  ) {
+    Duration timeout, {
+    _FrameWriter? write,
+  }) {
     if (_closed) {
       return (
         id: 0,
@@ -265,11 +313,13 @@ final class CoreClient {
       }
       pending.timer?.cancel();
       pending.completer.completeError(
-        CoreMethodException(
-          code: 'transport_error',
-          message: 'Unable to send $method to Core',
-          details: error.toString(),
-        ),
+        error is CoreMethodException
+            ? error
+            : CoreMethodException(
+                code: 'transport_error',
+                message: 'Unable to send $method to Core',
+                details: error.toString(),
+              ),
       );
     }
 
@@ -278,6 +328,7 @@ final class CoreClient {
         {'jsonrpc': '2.0', 'id': id, 'method': method, 'params': ?params},
         isWanted: () => _pending.containsKey(id),
         failed: failed,
+        write: write,
       );
     } catch (error) {
       failed(error);
@@ -293,13 +344,14 @@ final class CoreClient {
     Map<String, Object?> message, {
     bool Function()? isWanted,
     void Function(Object error)? failed,
+    _FrameWriter? write,
   }) {
     final queued = _sendTail;
     final large = _encodesToAtLeast(message, coreOffloadBytes);
     if (queued == null && !large) {
       final frame = _encoder.convert(message);
       if (!_closed && (isWanted?.call() ?? true)) {
-        _channel.send(frame);
+        (write ?? _channel.send)(frame);
       }
       return;
     }
@@ -312,7 +364,7 @@ final class CoreClient {
           if (_closed || !(isWanted?.call() ?? true)) {
             return;
           }
-          _channel.send(frame);
+          (write ?? _channel.send)(frame);
         })
         .catchError((Object error) => failed?.call(error))
         .whenComplete(() {

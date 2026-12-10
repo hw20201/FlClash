@@ -180,7 +180,10 @@ void main() {
       'reports read files and written directories as dependencies',
       () async {
         final manifest = p.join(repository.path, 'concord', 'Cargo.toml');
-        final coreDir = p.join(repository.path, 'libclash', 'linux');
+        final sourceDir = p.join(repository.path, 'concord', 'crates');
+        final targetDir = p.join(repository.path, 'libclash', 'linux-x64');
+        final coreDir = p.join(targetDir, '0123456789abcdef');
+        final current = p.join(targetDir, 'current');
         BuildRequest? seen;
         final builder = CoreBuilder(
           build: (request) async {
@@ -189,9 +192,12 @@ void main() {
               inputs: [manifest],
               outputs: [
                 p.join(coreDir, 'FlClashCore'),
+                p.join(coreDir, 'libconcord_tsnet.so'),
                 p.join(coreDir, 'manifest.json'),
               ],
               rebuilt: true,
+              inputDirectories: [sourceDir],
+              current: current,
             );
           },
         );
@@ -205,7 +211,9 @@ void main() {
         expect(seen?.target, Target.linuxAmd64);
         expect(BuildOutput(output.json).dependencies, [
           Uri.file(manifest),
+          Uri.directory(sourceDir),
           Uri.directory(coreDir),
+          Uri.file(current),
         ]);
       },
     );

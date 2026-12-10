@@ -25,7 +25,8 @@ Clash configuration. It supports Android, Windows, macOS, and Linux, drawing its
 
 ## Build Dependencies
 
-Builds need Flutter and `cargo` with the toolchain pinned in `concord/rust-toolchain.toml`; they need no Go toolchain.
+Builds need Flutter, the Rust toolchain pinned in `concord/rust-toolchain.toml`, and the Go toolchain named in
+`concord/crates/tsnet/go/go.mod` with a C compiler for cgo. Go builds Concord's companion Tailscale library.
 
 ## Forked Dependencies
 

@@ -40,6 +40,10 @@ class FakeFrameChannel implements FrameChannel {
     _events.add(ChannelDisconnected(generation, error: error));
   }
 
+  void replaceSilently() {
+    _generation = ++_next;
+  }
+
   @override
   Future<int> waitUntilConnected(Duration timeout) {
     final generation = _generation;

@@ -43,6 +43,14 @@ object Core {
 
     fun setMitmPressure(level: Int) = client.send("core.setPressure", mapOf("level" to level))
 
+    fun takeUsage(): String = client.call("usage.take").toString()
+
+    fun ackUsage(id: Long) {
+        client.call("usage.ack", mapOf("id" to id))
+    }
+
+    fun stopUsage() = client.callIfRunning("usage.stop")
+
     fun updateDns(servers: List<String>) = client.send("network.update", mapOf("dnsServers" to servers))
 
     fun resetNetwork() = client.send("network.update", mapOf("interfaceChanged" to true))

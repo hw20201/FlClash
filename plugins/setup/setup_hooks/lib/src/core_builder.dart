@@ -90,7 +90,9 @@ final class CoreBuilder implements Builder {
     }
     output.dependencies.addAll([
       for (final path in report.inputs) Uri.file(path),
+      for (final path in report.inputDirectories) Uri.directory(path),
       for (final path in report.outputDirectories) Uri.directory(path),
+      if (report.current case final current?) Uri.file(current),
     ]);
   }
 

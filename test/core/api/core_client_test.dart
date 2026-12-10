@@ -89,6 +89,35 @@ void main() {
       await second;
     });
 
+    test(
+      'does not treat a replaced connection as ready before its hello',
+      () async {
+        await connect();
+        final first = client.ready();
+        await settle();
+        channel.answerHello();
+        await first;
+        expect(client.readyGeneration, 1);
+
+        channel.replaceSilently();
+        final second = client.ready();
+        await settle();
+
+        expect(client.readyGeneration, isNull);
+        expect(client.session, isNull);
+        await expectLater(
+          client.callReady<Object?>('usage.take', decode: (result) => result),
+          throwsA(isA<CoreMethodException>()),
+        );
+        expect(channel.calls('usage.take'), isEmpty);
+
+        channel.answerHello();
+        await second;
+        expect(client.readyGeneration, 2);
+        expect(client.session, isNotNull);
+      },
+    );
+
     test('reports a Core that never connects as unavailable', () async {
       final slow = CoreClient(channel, connectTimeout: Duration.zero);
       await expectLater(

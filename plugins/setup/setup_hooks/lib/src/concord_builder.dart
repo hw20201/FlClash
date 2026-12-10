@@ -4,10 +4,10 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 import 'build_cache.dart';
+import 'dist.dart';
 import 'error.dart';
 import 'fingerprint.dart';
 import 'options.dart';
-import 'path_remap.dart';
 import 'target.dart';
 import 'util.dart';
 
@@ -21,6 +21,7 @@ class ConcordBuilder {
     required this.notice,
     this.harnessInputs = const [],
     this.cargo = runCommandStream,
+    this.command = runCommand,
     Map<String, String>? environment,
   }) : _environment = environment ?? Platform.environment;
 
@@ -30,157 +31,132 @@ class ConcordBuilder {
   final BuildNotice notice;
   final List<String> harnessInputs;
   final StreamedCommand cargo;
+  final ProcessResult Function(
+    String executable,
+    List<String> arguments, {
+    String? workingDirectory,
+  })
+  command;
   final Map<String, String> _environment;
-
-  static const _package = 'concord-desktop';
-
-  static const _binary = 'concord';
-
-  static const _macosDeploymentTarget = '12.0';
 
   String get _workspace => p.join(rootDir, config.concordDir);
 
-  String get _targetDir => cargoTargetDir(_workspace, _environment);
-
-  String get _infoPlistPath => p.join(cache.cacheDir, 'core-info.plist');
-
-  Future<BuildExecution> build(Target target) async {
-    final destDir = p.join(rootDir, config.outputDir, target.platformDir);
-    ensureDir(destDir);
-    final destPath = p.join(
-      destDir,
-      '${config.coreName}${target.executableExtension}',
+  Future<({Dist dist, BuildExecution execution})> build(Target target) async {
+    final out = distOut(rootDir, target);
+    final manifestPath = p.join(out, distManifestName);
+    final macos = target.goos == 'darwin';
+    final args = distArguments(
+      rootDir: rootDir,
+      target: target,
+      out: out,
+      infoPlist: macos ? writeInfoPlist(rootDir, config.coreBundleId) : null,
     );
-    final args = _buildArguments(target);
-    final env = _buildEnvironment(target);
-    return cache.run(
-      key: '${target.platformDir}-${target.goarch}-core',
-      fingerprint: () => _calculateFingerprint(target, args, env),
-      primaryOutput: destPath,
+    final env = distEnvironment(
+      config,
+      sdkRoot: macos ? _macosSdkRoot() : null,
+    );
+    Dist readDist() =>
+        Dist(out, DistManifest.read(manifestPath, target: target.rustTriple));
+
+    Dist? built;
+    final execution = await cache.run(
+      key: '${target.artifactKey}-dist',
+      fingerprint: () async {
+        DistManifest? previous;
+        try {
+          previous = readDist().manifest;
+        } on BuildException {
+          // Only a completed dist run defines its Cargo inputs.
+        }
+        return _fingerprint(args, env, previous);
+      },
+      primaryOutput: manifestPath,
       notice: notice,
       build: () async {
-        _log.info('Building Rust core: $target');
-        if (target.goos == 'darwin') {
-          File(
-            _infoPlistPath,
-          ).writeAsStringSync(coreInfoPlist(config.coreBundleId));
-        }
+        _log.info('Building Concord dist: $target');
+        final manifest = File(manifestPath);
+        if (manifest.existsSync()) manifest.deleteSync();
         await cargo(
           'cargo',
           args,
           workingDirectory: _workspace,
           environment: env,
         );
-        // The Helper hashes the Core it finds, so a failed build must not leave
-        // a half-copied file behind.
-        final built = p.join(
-          _targetDir,
-          target.rustTriple,
-          'release',
-          '$_binary${target.executableExtension}',
-        );
-        final staged = '$destPath.staging-$pid';
-        copyFile(built, staged);
-        replaceFile(staged, destPath);
-        _log.info('Built: $destPath');
-        return [destPath];
+        final dist = built = readDist();
+        return [dist.core, dist.library];
       },
     );
+    return (dist: built ?? readDist(), execution: execution);
   }
 
-  Map<String, String> _buildEnvironment(Target target) => {
-    ...trimmedPathEnvironment(
-      checkoutDir: rootDir,
-      toolchainDir: _workspace,
-      targetTriple: target.rustTriple,
-    ),
-    'CONCORD_PRODUCT_NAME': config.productName,
-    if (target.goos == 'darwin') ..._macosEnvironment(),
-  };
+  String _macosSdkRoot() =>
+      _commandOutput('xcrun', ['--sdk', 'macosx', '--show-sdk-path']);
 
-  // Hooks lack Xcode's SDK settings; the target matches macos/Runner.xcodeproj.
-  Map<String, String> _macosEnvironment() {
-    final sdk = runCommand('xcrun', [
-      '--sdk',
-      'macosx',
-      '--show-sdk-path',
-    ], workingDirectory: _workspace);
-    return {
-      'SDKROOT': (sdk.stdout as String).trim(),
-      'MACOSX_DEPLOYMENT_TARGET': _macosDeploymentTarget,
-    };
-  }
+  String _commandOutput(String executable, List<String> args) =>
+      (command(executable, args, workingDirectory: _workspace).stdout as String)
+          .trim();
 
-  // `cargo rustc` gives these flags to the executable alone, not its deps.
-  List<String> _buildArguments(Target target) => [
-    if (target.goos == 'darwin') 'rustc' else 'build',
-    '--release',
-    '--locked',
-    '--target',
-    target.rustTriple,
-    '-p',
-    _package,
-    if (target.goos == 'darwin') ...[
-      '--bin',
-      _binary,
-      '--',
-      ...infoPlistLinkArguments(_infoPlistPath),
-    ],
-  ];
-
-  Future<Fingerprint> _calculateFingerprint(
-    Target target,
+  Fingerprint _fingerprint(
     List<String> args,
     Map<String, String> env,
-  ) async {
+    DistManifest? previous,
+  ) {
     final builder = FingerprintBuilder(rootDir: rootDir)
       ..addValue('cache_schema', BuildCache.schemaVersion)
-      ..addValue('kind', 'rust-core')
-      ..addValue('target', {'goos': target.goos, 'goarch': target.goarch})
       ..addValue('config', config.toFingerprintMap())
       ..addValue('arguments', args)
-      ..addValue('environment', env);
-    final cargoVersion = runCommand('cargo', [
-      '--version',
-    ], workingDirectory: _workspace);
-    builder.addValue('cargo_version', (cargoVersion.stdout as String).trim());
-    final rustVersion = runCommand('rustc', [
-      '-Vv',
-    ], workingDirectory: _workspace);
-    builder.addValue('rustc_version', (rustVersion.stdout as String).trim());
-    final inputs = collectFiles(
-      _workspace,
-      excludedDirectories: const {'target', '.git', '.idea'},
-    )..addAll(harnessInputs);
-    builder.addFiles(inputs);
+      ..addValue('environment', {..._distInputsEnvironment(), ...env})
+      ..addValue('cargo_version', _commandOutput('cargo', ['--version']))
+      ..addValue('rustc_version', _commandOutput('rustc', ['-Vv']))
+      ..addFiles([
+        ...?previous?.files,
+        ..._cargoConfigs(),
+        ...harnessInputs,
+        p.join(rootDir, 'build_config.yaml'),
+      ]);
+    for (final path in previous?.directories ?? const <String>[]) {
+      final dir = Directory(path);
+      builder.addValue(
+        path,
+        dir.existsSync()
+            ? (dir
+                  .listSync(followLinks: false)
+                  .map((e) => p.basename(e.path))
+                  .toList()
+                ..sort())
+            : null,
+      );
+    }
     return builder.finishWithInputs();
   }
-}
 
-/// A non-root Core sees other sockets on macOS 27 only under a dotted id.
-String coreInfoPlist(String bundleId) {
-  if (!RegExp(r'^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$').hasMatch(bundleId)) {
-    throw BuildException(
-      'core_bundle_id must be a reverse-DNS name with a dot: $bundleId',
+  Map<String, String> _distInputsEnvironment() {
+    final relevant = RegExp(
+      r'^(AR|CC|CFLAGS|CGO_|CXX|CARGO_|CONCORD_|GO|RUST|MACOSX_|SDKROOT|PATH|HOME|USERPROFILE)',
     );
+    final names = _environment.keys.where(relevant.hasMatch).toList()..sort();
+    return {for (final name in names) name: _environment[name]!};
   }
-  return '''
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-\t<key>CFBundleIdentifier</key>
-\t<string>$bundleId</string>
-</dict>
-</plist>
-''';
-}
 
-List<String> infoPlistLinkArguments(String plistPath) => [
-  for (final argument in [
-    '-sectcreate',
-    '__TEXT',
-    '__info_plist',
-    plistPath,
-  ]) ...['-C', 'link-arg=-Xlinker', '-C', 'link-arg=$argument'],
-];
+  Iterable<String> _cargoConfigs() sync* {
+    final home = _environment['CARGO_HOME'];
+    final userHome = _environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'];
+    final dirs = <String>{
+      if (home != null && home.isNotEmpty)
+        p.join(_workspace, home)
+      else if (userHome != null && userHome.isNotEmpty)
+        p.join(userHome, '.cargo'),
+    };
+    var dir = _workspace;
+    while (true) {
+      dirs.add(p.join(dir, '.cargo'));
+      final parent = p.dirname(dir);
+      if (parent == dir) break;
+      dir = parent;
+    }
+    for (final dir in dirs) {
+      yield p.join(dir, 'config');
+      yield p.join(dir, 'config.toml');
+    }
+  }
+}

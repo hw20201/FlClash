@@ -380,6 +380,21 @@ final class RpcCoreApi implements CoreApi {
   Future<void> resetTraffic() => _command('traffic.reset');
 
   @override
+  int? get readySession => client.readyGeneration;
+
+  @override
+  Future<UsageBatch> takeUsage() => client.callReady(
+    'usage.take',
+    decode: (r) => UsageBatch.fromJson(_object(r)),
+  );
+
+  @override
+  Future<void> ackUsage(int id) => _command('usage.ack', params: {'id': id});
+
+  @override
+  Future<void> stopUsage() => _command('usage.stop');
+
+  @override
   Stream<ConnectionUpdate> watchConnections({
     int? maxBatchMs,
     bool counters = true,

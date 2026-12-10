@@ -11,7 +11,6 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
-import 'package:fl_clash/providers/traffic_history.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
@@ -19,52 +18,37 @@ import 'package:prism_ui/banner.dart';
 class CoreManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  /// Whether the connection feed stops being read while the app is out of
-  /// sight. The platform decides when this is null.
-  final bool? pausesInBackground;
-
-  const CoreManager({
-    super.key,
-    required this.child,
-    @visibleForTesting this.pausesInBackground,
-  });
+  const CoreManager({super.key, required this.child});
 
   @override
   ConsumerState<CoreManager> createState() => _CoreContainerState();
 }
 
-class _CoreContainerState extends ConsumerState<CoreManager>
-    with WidgetsBindingObserver {
+class _CoreContainerState extends ConsumerState<CoreManager> {
   CoreController get _core => ref.read(coreHandlerProvider);
 
   late final CounterDemand _demand = ref.read(connectionBookProvider).demand;
-  late final TrafficHistoryStore _history = ref.read(trafficHistoryProvider);
 
   final _feeds = <String, StreamSubscription<Object?>>{};
   StreamSubscription<String>? _crashes;
   bool _away = false;
   var _shownSince = 0;
-  static const _pausedAway = ['connections', 'counters', 'dns', 'logs'];
-  bool _recordingHistory = false;
+  Timer? _usageTimer;
 
-  bool get _pausesInBackground => widget.pausesInBackground ?? system.isAndroid;
+  static const _usageInterval = Duration(minutes: 1);
+
+  static const _pausedAway = ['connections', 'counters', 'dns', 'logs'];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _demand.addListener(_syncConnectionCounters);
-    _history.addListener(_syncHistory);
-    ref.listenManual(
-      appVisibleProvider,
-      (_, visible) => _setAway(!visible),
-      fireImmediately: true,
-    );
-    ref.listenManual(appVisibleProvider, (_, _) => _syncHistory());
-    ref.listenManual(
-      runTimeProvider.select((value) => value != null),
-      (_, _) => _syncHistory(),
-    );
+    ref.listenManual(appVisibleProvider, (_, visible) {
+      _setAway(!visible);
+      if (visible && _usageTimer != null) {
+        _collectUsage();
+      }
+    }, fireImmediately: true);
     _crashes = _core.crashes.listen(_onCrash);
     ref.read(updatingActionProvider.notifier);
     // A rejected profile stays selected on purpose: silently reverting to
@@ -117,17 +101,47 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         _syncLogFeed();
       }
     });
+    ref.listenManual(
+      appSettingProvider.select((state) => state.trafficStatistics),
+      (_, enabled) {
+        _syncUsage();
+        if (!enabled) {
+          unawaited(ref.read(usageActionProvider.notifier).end());
+        }
+      },
+    );
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
         _openFeeds();
+        if (!ref.read(appSettingProvider).trafficStatistics) {
+          unawaited(ref.read(usageActionProvider.notifier).stop());
+        }
       } else if (next != CoreStatus.connected) {
         _closeFeeds();
       }
       if (prev == CoreStatus.connected && next != CoreStatus.connected) {
         ref.read(requestsProvider.notifier).closeAll();
       }
-      _syncHistory();
+      _syncUsage();
     }, fireImmediately: true);
+  }
+
+  void _syncUsage() {
+    if (ref.read(coreStatusProvider) != CoreStatus.connected ||
+        !ref.read(appSettingProvider).trafficStatistics) {
+      _usageTimer?.cancel();
+      _usageTimer = null;
+      return;
+    }
+    if (_usageTimer != null) {
+      return;
+    }
+    _usageTimer = Timer.periodic(_usageInterval, (_) => _collectUsage());
+    _collectUsage();
+  }
+
+  void _collectUsage() {
+    unawaited(ref.read(usageActionProvider.notifier).collect());
   }
 
   void _feed<T>(String name, Stream<T> stream, void Function(T value) onData) {
@@ -221,54 +235,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     );
   }
 
-  void _syncHistory() {
-    final capture =
-        _history.canCapture &&
-        !_away &&
-        ref.read(appVisibleProvider) &&
-        ref.read(runTimeProvider) != null &&
-        ref.read(coreStatusProvider) == CoreStatus.connected;
-    if (capture == _recordingHistory) return;
-    if (!capture) {
-      _stopHistory();
-      return;
-    }
-    _recordingHistory = true;
-    _demand.acquire();
-    for (final onlyProxy in [false, true]) {
-      _feed(
-        onlyProxy ? 'history-proxy' : 'history-total',
-        _core.api.watchTraffic(
-          intervalMs: TrafficHistoryStore.sampleInterval.inMilliseconds,
-          onlyProxy: onlyProxy,
-        ),
-        (sample) => _history.recordSample(sample, onlyProxy: onlyProxy),
-      );
-    }
-  }
-
-  void _stopHistory() {
-    if (!_recordingHistory) return;
-    _recordingHistory = false;
-    _history.pauseCapture();
-    unawaited(_feeds.remove('history-total')?.cancel());
-    unawaited(_feeds.remove('history-proxy')?.cancel());
-    _demand.release();
-    _history.flushQuietly();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final away =
-        _pausesInBackground &&
-        (state == AppLifecycleState.paused ||
-            state == AppLifecycleState.hidden);
-    // The app being out of sight also keeps it away, even if the lifecycle
-    // already came back: only _setAway owns the transition.
-    _setAway(away || !ref.read(appVisibleProvider));
-    _syncHistory();
-  }
-
   void _closeFeeds() {
     for (final feed in _feeds.values) {
       unawaited(feed.cancel());
@@ -293,10 +259,8 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _demand.removeListener(_syncConnectionCounters);
-    _history.removeListener(_syncHistory);
-    _stopHistory();
+    _usageTimer?.cancel();
     unawaited(_crashes?.cancel());
     _closeFeeds();
     super.dispose();
@@ -396,15 +360,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   void _onConnections(ConnectionUpdate update) {
     final change = ref.read(connectionBookProvider).apply(update);
-    if (_recordingHistory) {
-      final id = _sync.profileId;
-      _history.recordConnections(
-        update,
-        profile: _sync.applying || id == null
-            ? null
-            : ref.read(profilesProvider).getProfile(id)?.realLabel,
-      );
-    }
     final requests = ref.read(requestsProvider.notifier);
     if (change.opened.isNotEmpty) {
       requests.addRequests(change.opened);
@@ -424,22 +379,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     final counters = ref.read(connectionBookProvider).countersOf(update);
     if (counters.isNotEmpty) {
       ref.read(requestsProvider.notifier).updateTraffic(counters);
-      if (_recordingHistory) {
-        _history.recordConnections(
-          ConnectionsChanged(
-            ConnectionDelta(
-              counters: [
-                for (final entry in counters.entries)
-                  ConnectionCounter(
-                    id: entry.key,
-                    upload: entry.value.upload,
-                    download: entry.value.download,
-                  ),
-              ],
-            ),
-          ),
-        );
-      }
     }
   }
 

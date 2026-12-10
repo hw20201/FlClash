@@ -68,71 +68,112 @@ class AppLocalizationsFr extends AppLocalizations {
   String get resources => 'Ressources';
 
   @override
+  String get usageDay => 'Jour';
+
+  @override
+  String get usageWeek => 'Semaine';
+
+  @override
+  String get usageMonth => 'Mois';
+
+  @override
+  String get usageToday => 'Aujourd’hui';
+
+  @override
+  String get usageYesterday => 'Hier';
+
+  @override
+  String get usageThisWeek => 'Cette semaine';
+
+  @override
+  String get usageLastWeek => 'Semaine dernière';
+
+  @override
+  String get usageThisMonth => 'Ce mois-ci';
+
+  @override
+  String get usageLastMonth => 'Mois dernier';
+
+  @override
+  String get usagePrevious => 'Précédent';
+
+  @override
+  String get usageNext => 'Suivant';
+
+  @override
+  String get usageProxy => 'Proxy';
+
+  @override
+  String get usageApps => 'Applications';
+
+  @override
+  String get usageDomains => 'Domaines';
+
+  @override
+  String get usageNodes => 'Nœuds';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period, toute la journée';
+  }
+
+  @override
+  String usageProxyShare(Object percent) {
+    return '$percent % via proxy';
+  }
+
+  @override
+  String usageLargestShown(Object count) {
+    return 'Seuls les $count plus utilisés sont affichés';
+  }
+
+  @override
+  String get usageAllApps => 'Toutes les applications';
+
+  @override
+  String get usageAllDomains => 'Tous les domaines';
+
+  @override
+  String get usageAllNodes => 'Tous les nœuds';
+
+  @override
+  String get usageAppDetail => 'Détails de l’application';
+
+  @override
+  String get usageDomainDetail => 'Détails du domaine';
+
+  @override
+  String get usageNodeDetail => 'Détails du nœud';
+
+  @override
+  String get usageHosts => 'Noms d’hôte';
+
+  @override
+  String usageShare(Object percent) {
+    return '$percent % du total';
+  }
+
+  @override
+  String get usageOff => 'Les statistiques de trafic sont désactivées';
+
+  @override
+  String get usageOffNotice => 'Le nouveau trafic n’est pas enregistré';
+
+  @override
+  String get usageOffDesc =>
+      'Activez-les pour suivre l’utilisation par application, domaine et nœud. Les données restent sur cet appareil.';
+
+  @override
+  String get usageNotRecording => 'Aucun enregistrement';
+
+  @override
+  String get usageNoTraffic => 'Pas encore de trafic';
+
+  @override
+  String get usageTodayNarrow => 'Auj.';
+
+  @override
   String get trafficUsage => 'Trafic utilisé';
-
-  @override
-  String get trafficHistoryDay => 'Jour';
-
-  @override
-  String get trafficHistoryWeek => 'Semaine';
-
-  @override
-  String get trafficHistoryMonth => 'Mois';
-
-  @override
-  String get trafficHistoryRuntime => 'Durée enregistrée';
-
-  @override
-  String get trafficHistoryProxy => 'Proxy';
-
-  @override
-  String get trafficHistoryRuleHits => 'Règles correspondantes';
-
-  @override
-  String get trafficHistoryRankings => 'Classement du trafic';
-
-  @override
-  String get trafficHistoryTrend => 'Évolution du trafic';
-
-  @override
-  String get trafficHistoryPrevious => 'Période précédente';
-
-  @override
-  String get trafficHistoryNext => 'Période suivante';
-
-  @override
-  String get trafficHistoryClear => 'Effacer l’historique';
-
-  @override
-  String get trafficHistoryClearConfirm =>
-      'Effacer le trafic, les classements et la durée enregistrés sur cet appareil ?';
-
-  @override
-  String get trafficHistoryEmpty => 'Aucun trafic enregistré sur cette période';
-
-  @override
-  String get trafficHistoryDetailsEmpty =>
-      'Aucun détail de connexion sur cette période';
-
-  @override
-  String get trafficHistoryRecording => 'Enregistrer l’historique du trafic';
-
-  @override
-  String get trafficHistoryRecordingNote =>
-      'Enregistre le trafic quand FlowCat est visible et actif. Les connexions sont échantillonnées. L’historique reste 90 jours sur cet appareil.';
-
-  @override
-  String get trafficHistoryStorageError =>
-      'Impossible d’accéder à l’historique du trafic.';
-
-  @override
-  String get trafficHistoryOverview => 'Aperçu du trafic';
-
-  @override
-  String get trafficHistoryRefresh => 'Actualiser';
-
-  @override
-  String get trafficHistoryNode => 'Nœud';
 
   @override
   String get networkSpeed => 'Débit réseau';
@@ -202,6 +243,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settings => 'Paramètres';
+
+  @override
+  String get tailscale => 'Tailscale';
 
   @override
   String get language => 'Langue';

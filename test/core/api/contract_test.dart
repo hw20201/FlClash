@@ -11,7 +11,7 @@ import 'fake_channel.dart';
 import 'schema_core.dart';
 
 /// Methods this app never calls: native service controls, external dashboard
-/// queries, usage batch collection and mesh runtime management.
+/// queries and mesh runtime management.
 const _notCalledByDart = {
   'core.setPressure',
   'tun.start',
@@ -20,9 +20,6 @@ const _notCalledByDart = {
   'dns.query',
   'provider.healthCheck',
   'proxy.states',
-  'usage.take',
-  'usage.ack',
-  'usage.stop',
   'mesh.status',
   'mesh.watch',
   'mesh.setExitNode',
@@ -136,6 +133,12 @@ final Map<String, _Call> _calls = {
   'traffic.watch': (api) =>
       _first(api.watchTraffic(intervalMs: 1000, onlyProxy: true)),
   'traffic.reset': (api) => api.resetTraffic(),
+  'usage.take': (api) async {
+    await (api as RpcCoreApi).client.ready();
+    return api.takeUsage();
+  },
+  'usage.ack': (api) => api.ackUsage(1),
+  'usage.stop': (api) => api.stopUsage(),
   'connection.watch': (api) => _first(api.watchConnections(maxBatchMs: 250)),
   'connection.close': (api) async {
     await api.closeConnections(ids: [1, 2]);

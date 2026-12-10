@@ -5,11 +5,12 @@
 
 mod concord;
 mod logcat;
+mod open;
 
 use std::ffi::{CStr, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use jni::errors::{Error, ErrorPolicy};
+use jni::errors::{Error, ErrorPolicy, ThrowRuntimeExAndDefault};
 use jni::objects::{JByteArray, JObject, JString};
 use jni::refs::{Global, LoaderContext};
 use jni::sys::{JNI_VERSION_1_6, jboolean, jint, jlong};
@@ -181,7 +182,9 @@ pub extern "system" fn JNI_OnLoad(vm: *mut jni::sys::JavaVM, _reserved: *mut c_v
         if let Err(err) = cached {
             logcat::error(&format!("JNI_OnLoad: {err}"));
         }
-        if unsafe { concord::concord_start(Some(attach_thread), std::ptr::null_mut()) } != 0 {
+        let answer = unsafe { concord::concord_start(Some(attach_thread), std::ptr::null_mut()) };
+        open::started(answer);
+        if answer != 0 {
             logcat::error("the Concord core did not start");
         }
     });
@@ -199,9 +202,11 @@ pub fn open_session<'local>(
         let session = unsafe {
             concord::concord_open_callback(deliver, context.cast(), Some(release_receiver))
         };
-        Ok(session as jlong)
+        open::session_of(open::start_answer(), session)
+            .map(|session| session as jlong)
+            .map_err(|why| Error::ParseFailed(why.into()))
     })
-    .resolve::<Logcat>()
+    .resolve::<ThrowRuntimeExAndDefault>()
 }
 
 #[jni_mangle("com.follow.clash.core.mobile.Mobile")]

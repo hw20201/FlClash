@@ -67,68 +67,111 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resources => '리소스';
 
   @override
+  String get usageDay => '일';
+
+  @override
+  String get usageWeek => '주';
+
+  @override
+  String get usageMonth => '월';
+
+  @override
+  String get usageToday => '오늘';
+
+  @override
+  String get usageYesterday => '어제';
+
+  @override
+  String get usageThisWeek => '이번 주';
+
+  @override
+  String get usageLastWeek => '지난주';
+
+  @override
+  String get usageThisMonth => '이번 달';
+
+  @override
+  String get usageLastMonth => '지난달';
+
+  @override
+  String get usagePrevious => '이전';
+
+  @override
+  String get usageNext => '다음';
+
+  @override
+  String get usageProxy => '프록시';
+
+  @override
+  String get usageApps => '앱';
+
+  @override
+  String get usageDomains => '도메인';
+
+  @override
+  String get usageNodes => '노드';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period 하루 전체';
+  }
+
+  @override
+  String usageProxyShare(Object percent) {
+    return '프록시 $percent%';
+  }
+
+  @override
+  String usageLargestShown(Object count) {
+    return '사용량이 많은 상위 $count개만 표시';
+  }
+
+  @override
+  String get usageAllApps => '모든 앱';
+
+  @override
+  String get usageAllDomains => '모든 도메인';
+
+  @override
+  String get usageAllNodes => '모든 노드';
+
+  @override
+  String get usageAppDetail => '앱 상세';
+
+  @override
+  String get usageDomainDetail => '도메인 상세';
+
+  @override
+  String get usageNodeDetail => '노드 상세';
+
+  @override
+  String get usageHosts => '호스트 이름';
+
+  @override
+  String usageShare(Object percent) {
+    return '전체의 $percent%';
+  }
+
+  @override
+  String get usageOff => '트래픽 통계가 꺼져 있습니다';
+
+  @override
+  String get usageOffNotice => '이후의 트래픽은 기록되지 않습니다';
+
+  @override
+  String get usageOffDesc => '켜면 앱, 도메인, 노드별 사용량을 기록합니다. 데이터는 이 기기에만 저장됩니다';
+
+  @override
+  String get usageNotRecording => '새 트래픽 기록 안 함';
+
+  @override
+  String get usageNoTraffic => '아직 트래픽 없음';
+
+  @override
+  String get usageTodayNarrow => '오늘';
+
+  @override
   String get trafficUsage => '트래픽 사용량';
-
-  @override
-  String get trafficHistoryDay => '일';
-
-  @override
-  String get trafficHistoryWeek => '주';
-
-  @override
-  String get trafficHistoryMonth => '월';
-
-  @override
-  String get trafficHistoryRuntime => '기록된 실행 시간';
-
-  @override
-  String get trafficHistoryProxy => '프록시';
-
-  @override
-  String get trafficHistoryRuleHits => '규칙 일치';
-
-  @override
-  String get trafficHistoryRankings => '트래픽 순위';
-
-  @override
-  String get trafficHistoryTrend => '트래픽 추이';
-
-  @override
-  String get trafficHistoryPrevious => '이전 기간';
-
-  @override
-  String get trafficHistoryNext => '다음 기간';
-
-  @override
-  String get trafficHistoryClear => '기록 지우기';
-
-  @override
-  String get trafficHistoryClearConfirm => '이 기기에 저장된 트래픽, 순위, 실행 시간을 모두 지울까요?';
-
-  @override
-  String get trafficHistoryEmpty => '이 기간에 기록된 트래픽이 없습니다';
-
-  @override
-  String get trafficHistoryDetailsEmpty => '이 기간에 기록된 연결 세부 정보가 없습니다';
-
-  @override
-  String get trafficHistoryRecording => '트래픽 기록 저장';
-
-  @override
-  String get trafficHistoryRecordingNote =>
-      'FlowCat이 화면에 표시되고 실행 중일 때 기록합니다. 연결 세부 정보는 표본으로 집계합니다. 기록은 이 기기에 90일간 저장됩니다.';
-
-  @override
-  String get trafficHistoryStorageError => '트래픽 기록에 접근할 수 없습니다.';
-
-  @override
-  String get trafficHistoryOverview => '트래픽 개요';
-
-  @override
-  String get trafficHistoryRefresh => '새로 고침';
-
-  @override
-  String get trafficHistoryNode => '노드';
 
   @override
   String get networkSpeed => '네트워크 속도';
@@ -198,6 +241,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settings => '설정';
+
+  @override
+  String get tailscale => 'Tailscale';
 
   @override
   String get language => '언어';

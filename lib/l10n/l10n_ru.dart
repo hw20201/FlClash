@@ -67,71 +67,112 @@ class AppLocalizationsRu extends AppLocalizations {
   String get resources => 'Ресурсы';
 
   @override
+  String get usageDay => 'День';
+
+  @override
+  String get usageWeek => 'Неделя';
+
+  @override
+  String get usageMonth => 'Месяц';
+
+  @override
+  String get usageToday => 'Сегодня';
+
+  @override
+  String get usageYesterday => 'Вчера';
+
+  @override
+  String get usageThisWeek => 'Эта неделя';
+
+  @override
+  String get usageLastWeek => 'Прошлая неделя';
+
+  @override
+  String get usageThisMonth => 'Этот месяц';
+
+  @override
+  String get usageLastMonth => 'Прошлый месяц';
+
+  @override
+  String get usagePrevious => 'Назад';
+
+  @override
+  String get usageNext => 'Вперёд';
+
+  @override
+  String get usageProxy => 'Прокси';
+
+  @override
+  String get usageApps => 'Приложения';
+
+  @override
+  String get usageDomains => 'Домены';
+
+  @override
+  String get usageNodes => 'Узлы';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period, весь день';
+  }
+
+  @override
+  String usageProxyShare(Object percent) {
+    return 'Через прокси: $percent%';
+  }
+
+  @override
+  String usageLargestShown(Object count) {
+    return 'Показаны только $count с наибольшим расходом';
+  }
+
+  @override
+  String get usageAllApps => 'Все приложения';
+
+  @override
+  String get usageAllDomains => 'Все домены';
+
+  @override
+  String get usageAllNodes => 'Все узлы';
+
+  @override
+  String get usageAppDetail => 'О приложении';
+
+  @override
+  String get usageDomainDetail => 'О домене';
+
+  @override
+  String get usageNodeDetail => 'Об узле';
+
+  @override
+  String get usageHosts => 'Имена хостов';
+
+  @override
+  String usageShare(Object percent) {
+    return '$percent% от общего';
+  }
+
+  @override
+  String get usageOff => 'Статистика трафика выключена';
+
+  @override
+  String get usageOffNotice => 'Новый трафик не записывается';
+
+  @override
+  String get usageOffDesc =>
+      'Включите, чтобы учитывать трафик по приложениям, доменам и узлам. Данные хранятся только на этом устройстве.';
+
+  @override
+  String get usageNotRecording => 'Не записывается';
+
+  @override
+  String get usageNoTraffic => 'Трафика пока нет';
+
+  @override
+  String get usageTodayNarrow => 'Сег.';
+
+  @override
   String get trafficUsage => 'Статистика трафика';
-
-  @override
-  String get trafficHistoryDay => 'День';
-
-  @override
-  String get trafficHistoryWeek => 'Неделя';
-
-  @override
-  String get trafficHistoryMonth => 'Месяц';
-
-  @override
-  String get trafficHistoryRuntime => 'Учтённое время работы';
-
-  @override
-  String get trafficHistoryProxy => 'Прокси';
-
-  @override
-  String get trafficHistoryRuleHits => 'Срабатывания правил';
-
-  @override
-  String get trafficHistoryRankings => 'Рейтинг по трафику';
-
-  @override
-  String get trafficHistoryTrend => 'Динамика трафика';
-
-  @override
-  String get trafficHistoryPrevious => 'Предыдущий период';
-
-  @override
-  String get trafficHistoryNext => 'Следующий период';
-
-  @override
-  String get trafficHistoryClear => 'Очистить историю';
-
-  @override
-  String get trafficHistoryClearConfirm =>
-      'Удалить с этого устройства весь записанный трафик, рейтинг и время работы?';
-
-  @override
-  String get trafficHistoryEmpty => 'За этот период трафик не записан';
-
-  @override
-  String get trafficHistoryDetailsEmpty =>
-      'За этот период нет сведений о соединениях';
-
-  @override
-  String get trafficHistoryRecording => 'Записывать историю трафика';
-
-  @override
-  String get trafficHistoryRecordingNote =>
-      'Трафик записывается, пока FlowCat открыт и работает. Сведения о соединениях собираются выборочно. История хранится 90 дней на этом устройстве.';
-
-  @override
-  String get trafficHistoryStorageError =>
-      'Не удалось получить доступ к истории трафика.';
-
-  @override
-  String get trafficHistoryOverview => 'Обзор трафика';
-
-  @override
-  String get trafficHistoryRefresh => 'Обновить';
-
-  @override
-  String get trafficHistoryNode => 'Узел';
 
   @override
   String get networkSpeed => 'Скорость сети';
@@ -201,6 +242,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settings => 'Настройки';
+
+  @override
+  String get tailscale => 'Tailscale';
 
   @override
   String get language => 'Язык';

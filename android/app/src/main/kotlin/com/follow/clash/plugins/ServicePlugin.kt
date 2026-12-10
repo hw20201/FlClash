@@ -3,6 +3,7 @@ package com.follow.clash.plugins
 import com.follow.clash.ServiceController
 import com.follow.clash.ServiceState
 import com.follow.clash.StartFailure
+import com.follow.clash.UsageCollector
 import com.follow.clash.common.Components
 import com.follow.clash.common.GlobalState
 import com.follow.clash.core.Core
@@ -69,6 +70,22 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "syncState" -> syncState(call, result)
             "start" -> start(call, result)
             "stop" -> stop(call, result)
+            "setUsageRecording" -> setUsageRecording(call, result)
+            "collectUsage" -> usageCall(result) {
+                UsageCollector.spool.collect()
+                null
+            }
+            "headUsage" -> usageCall(result) {
+                UsageCollector.spool.head()?.let { mapOf("file" to it.file, "batch" to it.batch) }
+            }
+            "dropUsage" -> usageCall(result) {
+                UsageCollector.spool.discard(call.arguments as String)
+                null
+            }
+            "clearUsage" -> usageCall(result) {
+                UsageCollector.spool.clear()
+                null
+            }
             else -> result.notImplemented()
         }
     }
@@ -170,6 +187,30 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     internal fun notifyRootFallback(reason: String) {
         scope.launch(Dispatchers.Main) {
             channel.invokeMethod("rootFallback", reason)
+        }
+    }
+
+    private fun setUsageRecording(call: MethodCall, result: MethodChannel.Result) {
+        val on = call.arguments as? Boolean
+        if (on == null) {
+            result.error("INVALID_ARGUMENT", "The recording switch is a boolean", null)
+            return
+        }
+        val spool = UsageCollector.spool
+        val done = spool.accept(on)
+        scope.launch(Dispatchers.IO) {
+            runCatching { spool.applySwitches() }
+            runCatching { done.await() }
+                .onSuccess { result.success(null) }
+                .onFailure { result.error("USAGE_SPOOL", it.message, null) }
+        }
+    }
+
+    private fun usageCall(result: MethodChannel.Result, work: () -> Any?) {
+        scope.launch(Dispatchers.IO) {
+            runCatching(work)
+                .onSuccess(result::success)
+                .onFailure { result.error("USAGE_SPOOL", it.message, null) }
         }
     }
 

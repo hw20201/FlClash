@@ -93,6 +93,9 @@ class App extends AppIconSource {
     return Isolate.run(() => _parsePackages(packagesString));
   }
 
+  Future<String?> getPackageLabel(String packageName) => methodChannel
+      .invokeMethod<String>('getPackageLabel', {'packageName': packageName});
+
   Future<bool> isInstalledAppsPermissionGranted() async {
     return await methodChannel.invokeMethod<bool>(
           'isInstalledAppsPermissionGranted',

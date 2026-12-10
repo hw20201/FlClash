@@ -67,70 +67,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resources => 'Resources';
 
   @override
+  String get usageDay => 'Day';
+
+  @override
+  String get usageWeek => 'Week';
+
+  @override
+  String get usageMonth => 'Month';
+
+  @override
+  String get usageToday => 'Today';
+
+  @override
+  String get usageYesterday => 'Yesterday';
+
+  @override
+  String get usageThisWeek => 'This week';
+
+  @override
+  String get usageLastWeek => 'Last week';
+
+  @override
+  String get usageThisMonth => 'This month';
+
+  @override
+  String get usageLastMonth => 'Last month';
+
+  @override
+  String get usagePrevious => 'Previous';
+
+  @override
+  String get usageNext => 'Next';
+
+  @override
+  String get usageProxy => 'Proxy';
+
+  @override
+  String get usageApps => 'Apps';
+
+  @override
+  String get usageDomains => 'Domains';
+
+  @override
+  String get usageNodes => 'Nodes';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period, all day';
+  }
+
+  @override
+  String usageProxyShare(Object percent) {
+    return '$percent% proxied';
+  }
+
+  @override
+  String usageLargestShown(Object count) {
+    return 'Only the largest $count are shown';
+  }
+
+  @override
+  String get usageAllApps => 'All apps';
+
+  @override
+  String get usageAllDomains => 'All domains';
+
+  @override
+  String get usageAllNodes => 'All nodes';
+
+  @override
+  String get usageAppDetail => 'App details';
+
+  @override
+  String get usageDomainDetail => 'Domain details';
+
+  @override
+  String get usageNodeDetail => 'Node details';
+
+  @override
+  String get usageHosts => 'Hostnames';
+
+  @override
+  String usageShare(Object percent) {
+    return '$percent% of total';
+  }
+
+  @override
+  String get usageOff => 'Traffic statistics are off';
+
+  @override
+  String get usageOffNotice => 'New traffic isn\'t recorded';
+
+  @override
+  String get usageOffDesc =>
+      'Turn on to record usage by app, domain and node. The data stays on this device.';
+
+  @override
+  String get usageNotRecording => 'Not recording';
+
+  @override
+  String get usageNoTraffic => 'No traffic yet';
+
+  @override
+  String get usageTodayNarrow => 'Now';
+
+  @override
   String get trafficUsage => 'Traffic usage';
-
-  @override
-  String get trafficHistoryDay => 'Day';
-
-  @override
-  String get trafficHistoryWeek => 'Week';
-
-  @override
-  String get trafficHistoryMonth => 'Month';
-
-  @override
-  String get trafficHistoryRuntime => 'Recorded runtime';
-
-  @override
-  String get trafficHistoryProxy => 'Proxy';
-
-  @override
-  String get trafficHistoryRuleHits => 'Rule hits';
-
-  @override
-  String get trafficHistoryRankings => 'Traffic ranking';
-
-  @override
-  String get trafficHistoryTrend => 'Traffic trend';
-
-  @override
-  String get trafficHistoryPrevious => 'Previous period';
-
-  @override
-  String get trafficHistoryNext => 'Next period';
-
-  @override
-  String get trafficHistoryClear => 'Clear history';
-
-  @override
-  String get trafficHistoryClearConfirm =>
-      'Delete all recorded traffic, rankings, and runtime from this device?';
-
-  @override
-  String get trafficHistoryEmpty => 'No recorded traffic for this period';
-
-  @override
-  String get trafficHistoryDetailsEmpty =>
-      'No connection details for this period';
-
-  @override
-  String get trafficHistoryRecording => 'Record traffic history';
-
-  @override
-  String get trafficHistoryRecordingNote =>
-      'Records traffic while FlowCat is visible and running. Connection details are sampled. History stays on this device for 90 days.';
-
-  @override
-  String get trafficHistoryStorageError => 'Could not access traffic history.';
-
-  @override
-  String get trafficHistoryOverview => 'Traffic overview';
-
-  @override
-  String get trafficHistoryRefresh => 'Refresh';
-
-  @override
-  String get trafficHistoryNode => 'Node';
 
   @override
   String get networkSpeed => 'Network speed';
@@ -200,6 +242,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings => 'Settings';
+
+  @override
+  String get tailscale => 'Tailscale';
 
   @override
   String get language => 'Language';

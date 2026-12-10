@@ -877,6 +877,9 @@ void main() {
       );
       addTearDown(scoped.dispose);
       scoped.read(setupActionProvider.notifier);
+      scoped.read(appSettingProvider.notifier).value = const AppSettingProps(
+        trafficStatistics: false,
+      );
       scoped
           .read(patchClashConfigProvider.notifier)
           .update((state) => state.copyWith(mixedPort: 7899));
@@ -923,6 +926,26 @@ void main() {
       expect(adopted('off'), FindProcessMode.strict);
       expect(adopted('always'), FindProcessMode.always);
       expect(adopted('strict'), FindProcessMode.strict);
+    });
+
+    test('does not save the mode forced by traffic statistics', () {
+      scoped
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(trafficStatistics: true));
+      scoped
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (state) => state.copyWith(findProcessMode: FindProcessMode.strict),
+          );
+
+      repairing.adoptCoreGeneral(
+        const GeneralChange(findProcessMode: 'always'),
+      );
+
+      expect(
+        scoped.read(patchClashConfigProvider).findProcessMode,
+        FindProcessMode.strict,
+      );
     });
   });
 

@@ -1,6 +1,7 @@
 package com.follow.clash.models
 
 import com.follow.clash.common.AccessControlMode
+import com.follow.clash.usageRecordingFrom
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -126,5 +127,16 @@ class SharedStateTest {
         val state = gson.fromJson(json, SharedState::class.java)
 
         assertNull(state.vpnOptions?.accessControlProps?.mode)
+    }
+
+    @Test
+    fun `usage recording defaults on unless config explicitly disables it`() {
+        fun config(value: String) = """{"appSettingProps":{"trafficStatistics":$value}}"""
+
+        assertEquals(true, usageRecordingFrom(config("true")))
+        assertEquals(false, usageRecordingFrom(config("false")))
+        assertEquals(true, usageRecordingFrom("""{"appSettingProps":{}}"""))
+        assertEquals(true, usageRecordingFrom(null))
+        assertEquals(true, usageRecordingFrom("{"))
     }
 }

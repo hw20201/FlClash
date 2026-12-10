@@ -180,6 +180,14 @@ jobs:
           echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
           echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
 
+      - &setup-go
+        name: Setup Go for Concord
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: concord/crates/tsnet/go/go.mod
+          cache: ${{ env.BRANCH_CACHE }}
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -227,6 +235,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
+
+      - *setup-go
 
       - name: Run Android unit tests
         working-directory: android
@@ -284,31 +294,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CARGO_TERM_COLOR: always
-      # Concord 7c344b63 builds to 36908632 bytes on Linux x86_64; keep ~3% headroom.
       CORE_MAX_BYTES: 38000000
       CONCORD_REQUIRE_APP_TREE: '1'
+      CONCORD_TSNET_REQUIRED: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: true
-
-      - name: Apply the pinned core test fixes
-        id: core_tests
-        working-directory: concord
-        run: |
-          test "$(git rev-parse HEAD)" = 7c344b6314ddebb7c51e27aef9e4342fec38eecc
-          git diff --exit-code
-          patches=(
-            ../.github/patches/concord-dns-test-ports.patch
-            ../.github/patches/concord-h2-protocol-error-test.patch
-          )
-          git apply --check "${patches[@]}"
-          git apply "${patches[@]}"
-          expected=$(printf '%s\n' \
-            crates/engine/src/engine/dns_reload_tests.rs \
-            crates/transport/src/h2io/tests/direct_write/maturity.rs)
-          test "$(git diff --name-only)" = "$expected"
 
       - name: Setup Rust cache
         uses: Swatinem/rust-cache@v2
@@ -322,6 +315,7 @@ jobs:
           tool: cargo-deny@0.20.2
 
       - *fetch-ca
+      - *setup-go
 
       - name: Check format
         working-directory: concord
@@ -334,7 +328,7 @@ jobs:
       - name: Run tests
         working-directory: concord
         run: |
-          sudo --preserve-env=HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,CARGO_INCREMENTAL,CONCORD_REQUIRE_APP_TREE \
+          sudo --preserve-env=HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,CARGO_INCREMENTAL,CONCORD_REQUIRE_APP_TREE,CONCORD_TSNET_REQUIRED \
             setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
             --inh-caps=+net_raw --ambient-caps=+net_raw \
             env "PATH=$PATH" cargo test --workspace
@@ -356,18 +350,6 @@ jobs:
       - name: Check dependencies
         working-directory: concord
         run: cargo deny check
-
-      - name: Restore the pinned core test sources
-        if: always() && steps.core_tests.outcome == 'success'
-        working-directory: concord
-        run: |
-          patches=(
-            ../.github/patches/concord-dns-test-ports.patch
-            ../.github/patches/concord-h2-protocol-error-test.patch
-          )
-          git apply --reverse --check "${patches[@]}"
-          git apply --reverse "${patches[@]}"
-          git diff --exit-code -- . ':(exclude)assets/ca-certificates.crt'
 
       - name: Build release core
         working-directory: concord
@@ -502,6 +484,7 @@ jobs:
         run: git config --global core.longpaths true
 
       - *install-nasm
+      - *setup-go
 
       # Stable publishes no Windows or Linux arm64 archive; master makes the action
       # clone the SDK at the pinned tag and let it fetch the host's own Dart SDK.

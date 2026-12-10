@@ -67,69 +67,111 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resources => 'リソース';
 
   @override
+  String get usageDay => '日';
+
+  @override
+  String get usageWeek => '週';
+
+  @override
+  String get usageMonth => '月';
+
+  @override
+  String get usageToday => '今日';
+
+  @override
+  String get usageYesterday => '昨日';
+
+  @override
+  String get usageThisWeek => '今週';
+
+  @override
+  String get usageLastWeek => '先週';
+
+  @override
+  String get usageThisMonth => '今月';
+
+  @override
+  String get usageLastMonth => '先月';
+
+  @override
+  String get usagePrevious => '前へ';
+
+  @override
+  String get usageNext => '次へ';
+
+  @override
+  String get usageProxy => 'プロキシ';
+
+  @override
+  String get usageApps => 'アプリ';
+
+  @override
+  String get usageDomains => 'ドメイン';
+
+  @override
+  String get usageNodes => 'ノード';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$periodの終日';
+  }
+
+  @override
+  String usageProxyShare(Object percent) {
+    return 'プロキシ $percent%';
+  }
+
+  @override
+  String usageLargestShown(Object count) {
+    return '使用量の多い上位 $count 件のみ表示';
+  }
+
+  @override
+  String get usageAllApps => 'すべてのアプリ';
+
+  @override
+  String get usageAllDomains => 'すべてのドメイン';
+
+  @override
+  String get usageAllNodes => 'すべてのノード';
+
+  @override
+  String get usageAppDetail => 'アプリの詳細';
+
+  @override
+  String get usageDomainDetail => 'ドメインの詳細';
+
+  @override
+  String get usageNodeDetail => 'ノードの詳細';
+
+  @override
+  String get usageHosts => 'ホスト名';
+
+  @override
+  String usageShare(Object percent) {
+    return '全体の $percent%';
+  }
+
+  @override
+  String get usageOff => '通信量の統計はオフです';
+
+  @override
+  String get usageOffNotice => '今後の通信量は記録されません';
+
+  @override
+  String get usageOffDesc => 'オンにするとアプリ、ドメイン、ノードごとの使用量を記録します。データはこの端末にのみ保存されます';
+
+  @override
+  String get usageNotRecording => '新しい通信は記録しません';
+
+  @override
+  String get usageNoTraffic => '通信はまだありません';
+
+  @override
+  String get usageTodayNarrow => '今';
+
+  @override
   String get trafficUsage => 'トラフィック統計';
-
-  @override
-  String get trafficHistoryDay => '日';
-
-  @override
-  String get trafficHistoryWeek => '週';
-
-  @override
-  String get trafficHistoryMonth => '月';
-
-  @override
-  String get trafficHistoryRuntime => '記録した稼働時間';
-
-  @override
-  String get trafficHistoryProxy => 'プロキシ';
-
-  @override
-  String get trafficHistoryRuleHits => 'ルールの一致';
-
-  @override
-  String get trafficHistoryRankings => 'トラフィック順位';
-
-  @override
-  String get trafficHistoryTrend => 'トラフィックの推移';
-
-  @override
-  String get trafficHistoryPrevious => '前の期間';
-
-  @override
-  String get trafficHistoryNext => '次の期間';
-
-  @override
-  String get trafficHistoryClear => '履歴を消去';
-
-  @override
-  String get trafficHistoryClearConfirm =>
-      'この端末に記録されたトラフィック、順位、稼働時間をすべて消去しますか？';
-
-  @override
-  String get trafficHistoryEmpty => 'この期間のトラフィック記録はありません';
-
-  @override
-  String get trafficHistoryDetailsEmpty => 'この期間の接続データはありません';
-
-  @override
-  String get trafficHistoryRecording => 'トラフィック履歴を記録';
-
-  @override
-  String get trafficHistoryRecordingNote =>
-      'FlowCat が前面で動作している間に記録します。接続データはサンプリングされます。履歴はこの端末に90日間保存されます。';
-
-  @override
-  String get trafficHistoryStorageError => 'トラフィック履歴にアクセスできませんでした。';
-
-  @override
-  String get trafficHistoryOverview => 'トラフィックの概要';
-
-  @override
-  String get trafficHistoryRefresh => '更新';
-
-  @override
-  String get trafficHistoryNode => 'ノード';
 
   @override
   String get networkSpeed => 'ネットワーク速度';
@@ -199,6 +241,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings => '設定';
+
+  @override
+  String get tailscale => 'Tailscale';
 
   @override
   String get language => '言語';

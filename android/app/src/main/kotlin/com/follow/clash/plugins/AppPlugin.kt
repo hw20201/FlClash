@@ -235,6 +235,12 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 gson.toJson(packageResolver.installedPackages)
             }
 
+            "getPackageLabel" -> reply(result) {
+                packageResolver.getPackageLabel(
+                    requireNotNull(call.argument<String>("packageName")),
+                )
+            }
+
             "getChinaPackageNames" -> reply(result) {
                 gson.toJson(packageResolver.getChinaPackageNames())
             }

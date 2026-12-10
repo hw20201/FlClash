@@ -380,10 +380,10 @@ Quick Settings, notification, revoke, and Always-on VPN paths converge on the sa
 
 `concord/` is the Rust core: its own git repository (remote `chen08209/concord`), checked out in the FlClash root and not
 tracked by it. It reads Clash YAML and speaks JSON-RPC 2.0 on every platform. `concord_dir` in `build_config.yaml` names
-the workspace (default `concord`). On desktop `plugins/setup/setup_hooks/lib/src/concord_builder.dart` runs
-`cargo build --release -p concord-desktop` and installs the built `concord` as `core_name` (`FlClashCore`); on Android
-the `:core` module's `cargoCore` task builds `concord-android` into `libconcord.so` and the JNI glue in
-`android/core/jni` over its C ABI. Both builds set `CONCORD_PRODUCT_NAME` from `product_name`, the name Concord gives the MITM CA and the
+the workspace (default `concord`). The desktop setup hook and Android's `cargoCore` both use `cargo xtask dist` to
+build the core and its matching Tailscale library. Desktop stages the executable as `core_name` (`FlClashCore`);
+Android builds its JNI bridge in `android/core/jni` against `libconcord.so`. Both set `CONCORD_PRODUCT_NAME` from
+`product_name`, the name Concord gives the MITM CA and the
 Android TUN device. `concord-api` (`concord/crates/api`) is the typed service crate over `concord-rpc`.
 
 The Dart side speaks one protocol, JSON-RPC 2.0 with subscriptions, described by `concord/schema/api.json`
@@ -1721,14 +1721,13 @@ What the hook protocol forces:
 
 Platform projects copy the artifacts out of `libclash/`; application code must not import `plugins/setup`:
 
-- Android: nothing. The hook returns without building, because the `:core` Gradle module builds every ABI of
-  `libconcord.so` and `libcore_jni.so` in one `cargoCore` task.
-- macOS: a standalone `FlClashCore`. `Release.xcconfig` pins release and profile `ARCHS` to the host because
-  flutter_tools otherwise builds a universal binary and every artifact ships one slice; the hook skips a non-host slice
-  for the same reason. The `Stage Core` phase copies the Core after the hook may have rewritten it and fails when it is
-  missing or lacks a slice for `ARCHS`, so a skipped hook cannot stage a stale Core silently.
-- Linux and Windows: `FlClashCore`, the Rust `FlClashHelperService`, and a `manifest.json` holding `coreSha256`; the
-  Core builds first because the Helper embeds its hash. The CMake `install` rules copy them, and the Windows bundle
+- Android: nothing. The `:core` Gradle module builds and stages the native libraries for each ABI.
+- Desktop installers select one immutable set via `current`: the Core, its matching Tailscale library, and any Helper.
+- macOS: `Release.xcconfig` pins release and profile `ARCHS` to the host, and the hook skips a non-host slice. The
+  `Stage Core` phase checks both native artifacts for each requested architecture. The Tailscale library's bytes must
+  not change during signing: the Core pins its SHA-256.
+- Linux and Windows: the set also includes `FlClashHelperService` and a `manifest.json` holding `coreSha256`; the
+  Core builds first because the Helper embeds its hash. The CMake `install` rules copy the selected set, and the Windows bundle
   places `manifest.json` beside the executable. A Helper running from a Debug build keeps its exe open and the install
   fails behind an opaque `MSB3073`, so `windows/CMakeLists.txt` stops it from an `install(CODE)` step for the `Debug`
   configuration only, and only when the staged Helper differs from the installed one; that step is where the
@@ -1738,8 +1737,8 @@ Platform projects copy the artifacts out of `libclash/`; application code must n
 Setup keeps its own cache under `.dart_tool/setup_build_cache/v1/` because it builds the Rust core and, on Windows and
 Linux, a Rust helper:
 
-- Core fingerprints cover every file of the Concord workspace outside `target/`, the effective build configuration,
-  `setup_hooks` sources, the cargo arguments and the cargo and rustc versions.
+- Core fingerprints cover the files and directories reported by Concord's dist manifest, the effective environment and
+  build configuration, `setup_hooks` sources, the Cargo arguments and the Cargo and rustc versions.
   Helper fingerprints cover its Rust sources and manifests, Cargo/Rust toolchains and flags, and the expected Core
   SHA256.
 - A hit requires the fingerprint and every recorded output's path, size and modification state to match, and skips
@@ -1847,13 +1846,11 @@ load when the frames are FFI, and Dart opens the library only after `init`.
 
 #### Android Core Build
 
-`android/core/build.gradle.kts` registers `cargoCore`, which per ABI runs `cargo build --release --locked -p
-concord-android` in the Concord workspace, then builds `android/core/jni` against it in the same target directory, and
-copies `libconcord.so` and `libcore_jni.so` into `build/cargo/jniLibs`, handed to every variant through
-`variant.sources.jniLibs.addGeneratedSourceDirectory`. The glue pins its own toolchain and lockfile; the Kotlin
-sources, `Mobile` included, are in `android/core/src/main/java`. Gradle runs the cargo build before any task that needs the
-library, in every variant and whether or not Flutter started the build, and the task's up-to-date check over the
-workspace (`target/` left out) stands in for the hook's cache.
+`android/core/build.gradle.kts` registers `cargoCore`. For each ABI it runs `cargo xtask dist`, then builds
+`android/core/jni` against the resulting Concord library. After all selected builds succeed, it stages `libconcord.so`,
+`libconcord_tsnet.so`, `libcore_jni.so` and the root-TUN helper (`libtun.so`) in `build/cargo/jniLibs`. Every variant
+receives them through `variant.sources.jniLibs.addGeneratedSourceDirectory`. Cargo tracks build freshness; Gradle invokes
+it whenever native assets are needed. The glue pins its own toolchain and lockfile.
 
 - `cargo` is found on `PATH` or in `~/.cargo/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, which Android Studio's GUI
   `PATH` leaves out; the build fails with a message when it is missing.

@@ -42,6 +42,17 @@ class Target {
 
   String get platformDir => goos == 'darwin' ? 'macos' : goos;
 
+  String get artifactKey => switch (goos) {
+    'darwin' => platformDir,
+    'linux' || 'windows' =>
+      '$platformDir-${switch (goarch) {
+        'amd64' => 'x64',
+        'arm64' => 'arm64',
+        _ => throw BuildException('No artifact path for $this'),
+      }}',
+    _ => throw BuildException('No artifact path for $this'),
+  };
+
   String get rustTriple {
     final arch = switch (goarch) {
       'amd64' => 'x86_64',

@@ -135,21 +135,14 @@ Future<String> calcSha256(String filePath) async {
   return hash.toString();
 }
 
-const coreManifestName = 'manifest.json';
+bool isSha256(String hash) =>
+    hash.length == 64 && RegExp(r'^[0-9a-f]+$').hasMatch(hash);
 
-void writeCoreManifest({required String path, required String coreSha256}) {
-  if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(coreSha256)) {
-    throw BuildException('Invalid Core SHA256: $coreSha256');
-  }
-
-  final manifest = File(path);
-  final content = '${jsonEncode({'coreSha256': coreSha256})}\n';
-  if (manifest.existsSync() && manifest.readAsStringSync() == content) {
-    return;
-  }
-  ensureDir(manifest.parent.path);
-  manifest.writeAsStringSync(content, flush: true);
-}
+bool isArtifactName(String name) =>
+    name.isNotEmpty &&
+    !name.endsWith('.') &&
+    !name.endsWith(' ') &&
+    !RegExp(r'[<>:"/\\|?*\x00-\x1f]').hasMatch(name);
 
 void ensureDir(String dirPath) {
   final dir = Directory(dirPath);
@@ -169,12 +162,6 @@ void copyFile(String source, String destination) {
   src.copySync(partial.path);
   _renameOver(partial, dest);
   _log.fine('Copied $source -> $destination');
-}
-
-void replaceFile(String source, String destination) {
-  final dest = File(destination);
-  ensureDir(dest.parent.path);
-  _renameOver(File(source), dest);
 }
 
 void _renameOver(File from, File to) {

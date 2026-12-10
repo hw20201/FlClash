@@ -511,6 +511,7 @@ class SetupAction extends _$SetupAction {
     if (mixedPort != null && !refusedPort && mixedPort != keptPort) {
       commonPrint.log('mixed-port $keptPort -> $mixedPort from the Core');
     }
+    final lookupForced = ref.read(appSettingProvider).trafficStatistics;
     ref.read(patchClashConfigProvider.notifier).update((state) {
       final overrides = state.generalOverrideKeys;
       return state.copyWith(
@@ -519,6 +520,7 @@ class SetupAction extends _$SetupAction {
         allowLan: change.allowLan ?? state.allowLan,
         mixedPort: refusedPort ? state.mixedPort : mixedPort ?? state.mixedPort,
         findProcessMode: switch (change.findProcessMode) {
+          _ when lookupForced => state.findProcessMode,
           null => state.findProcessMode,
           final name =>
             FindProcessMode.values.asNameMap()[name] ?? FindProcessMode.strict,
@@ -825,23 +827,26 @@ class SetupAction extends _$SetupAction {
   }
 
   PatchClashConfig _effectivePatchConfig(PatchClashConfig patchConfig) {
+    final effective = patchConfig.forTrafficStatistics(
+      ref.read(appSettingProvider).trafficStatistics,
+    );
     if (ref.read(safeModeProvider)) {
-      return patchConfig.copyWith(
-        tun: patchConfig.tun.copyWith(enable: false),
+      return effective.copyWith(
+        tun: effective.tun.copyWith(enable: false),
         externalController: ExternalControllerStatus.close,
       );
     }
     final authorized =
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
-    return patchConfig.copyWith(
-      tun: patchConfig.tun.copyWith(
+    return effective.copyWith(
+      tun: effective.tun.copyWith(
         enable:
-            patchConfig.tun.enable &&
+            effective.tun.enable &&
             authorized &&
             !ref.read(tunDisabledThisRunProvider),
       ),
-      externalController: effectiveControllerOf(patchConfig, safeMode: false),
+      externalController: effectiveControllerOf(effective, safeMode: false),
     );
   }
 

@@ -40,6 +40,17 @@ void main() {
     ]);
   });
 
+  test('names artifact slots for Flutter targets and the host macOS slice', () {
+    expect(Target.all.map((target) => target.artifactKey), [
+      'macos',
+      'macos',
+      'linux-arm64',
+      'linux-x64',
+      'windows-x64',
+      'windows-arm64',
+    ]);
+  });
+
   test('names the Rust target triple of every desktop target', () {
     expect(Target.windowsAmd64.rustTriple, 'x86_64-pc-windows-msvc');
     expect(Target.linuxArm64.rustTriple, 'aarch64-unknown-linux-gnu');

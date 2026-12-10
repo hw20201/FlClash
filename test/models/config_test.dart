@@ -166,6 +166,7 @@ void main() {
         AppSettingProps.fromJson,
       );
       expect(restored.onlyStatisticsProxy, false);
+      expect(restored.trafficStatistics, true);
       expect(restored.autoLaunch, false);
       expect(restored.silentLaunch, false);
       expect(restored.autoRun, false);
@@ -233,6 +234,17 @@ void main() {
       expect(both.dashboardWidgets, [
         DashboardWidget.currentOutbound,
         DashboardWidget.networkSpeed,
+      ]);
+    });
+
+    test('the old traffic history card keeps its dashboard position', () {
+      final restored = AppSettingProps.fromJson({
+        'dashboardWidgets': ['currentOutbound', 'trafficHistory', 'profiles'],
+      });
+      expect(restored.dashboardWidgets, [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.usageToday,
+        DashboardWidget.profiles,
       ]);
     });
 

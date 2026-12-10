@@ -66,68 +66,111 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resources => '资源';
 
   @override
+  String get usageDay => '日';
+
+  @override
+  String get usageWeek => '周';
+
+  @override
+  String get usageMonth => '月';
+
+  @override
+  String get usageToday => '今天';
+
+  @override
+  String get usageYesterday => '昨天';
+
+  @override
+  String get usageThisWeek => '本周';
+
+  @override
+  String get usageLastWeek => '上周';
+
+  @override
+  String get usageThisMonth => '本月';
+
+  @override
+  String get usageLastMonth => '上月';
+
+  @override
+  String get usagePrevious => '上一段';
+
+  @override
+  String get usageNext => '下一段';
+
+  @override
+  String get usageProxy => '代理';
+
+  @override
+  String get usageApps => '应用';
+
+  @override
+  String get usageDomains => '域名';
+
+  @override
+  String get usageNodes => '节点';
+
+  @override
+  String usageAllDay(Object period) {
+    return '$period全天';
+  }
+
+  @override
+  String usageProxyShare(Object percent) {
+    return '代理占 $percent%';
+  }
+
+  @override
+  String usageLargestShown(Object count) {
+    return '仅显示用量最大的 $count 项';
+  }
+
+  @override
+  String get usageAllApps => '全部应用';
+
+  @override
+  String get usageAllDomains => '全部域名';
+
+  @override
+  String get usageAllNodes => '全部节点';
+
+  @override
+  String get usageAppDetail => '应用详情';
+
+  @override
+  String get usageDomainDetail => '域名详情';
+
+  @override
+  String get usageNodeDetail => '节点详情';
+
+  @override
+  String get usageHosts => '主机名';
+
+  @override
+  String usageShare(Object percent) {
+    return '占 $percent%';
+  }
+
+  @override
+  String get usageOff => '流量统计已关闭';
+
+  @override
+  String get usageOffNotice => '之后的流量不会记录';
+
+  @override
+  String get usageOffDesc => '开启后记录应用、域名和节点的用量，数据只保存在本机';
+
+  @override
+  String get usageNotRecording => '不记录新流量';
+
+  @override
+  String get usageNoTraffic => '暂无流量';
+
+  @override
+  String get usageTodayNarrow => '今';
+
+  @override
   String get trafficUsage => '流量统计';
-
-  @override
-  String get trafficHistoryDay => '日';
-
-  @override
-  String get trafficHistoryWeek => '周';
-
-  @override
-  String get trafficHistoryMonth => '月';
-
-  @override
-  String get trafficHistoryRuntime => '累计运行';
-
-  @override
-  String get trafficHistoryProxy => '代理';
-
-  @override
-  String get trafficHistoryRuleHits => '规则命中';
-
-  @override
-  String get trafficHistoryRankings => '流量排行';
-
-  @override
-  String get trafficHistoryTrend => '流量趋势';
-
-  @override
-  String get trafficHistoryPrevious => '上一区间';
-
-  @override
-  String get trafficHistoryNext => '下一区间';
-
-  @override
-  String get trafficHistoryClear => '清空记录';
-
-  @override
-  String get trafficHistoryClearConfirm => '要清空此设备上保存的流量、排行和运行时长吗？';
-
-  @override
-  String get trafficHistoryEmpty => '此区间暂无流量记录';
-
-  @override
-  String get trafficHistoryDetailsEmpty => '此区间暂无连接明细';
-
-  @override
-  String get trafficHistoryRecording => '记录流量历史';
-
-  @override
-  String get trafficHistoryRecordingNote =>
-      'FlowCat 在前台运行时记录流量，连接明细按采样统计。数据仅保留在此设备上，保存 90 天。';
-
-  @override
-  String get trafficHistoryStorageError => '无法读写流量记录。';
-
-  @override
-  String get trafficHistoryOverview => '流量概括';
-
-  @override
-  String get trafficHistoryRefresh => '刷新';
-
-  @override
-  String get trafficHistoryNode => '节点';
 
   @override
   String get networkSpeed => '网络速度';
@@ -197,6 +240,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings => '设置';
+
+  @override
+  String get tailscale => 'Tailscale';
 
   @override
   String get language => '语言';

@@ -39,6 +39,12 @@ jobs:
           flutter-version: '3.50.1'
           cache: false
 
+      - name: Set up Go for Concord
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: concord/crates/tsnet/go/go.mod
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -161,6 +167,12 @@ jobs:
           flutter-version: '3.50.1'
           cache: false
 
+      - name: Set up Go for Concord
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: concord/crates/tsnet/go/go.mod
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -265,7 +277,9 @@ jobs:
               libraries = [name for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')]
               abis = sorted({name.split('/')[1] for name in libraries})
               assert abis == ['arm64-v8a'], f'Unexpected ABIs: {abis}'
-              assert {'libapp.so', 'libflutter.so'} <= {pathlib.PurePosixPath(name).name for name in libraries}, 'Missing AOT libraries'
+              packaged = {pathlib.PurePosixPath(name).name for name in libraries}
+              required = {'libapp.so', 'libflutter.so', 'libconcord.so', 'libconcord_tsnet.so', 'libcore_jni.so', 'libtun.so'}
+              assert required <= packaged, f'Missing native libraries: {sorted(required - packaged)}'
               for name in libraries:
                   header = archive.read(name)[:20]
                   assert header[:5] == b'\x7fELF\x02' and struct.unpack('<H', header[18:20])[0] == 183, f'Unexpected ELF: {name}'

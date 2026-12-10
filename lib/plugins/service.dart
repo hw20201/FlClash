@@ -11,6 +11,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+typedef SpooledUsage = ({String file, String batch});
+
 abstract mixin class ServiceListener {
   void onServiceStopped([ServiceStartFailure? failure]) {}
 
@@ -144,6 +146,32 @@ class Service {
         ) ??
         '';
   }
+
+  Future<void> _recordingSwitch = Future.value();
+
+  Future<void> setUsageRecording(bool on) {
+    final sent = _recordingSwitch.then(
+      (_) => methodChannel.invokeMethod<void>('setUsageRecording', on),
+    );
+    _recordingSwitch = sent.catchError((_) {});
+    return sent;
+  }
+
+  Future<void> collectUsage() =>
+      methodChannel.invokeMethod<void>('collectUsage');
+
+  Future<SpooledUsage?> headUsage() async {
+    final head = await methodChannel.invokeMapMethod<String, String>(
+      'headUsage',
+    );
+    return head == null ? null : (file: head['file']!, batch: head['batch']!);
+  }
+
+  Future<void> dropUsage(String file) {
+    return methodChannel.invokeMethod<void>('dropUsage', file);
+  }
+
+  Future<void> clearUsage() => methodChannel.invokeMethod<void>('clearUsage');
 
   Future<bool> shutdown() async {
     return await methodChannel.invokeMethod<bool>('shutdown') ?? true;

@@ -459,7 +459,7 @@ enum FunctionTag {
 enum DashboardWidget {
   currentOutbound,
   networkSpeed,
-  trafficHistory,
+  usageToday,
   outboundMode,
   vpnButton(platforms: [SupportPlatform.Android]),
   networkTakeover(platforms: desktopPlatforms),
@@ -545,6 +545,7 @@ enum PageLabel {
   logs,
   requests,
   resources,
+  usage,
   dns,
 }
 

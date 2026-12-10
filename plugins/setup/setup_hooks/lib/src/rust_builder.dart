@@ -33,8 +33,6 @@ class RustBuilder {
 
   String get _helperPath => p.join(rootDir, config.helperDir);
   String get _targetDir => cargoTargetDir(_helperPath, _environment);
-  String get _outputPath => p.join(rootDir, config.outputDir);
-
   Future<BuildExecution> build(Target target, String coreSha256) async {
     final triple = target.rustTriple;
     final args = [
@@ -60,7 +58,7 @@ class RustBuilder {
       'release',
       'helper${target.executableExtension}',
     );
-    final destDir = p.join(_outputPath, target.platformDir);
+    final destDir = p.join(cache.cacheDir, 'helper', target.artifactKey);
     final destPath = p.join(
       destDir,
       '${config.helperName}${target.executableExtension}',
