@@ -30,9 +30,8 @@ class ListEditorPage<T, K> extends ConsumerStatefulWidget {
   final Iterable<String?> Function(T item)? searchFieldsOf;
   final List<PopupMenuItem> Function(T item)? menuItemsOf;
 
-  /// Read-only sliver sections after the items, made for the search on; null
-  /// while they are still on their way. With no item shown, the first section
-  /// heads the list and drops the gap above it.
+  /// Read-only sliver sections after the items, built for the search on; null
+  /// while they are still being read.
   final List<Widget>? Function(
     WidgetRef ref,
     SearchQuery query, {
@@ -510,10 +509,9 @@ class _RowsAfterPushState extends State<_RowsAfterPush> {
   );
 }
 
-/// Shows the sections a page reads, keeping ones read after the page mounted
-/// until the route has settled so a whole screen of rows does not land in a
-/// moving frame. Only this element depends on the route, and it keeps what it
-/// built while the route alone changes.
+/// Mounts sections read after the page mounted once the route has settled,
+/// so a screen of rows never lands in a moving frame. It keeps what it built
+/// while only the route changes.
 class _SectionsGate extends StatefulWidget {
   const _SectionsGate({
     required this.deferred,

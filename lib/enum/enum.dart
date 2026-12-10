@@ -431,7 +431,7 @@ enum EditorFontSize {
   const EditorFontSize(this.value);
 }
 
-enum AuthorizeCode { none, success, error }
+enum AuthorizeCode { none, success, error, insecureInstallDir }
 
 enum TunAuthorizationState { none, authorized, unauthorized }
 
@@ -468,12 +468,18 @@ enum DashboardWidget {
   proxyGroups,
   connectionStats,
   intranetIp,
-  memoryInfo;
+  memoryInfo,
+  usageToday;
 
   final List<SupportPlatform> platforms;
 
   const DashboardWidget({this.platforms = SupportPlatform.values});
 }
+
+/// How [DashboardWidget.currentOutbound] looks: its backdrop and start button.
+enum StatusCardStyle { classic, bloom }
+
+enum UsagePeriod { day, week, month }
 
 enum DnsQueryInitiator { app, rule, direct, proxy, other }
 
@@ -491,6 +497,8 @@ enum ConnectionEndReason {
 enum IpType { residential, mobile, business, hosting }
 
 enum IpQualityLevel { good, normal, risky }
+
+enum IpFlag { vpn, proxy, tor, abuser }
 
 enum IpQualitySource {
   identMe('ident.me'),
@@ -547,6 +555,7 @@ enum PageLabel {
   resources,
   usage,
   dns,
+  usage,
 }
 
 enum RuleAction {
@@ -795,6 +804,18 @@ extension RulePayloadErrorExt on RulePayloadError {
       RulePayloadError.dscpRange => appLocalizations.invalidDscpContent,
     };
   }
+}
+
+enum TailnetPhase {
+  off,
+
+  /// The network only runs while FlClash does.
+  idle,
+  connecting,
+  needsLogin,
+  needsApproval,
+  connected,
+  failed,
 }
 
 enum RuleTarget {

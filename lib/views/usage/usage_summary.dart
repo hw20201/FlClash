@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/usage/usage_period.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -183,12 +184,16 @@ class UsageSplit extends StatelessWidget {
     return Row(
       spacing: 10,
       children: [
-        for (final (label, value) in [
-          (l.usageProxy, sum.proxy),
-          (l.direct, sum.direct),
+        for (final (label, value, color) in [
+          (l.usageProxy, sum.proxy, context.colorScheme.primary),
+          (l.direct, sum.direct, DashboardColors.of(context).series2),
         ])
           Expanded(
-            child: FigureCard(label: label, figure: dashboardTraffic(value)),
+            child: FigureCard(
+              dot: color,
+              label: label,
+              figure: dashboardTraffic(value),
+            ),
           ),
       ],
     );

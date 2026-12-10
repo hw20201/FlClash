@@ -19,6 +19,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';
+import 'package:fl_clash/providers/actions/setup_runtime.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -33,6 +34,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'actions/common.dart';
 part 'actions/setup.dart';
+part 'actions/setup_profile.dart';
+part 'actions/setup_apply.dart';
+part 'actions/setup_tun.dart';
+part 'actions/setup_restart.dart';
 part 'actions/backup.dart';
 part 'actions/core.dart';
 part 'actions/system.dart';

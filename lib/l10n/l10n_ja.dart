@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -4324,5 +4325,228 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String rootTunFallback(Object reason) {
     return 'Root が使えないため（$reason）、今回はシステム VPN を使います。';
+  }
+
+  @override
+  String get ui => 'UI';
+
+  @override
+  String backupTooManyFiles(Object count) {
+    return 'バックアップのファイル数が上限（$count 件）を超えています';
+  }
+
+  @override
+  String backupTooLarge(Object size) {
+    return 'バックアップの展開後サイズが上限（$size MB）を超えています';
+  }
+
+  @override
+  String get helperInsecureDirTip =>
+      'Helper のコピー先ディレクトリ（Program Files 内の FlClashHelperService）が他のアカウントから変更可能なため、Helper サービスを登録できません。このディレクトリの権限を確認してからやり直してください。';
+
+  @override
+  String viewAllInApp(Object count) {
+    return 'アプリですべて表示（全 $count 件）';
+  }
+
+  @override
+  String get ipScore => 'クリーン度';
+
+  @override
+  String get ipScoreBreakdown => 'スコア内訳';
+
+  @override
+  String get ipScoreClear => '記録なし';
+
+  @override
+  String ipScoreHits(Object hits, Object total) {
+    return '$hits/$total ソースが検出';
+  }
+
+  @override
+  String get ipScoreUnavailable => 'スコアなし';
+
+  @override
+  String get ipScoreNoDeductions => '減点なし';
+
+  @override
+  String get statusCardSettings => 'ステータスカードの設定';
+
+  @override
+  String get statusExitAddress => '出口 IP の確認';
+
+  @override
+  String get statusExitAddressDesc => 'オフにすると稼働時間、プロファイル、アウトバウンドモードを表示します';
+
+  @override
+  String get statusStyleClassic => 'クラシック';
+
+  @override
+  String get statusStyleBloom => '開花';
+
+  @override
+  String dashboardReplaceCard(Object name) {
+    return '「$name」を置き換え';
+  }
+
+  @override
+  String get meshNetworks => 'メッシュネットワーク';
+
+  @override
+  String get enableTailscale => 'Tailscale を有効にする';
+
+  @override
+  String get tailnetOff => 'オフ';
+
+  @override
+  String get tailnetIdle => '起動後に接続';
+
+  @override
+  String get needsSignIn => 'ログインが必要';
+
+  @override
+  String get needsApproval => '承認待ち';
+
+  @override
+  String get tailnetFailed => 'エラー';
+
+  @override
+  String get localAddress => 'このデバイスのアドレス';
+
+  @override
+  String get meshTunOffNote => 'TUN がオフの場合、プロキシ対応アプリだけがこのネットワークにアクセスできます。';
+
+  @override
+  String get signIn => 'ログイン';
+
+  @override
+  String get exitNode => '出口ノード';
+
+  @override
+  String get acceptSubnetRoutes => 'サブネットルートを受け入れる';
+
+  @override
+  String get meshDevices => 'デバイス';
+
+  @override
+  String onlineOfTotal(Object online, Object total) {
+    return '$online/$total オンライン';
+  }
+
+  @override
+  String get meshExitNodeNote =>
+      '出口ノードは、ルールやプロキシグループが TAILSCALE に向けた通信にのみ使われます。';
+
+  @override
+  String get meshSubnetBypassNote =>
+      'プライベートアドレスをバイパス中は、10.0.0.0/8 と 192.168.0.0/16 のサブネットルートは FlClash を経由しません。';
+
+  @override
+  String get deviceName => 'デバイス名';
+
+  @override
+  String get controlServer => 'コントロールサーバー';
+
+  @override
+  String get authKey => '認証キー';
+
+  @override
+  String optionalUsesNamed(Object name) {
+    return '任意。空欄なら $name';
+  }
+
+  @override
+  String get optionalUsesOfficialControl => '任意。空欄なら Tailscale 公式';
+
+  @override
+  String get authKeyEmptyTip => '任意。空欄ならブラウザでログイン';
+
+  @override
+  String get advancedOptions => '詳細';
+
+  @override
+  String get ephemeralDevice => '一時的なデバイス';
+
+  @override
+  String get exitNodeLanAccess => '出口ノード使用中も LAN アクセスを許可';
+
+  @override
+  String get signOut => 'ログアウト';
+
+  @override
+  String get signOutTailscaleTip => '再度ログインするまで、このデバイスは tailnet から外れます。';
+
+  @override
+  String onlineDevices(Object count) {
+    return 'オンライン $count';
+  }
+
+  @override
+  String offlineDevices(Object count) {
+    return 'オフライン $count';
+  }
+
+  @override
+  String lastSeenAt(Object time) {
+    return '最終接続 $time';
+  }
+
+  @override
+  String get subnetRoutes => 'サブネットルート';
+
+  @override
+  String get keyExpiry => 'キーの有効期限';
+
+  @override
+  String get ping => 'Ping';
+
+  @override
+  String pingRelayed(Object via) {
+    return '$via 経由で中継';
+  }
+
+  @override
+  String pingViaPeer(Object via) {
+    return 'ピア $via 経由で中継';
+  }
+
+  @override
+  String get tailnetConnectedTitle => 'Tailscale に接続しました';
+
+  @override
+  String get tailnetConnectingTitle => 'Tailscale に接続中';
+
+  @override
+  String get tailnetConnectingDesc => 'コントロールサーバーからネットワーク情報を取得しています。';
+
+  @override
+  String get tailnetSignInTitle => 'Tailscale へのログインが必要です';
+
+  @override
+  String get tailnetSignInDesc => 'ブラウザでログインすると自動的に接続します。';
+
+  @override
+  String get tailnetApprovalTitle => '管理者の承認を待っています';
+
+  @override
+  String get tailnetApprovalDesc => 'ログイン済みです。管理者がこのデバイスを承認すると接続します。';
+
+  @override
+  String get tailnetFailedTitle => 'Tailscale に接続できませんでした';
+
+  @override
+  String get manage => '管理';
+
+  @override
+  String get notSignedIn => '未ログイン';
+
+  @override
+  String thisDeviceAddress(Object address) {
+    return 'このデバイス $address';
+  }
+
+  @override
+  String exitNodeNamed(Object name) {
+    return '出口ノード：$name';
   }
 }

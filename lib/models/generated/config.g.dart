@@ -21,6 +21,13 @@ _AppSettingProps _$AppSettingPropsFromJson(
   dashboardWidgets: json['dashboardWidgets'] == null
       ? defaultDashboardWidgets
       : dashboardWidgetsFromJson(json['dashboardWidgets'] as List?),
+  dashboardSlots: json['dashboardSlots'] == null
+      ? defaultDashboardSlots
+      : dashboardSlotsFromJson(json['dashboardSlots'] as List?),
+  statusCardStyle:
+      $enumDecodeNullable(_$StatusCardStyleEnumMap, json['statusCardStyle']) ??
+      StatusCardStyle.classic,
+  statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
   trafficStatistics: json['trafficStatistics'] as bool? ?? true,
   showNotificationStopAction:
@@ -91,6 +98,9 @@ _AppSettingProps _$AppSettingPropsFromJson(
         ),
       ) ??
       const {},
+  usagePeriod:
+      $enumDecodeNullable(_$UsagePeriodEnumMap, json['usagePeriod']) ??
+      UsagePeriod.day,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -99,6 +109,11 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'dashboardWidgets': instance.dashboardWidgets
           .map((e) => _$DashboardWidgetEnumMap[e]!)
           .toList(),
+      'dashboardSlots': instance.dashboardSlots
+          .map((e) => _$DashboardWidgetEnumMap[e]!)
+          .toList(),
+      'statusCardStyle': _$StatusCardStyleEnumMap[instance.statusCardStyle]!,
+      'statusCardExitAddress': instance.statusCardExitAddress,
       'onlyStatisticsProxy': instance.onlyStatisticsProxy,
       'trafficStatistics': instance.trafficStatistics,
       'showNotificationStopAction': instance.showNotificationStopAction,
@@ -129,7 +144,13 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'serviceOrder': instance.serviceOrder,
       'disabledServices': instance.disabledServices,
       'tableColumnWidths': instance.tableColumnWidths,
+      'usagePeriod': _$UsagePeriodEnumMap[instance.usagePeriod]!,
     };
+
+const _$StatusCardStyleEnumMap = {
+  StatusCardStyle.classic: 'classic',
+  StatusCardStyle.bloom: 'bloom',
+};
 
 const _$TabAnimationEnumMap = {
   TabAnimation.slide: 'slide',
@@ -152,6 +173,12 @@ const _$EditorFontSizeEnumMap = {
   EditorFontSize.extraLarge: 'extraLarge',
 };
 
+const _$UsagePeriodEnumMap = {
+  UsagePeriod.day: 'day',
+  UsagePeriod.week: 'week',
+  UsagePeriod.month: 'month',
+};
+
 const _$DashboardWidgetEnumMap = {
   DashboardWidget.currentOutbound: 'currentOutbound',
   DashboardWidget.networkSpeed: 'networkSpeed',
@@ -165,6 +192,7 @@ const _$DashboardWidgetEnumMap = {
   DashboardWidget.connectionStats: 'connectionStats',
   DashboardWidget.intranetIp: 'intranetIp',
   DashboardWidget.memoryInfo: 'memoryInfo',
+  DashboardWidget.usageToday: 'usageToday',
 };
 
 _AccessControlProps _$AccessControlPropsFromJson(Map<String, dynamic> json) =>
@@ -424,6 +452,29 @@ const _$LiquidGlassModeEnumMap = {
   LiquidGlassMode.ultra: 'ultra',
 };
 
+_Tailscale _$TailscaleFromJson(Map<String, dynamic> json) => _Tailscale(
+  enable: json['enable'] as bool? ?? false,
+  hostname: json['hostname'] as String? ?? '',
+  authKey: json['authKey'] as String? ?? '',
+  controlUrl: json['controlUrl'] as String? ?? '',
+  ephemeral: json['ephemeral'] as bool? ?? false,
+  acceptRoutes: json['acceptRoutes'] as bool? ?? false,
+  exitNode: json['exitNode'] as String? ?? '',
+  exitNodeAllowLanAccess: json['exitNodeAllowLanAccess'] as bool? ?? false,
+);
+
+Map<String, dynamic> _$TailscaleToJson(_Tailscale instance) =>
+    <String, dynamic>{
+      'enable': instance.enable,
+      'hostname': instance.hostname,
+      'authKey': instance.authKey,
+      'controlUrl': instance.controlUrl,
+      'ephemeral': instance.ephemeral,
+      'acceptRoutes': instance.acceptRoutes,
+      'exitNode': instance.exitNode,
+      'exitNodeAllowLanAccess': instance.exitNodeAllowLanAccess,
+    };
+
 _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   currentProfileId: (json['currentProfileId'] as num?)?.toInt(),
   hotKeyActions:
@@ -466,6 +517,9 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
           ?.map((e) => e as String)
           .toList() ??
       const [],
+  tailscale: json['tailscale'] == null
+      ? defaultTailscale
+      : Tailscale.fromJson(json['tailscale'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -480,4 +534,5 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'windowGeometry': instance.windowProps,
   'patchClashConfig': instance.patchClashConfig,
   'excludeSSIDs': instance.excludeSSIDs,
+  'tailscale': instance.tailscale,
 };

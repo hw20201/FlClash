@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:code_assets/code_assets.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 import 'error.dart';
@@ -8,7 +10,9 @@ import 'options.dart';
 import 'target.dart';
 import 'util.dart';
 
-const distManifestName = 'dist.json';
+final _log = Logger('dist');
+
+/// The deployment target of macos/Runner.xcodeproj, for everything the Core loads.
 const macosDeploymentTarget = '12.0';
 
 class Dist {
@@ -18,14 +22,39 @@ class Dist {
   final DistManifest manifest;
 
   String get core => p.join(out, manifest.core.file);
-  String get library => p.join(out, manifest.library.file);
+  String get library => p.join(out, manifest.library);
 }
 
 String _cacheDir(String rootDir) =>
     p.join(rootDir, '.dart_tool', 'setup_build_cache');
 
 String distOut(String rootDir, Target target) =>
-    p.join(_cacheDir(rootDir), 'dist', target.artifactKey);
+    p.join(_cacheDir(rootDir), 'dist', target.key);
+
+Future<Dist> runDist({
+  required String rootDir,
+  required BuildConfig config,
+  required Target target,
+}) async {
+  final out = distOut(rootDir, target);
+  final macos = target.os == OS.macOS;
+  _log.info('Building the Core: $target');
+  await runCommandStream(
+    'cargo',
+    distArguments(
+      rootDir: rootDir,
+      target: target,
+      out: out,
+      infoPlist: macos ? writeInfoPlist(rootDir, config.coreBundleId) : null,
+    ),
+    workingDirectory: p.join(rootDir, config.concordDir),
+    environment: distEnvironment(
+      config,
+      sdkRoot: macos ? macosSdkRoot() : null,
+    ),
+  );
+  return Dist(out, DistManifest.read(p.join(out, 'dist.json')));
+}
 
 List<String> distArguments({
   required String rootDir,
@@ -42,7 +71,7 @@ List<String> distArguments({
   '--',
   'dist',
   '--target',
-  target.rustTriple,
+  target.triple,
   '--out',
   out,
   '--remap',
@@ -58,7 +87,7 @@ Map<String, String> distEnvironment(BuildConfig config, {String? sdkRoot}) => {
   },
 };
 
-/// The dist build watches the plist's modification time when linking.
+/// Rewritten only when the bundle id changes, as the Core relinks on its time.
 String writeInfoPlist(String rootDir, String bundleId) {
   final file = File(p.join(_cacheDir(rootDir), 'core-info.plist'));
   final content = coreInfoPlist(bundleId);
@@ -69,8 +98,6 @@ String writeInfoPlist(String rootDir, String bundleId) {
   return file.path;
 }
 
-typedef DistArtifact = ({String file, String sha256});
-
 class DistManifest {
   const DistManifest({
     required this.core,
@@ -79,64 +106,35 @@ class DistManifest {
     required this.directories,
   });
 
-  final DistArtifact core;
-  final DistArtifact library;
+  final ({String file, String sha256}) core;
+  final String library;
   final List<String> files;
   final List<String> directories;
 
-  static DistManifest read(String path, {required String target}) {
-    final file = File(path);
-    if (!file.existsSync()) {
-      throw BuildException('Concord dist did not produce $path');
-    }
+  static DistManifest read(String path) {
     final Object? json;
     try {
-      json = jsonDecode(file.readAsStringSync());
+      json = jsonDecode(File(path).readAsStringSync());
     } on FormatException catch (error) {
       throw BuildException('$path is not JSON: ${error.message}');
     }
-    if (json
-        case {
-          'schema': 1,
-          'target': final String builtTarget,
-          'core': {
-            'file': final String coreFile,
-            'sha256': final String coreSha,
-          },
-          'tsnet': {
-            'file': final String libraryFile,
-            'sha256': final String librarySha,
-            'pinned': true,
-          },
-          'inputs': {
-            'files': final List<Object?> files,
-            'directories': final List<Object?> directories,
-          },
-        }
-        when builtTarget == target &&
-            isArtifactName(coreFile) &&
-            isArtifactName(libraryFile) &&
-            coreFile.toLowerCase() != libraryFile.toLowerCase() &&
-            ![
-              coreFile,
-              libraryFile,
-            ].any((name) => name.toLowerCase() == distManifestName) &&
-            isSha256(coreSha) &&
-            isSha256(librarySha) &&
-            [
-              ...files,
-              ...directories,
-            ].every((name) => name is String && p.isAbsolute(name))) {
+    if (json case {
+      'schema': 1,
+      'core': {'file': final String coreFile, 'sha256': final String coreSha},
+      'tsnet': {'file': final String library},
+      'inputs': {
+        'files': final List<Object?> files,
+        'directories': final List<Object?> directories,
+      },
+    } when [...files, ...directories].every((name) => name is String)) {
       return DistManifest(
         core: (file: coreFile, sha256: coreSha),
-        library: (file: libraryFile, sha256: librarySha),
+        library: library,
         files: files.cast<String>(),
         directories: directories.cast<String>(),
       );
     }
-    throw BuildException(
-      '$path is not a pinned schema 1 dist manifest for $target',
-    );
+    throw BuildException('$path is not a schema 1 dist manifest');
   }
 }
 

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -725,8 +726,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           'Fermer les $count connexions actives ? Les applications qui les utilisent se reconnectent d\'elles-mêmes, mais les téléchargements et appels en cours peuvent être coupés.',
-      one:
-          'Fermer la connexion active ? L\'application qui l\'utilise se reconnecte d\'elle-même, mais un téléchargement ou un appel en cours peut être coupé.',
+      one: 'Fermer la connexion active ? L\'application qui l\'utilise se reconnecte d\'elle-même, mais un téléchargement ou un appel en cours peut être coupé.',
     );
     return '$_temp0';
   }
@@ -3618,8 +3618,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           '$label règles SUB-RULE ont été abandonnées, car les profils personnalisés ne prennent pas en charge les sous-règles',
-      one:
-          '1 règle SUB-RULE a été abandonnée, car les profils personnalisés ne prennent pas en charge les sous-règles',
+      one: '1 règle SUB-RULE a été abandonnée, car les profils personnalisés ne prennent pas en charge les sous-règles',
     );
     return '$_temp0';
   }
@@ -4591,5 +4590,235 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String rootTunFallback(Object reason) {
     return 'Root n\'est pas disponible ($reason) : cette session utilise le VPN système.';
+  }
+
+  @override
+  String get ui => 'UI';
+
+  @override
+  String backupTooManyFiles(Object count) {
+    return 'La sauvegarde dépasse la limite de $count fichiers';
+  }
+
+  @override
+  String backupTooLarge(Object size) {
+    return 'La taille décompressée de la sauvegarde dépasse la limite de $size Mo';
+  }
+
+  @override
+  String get helperInsecureDirTip =>
+      'Le dossier où le Helper est copié (FlClashHelperService dans Program Files) peut être modifié par d\'autres comptes, le service Helper ne peut donc pas être enregistré. Vérifiez les autorisations de ce dossier puis réessayez.';
+
+  @override
+  String viewAllInApp(Object count) {
+    return 'Tout voir dans l’app ($count au total)';
+  }
+
+  @override
+  String get ipScore => 'Pureté';
+
+  @override
+  String get ipScoreBreakdown => 'Détail du score';
+
+  @override
+  String get ipScoreClear => 'Aucun signalement';
+
+  @override
+  String ipScoreHits(Object hits, Object total) {
+    return '$hits/$total sources';
+  }
+
+  @override
+  String get ipScoreUnavailable => 'Aucun score';
+
+  @override
+  String get ipScoreNoDeductions => 'Aucune déduction';
+
+  @override
+  String get statusCardSettings => 'Réglages de la carte d’état';
+
+  @override
+  String get statusExitAddress => 'Vérification de l’IP de sortie';
+
+  @override
+  String get statusExitAddressDesc =>
+      'Désactivée, la carte affiche la durée d’exécution, le profil et le mode de sortie';
+
+  @override
+  String get statusStyleClassic => 'Classique';
+
+  @override
+  String get statusStyleBloom => 'Éclosion';
+
+  @override
+  String dashboardReplaceCard(Object name) {
+    return 'Remplacer « $name »';
+  }
+
+  @override
+  String get meshNetworks => 'Réseau maillé';
+
+  @override
+  String get enableTailscale => 'Activer Tailscale';
+
+  @override
+  String get tailnetOff => 'Désactivé';
+
+  @override
+  String get tailnetIdle => 'Connexion au démarrage';
+
+  @override
+  String get needsSignIn => 'Connexion requise';
+
+  @override
+  String get needsApproval => 'En attente d’approbation';
+
+  @override
+  String get tailnetFailed => 'Erreur';
+
+  @override
+  String get localAddress => 'Adresse de cet appareil';
+
+  @override
+  String get meshTunOffNote =>
+      'Sans TUN, seules les applications utilisant le proxy accèdent à ce réseau.';
+
+  @override
+  String get signIn => 'Se connecter';
+
+  @override
+  String get exitNode => 'Nœud de sortie';
+
+  @override
+  String get acceptSubnetRoutes => 'Accepter les routes de sous-réseau';
+
+  @override
+  String get meshDevices => 'Appareils';
+
+  @override
+  String onlineOfTotal(Object online, Object total) {
+    return '$online/$total en ligne';
+  }
+
+  @override
+  String get meshExitNodeNote =>
+      'Le nœud de sortie ne sert qu’au trafic que les règles ou groupes envoient vers TAILSCALE.';
+
+  @override
+  String get meshSubnetBypassNote =>
+      'Tant que les adresses privées sont contournées, les routes en 10.0.0.0/8 et 192.168.0.0/16 ne passent pas par FlClash.';
+
+  @override
+  String get deviceName => 'Nom de l’appareil';
+
+  @override
+  String get controlServer => 'Serveur de contrôle';
+
+  @override
+  String get authKey => 'Clé d’authentification';
+
+  @override
+  String optionalUsesNamed(Object name) {
+    return 'Facultatif, sinon $name';
+  }
+
+  @override
+  String get optionalUsesOfficialControl =>
+      'Facultatif, sinon serveur Tailscale';
+
+  @override
+  String get authKeyEmptyTip => 'Facultatif, sinon par navigateur';
+
+  @override
+  String get advancedOptions => 'Avancé';
+
+  @override
+  String get ephemeralDevice => 'Appareil éphémère';
+
+  @override
+  String get exitNodeLanAccess => 'Autoriser le LAN avec un nœud de sortie';
+
+  @override
+  String get signOut => 'Se déconnecter';
+
+  @override
+  String get signOutTailscaleTip =>
+      'Cet appareil quitte le tailnet jusqu’à la prochaine connexion.';
+
+  @override
+  String onlineDevices(Object count) {
+    return 'En ligne $count';
+  }
+
+  @override
+  String offlineDevices(Object count) {
+    return 'Hors ligne $count';
+  }
+
+  @override
+  String lastSeenAt(Object time) {
+    return 'Vu $time';
+  }
+
+  @override
+  String get subnetRoutes => 'Routes de sous-réseau';
+
+  @override
+  String get keyExpiry => 'Expiration de la clé';
+
+  @override
+  String get ping => 'Ping';
+
+  @override
+  String pingRelayed(Object via) {
+    return 'Relayé par $via';
+  }
+
+  @override
+  String pingViaPeer(Object via) {
+    return 'Relayé par le pair $via';
+  }
+
+  @override
+  String get tailnetConnectedTitle => 'Tailscale connecté';
+
+  @override
+  String get tailnetConnectingTitle => 'Connexion à Tailscale';
+
+  @override
+  String get tailnetConnectingDesc =>
+      'Récupération des informations auprès du serveur de contrôle.';
+
+  @override
+  String get tailnetSignInTitle => 'Connectez-vous à Tailscale';
+
+  @override
+  String get tailnetSignInDesc =>
+      'La connexion se fait après l’identification dans le navigateur.';
+
+  @override
+  String get tailnetApprovalTitle => 'En attente de l’administrateur';
+
+  @override
+  String get tailnetApprovalDesc =>
+      'Identifié. La connexion se fera après l’approbation de cet appareil.';
+
+  @override
+  String get tailnetFailedTitle => 'Échec de la connexion à Tailscale';
+
+  @override
+  String get manage => 'Gérer';
+
+  @override
+  String get notSignedIn => 'Non connecté';
+
+  @override
+  String thisDeviceAddress(Object address) {
+    return 'Cet appareil $address';
+  }
+
+  @override
+  String exitNodeNamed(Object name) {
+    return 'Nœud de sortie : $name';
   }
 }

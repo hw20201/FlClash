@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/usage/usage_period.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -55,7 +56,7 @@ class _UsageViewState extends ConsumerState<UsageView>
   static const _periodsWidth = 300.0;
 
   late final ScrollController _controller;
-  var _period = UsagePeriod.day;
+  late var _period = ref.read(appSettingProvider).usagePeriod;
   var _offset = 0;
   var _today = _currentDay();
   int? _selected;
@@ -103,7 +104,7 @@ class _UsageViewState extends ConsumerState<UsageView>
   }
 
   /// The last period read in full, so a switch never empties the page.
-  ({_Shown? shown, Object? error}) _read() {
+  _Shown? _read() {
     final range = UsageRange(_period, _offset, _today);
     // An hour has only its total stored, so the rankings stay on its day.
     final day = _period == UsagePeriod.day || _selected == null
@@ -111,25 +112,25 @@ class _UsageViewState extends ConsumerState<UsageView>
         : usageDay(range.dateOfBar(_selected!));
     final from = day ?? range.from;
     final to = day ?? range.to;
-    final state = ref.watch(usageBarsProvider(range));
-    final bars = state.value;
+    final bars = ref.watch(usageBarsProvider(range)).value;
     final tops = [
       for (final dimension in _dimensions)
         ref.watch(usageTopProvider(dimension, from, to)),
     ];
-    final error =
-        state.error ?? tops.map((top) => top.error).nonNulls.firstOrNull;
-    if (error == null && bars != null && tops.every((top) => top.hasValue)) {
+    if (bars != null && tops.every((top) => top.hasValue || top.hasError)) {
       _shown = (
         range: range,
         selected: _selected,
         from: from,
         to: to,
         bars: bars,
-        tops: [for (final top in tops) top.requireValue],
+        tops: [
+          for (final top in tops)
+            top.value ?? (rows: const <UsageRank>[], count: 0),
+        ],
       );
     }
-    return (shown: _shown, error: error);
+    return _shown;
   }
 
   List<Widget> _items(
@@ -153,7 +154,12 @@ class _UsageViewState extends ConsumerState<UsageView>
         (UsagePeriod.month, l.usageMonth),
       ],
       value: _period,
-      onChanged: (period) => _show(period, 0),
+      onChanged: (period) {
+        _show(period, 0);
+        ref
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(usagePeriod: period));
+      },
     );
     final sections = [
       for (final (index, dimension) in _dimensions.indexed)
@@ -200,32 +206,23 @@ class _UsageViewState extends ConsumerState<UsageView>
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final read = _read();
-    final shown = read.shown;
+    final shown = _read();
     final recording = ref.watch(
       appSettingProvider.select((state) => state.trafficStatistics),
     );
     final history = recording ? null : ref.watch(usageRecordedProvider);
-    final recorded = history == null ? true : history.value;
-    final error = history?.error ?? (recorded == false ? null : read.error);
-    final loading =
-        error == null && (recorded == null || (recorded && shown == null));
+    final recorded = history == null || history.hasError ? true : history.value;
+    final loading = recorded == null || (recorded && shown == null);
     return Scaffold(
       title: l.trafficUsage,
       isLoading: loading,
-      body: error != null
-          ? NullStatus(
-              label: l.error,
-              description: '$error',
-              illustration: NullStatusIllustration.error,
-            )
-          : loading
+      body: loading
           ? const SizedBox.expand()
-          : recorded == false
+          : !recorded
           ? NullStatus(
               label: l.usageOff,
               description: l.usageOffDesc,
-              illustration: NullStatusIllustration.data,
+              illustration: NullStatusIllustration.usage,
               action: TonalButton(
                 size: TonalButtonSize.bar,
                 label: l.turnOn,

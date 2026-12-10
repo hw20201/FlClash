@@ -23,7 +23,7 @@ class UsageAction extends _$UsageAction {
     return _enqueue(() => _collect(session: session));
   }
 
-  /// On Android an exit leaves the Core running, and a run's end has the service take.
+  /// On Android an exit leaves the Core running and a run's end has the service take.
   Future<void> collectLast() {
     final spool = service;
     final session = spool == null ? _readySession : null;

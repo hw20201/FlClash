@@ -104,6 +104,24 @@ class SharedStateTest {
     }
 
     @Test
+    fun `the recording switch is the user's choice as Flutter saved it, on unless turned off`() {
+        fun config(value: String) = """{"appSettingProps":{"trafficStatistics":$value}}"""
+
+        assertEquals(true, usageRecordingFrom(config("true")))
+        assertEquals(false, usageRecordingFrom(config("false")))
+        assertEquals(true, usageRecordingFrom("""{"appSettingProps":{}}"""))
+        assertEquals(true, usageRecordingFrom(null))
+        assertEquals(true, usageRecordingFrom("{"))
+    }
+
+    @Test
+    fun `a snapshot that still carries the switch reads as one without it`() {
+        val state = gson.fromJson("""{"currentProfileName":"Work","trafficStatistics":false}""", SharedState::class.java)
+
+        assertEquals(SharedState(currentProfileName = "Work"), state)
+    }
+
+    @Test
     fun `a partial document keeps defaults for the fields it omits`() {
         val state = gson.fromJson("""{"currentProfileName":"Work"}""", SharedState::class.java)
 

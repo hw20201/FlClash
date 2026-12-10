@@ -7961,6 +7961,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Root is unavailable ({reason}), so this run uses the system VPN.'**
   String rootTunFallback(Object reason);
+
+  /// No description provided for @ui.
+  ///
+  /// In en, this message translates to:
+  /// **'UI'**
+  String get ui;
+
+  /// No description provided for @backupTooManyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup exceeds the limit of {count} files'**
+  String backupTooManyFiles(Object count);
+
+  /// No description provided for @backupTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup exceeds the {size} MB uncompressed size limit'**
+  String backupTooLarge(Object size);
+
+  /// No description provided for @helperInsecureDirTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder the Helper is copied to (FlClashHelperService under Program Files) can be modified by other accounts, so the Helper service cannot be registered. Check that folder\'s permissions and try again.'**
+  String get helperInsecureDirTip;
+
+  /// No description provided for @viewAllInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'View all in app ({count} total)'**
+  String viewAllInApp(Object count);
+
+  /// No description provided for @ipScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Purity'**
+  String get ipScore;
+
+  /// No description provided for @ipScoreBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Score breakdown'**
+  String get ipScoreBreakdown;
+
+  /// No description provided for @ipScoreClear.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get ipScoreClear;
+
+  /// No description provided for @ipScoreHits.
+  ///
+  /// In en, this message translates to:
+  /// **'{hits}/{total} sources'**
+  String ipScoreHits(Object hits, Object total);
+
+  /// No description provided for @ipScoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No score'**
+  String get ipScoreUnavailable;
+
+  /// No description provided for @ipScoreNoDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing deducted'**
+  String get ipScoreNoDeductions;
+
+  /// No description provided for @statusCardSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Status card settings'**
+  String get statusCardSettings;
+
+  /// No description provided for @statusExitAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit IP check'**
+  String get statusExitAddress;
+
+  /// No description provided for @statusExitAddressDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, the card shows the run time, profile and outbound mode'**
+  String get statusExitAddressDesc;
+
+  /// No description provided for @statusStyleClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get statusStyleClassic;
+
+  /// No description provided for @statusStyleBloom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bloom'**
+  String get statusStyleBloom;
+
+  /// No description provided for @dashboardReplaceCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace {name}'**
+  String dashboardReplaceCard(Object name);
+
+  /// No description provided for @meshNetworks.
+  ///
+  /// In en, this message translates to:
+  /// **'Mesh network'**
+  String get meshNetworks;
+
+  /// No description provided for @enableTailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Tailscale'**
+  String get enableTailscale;
+
+  /// No description provided for @tailnetOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get tailnetOff;
+
+  /// No description provided for @tailnetIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects once started'**
+  String get tailnetIdle;
+
+  /// No description provided for @needsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in needed'**
+  String get needsSignIn;
+
+  /// No description provided for @needsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting approval'**
+  String get needsApproval;
+
+  /// No description provided for @tailnetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get tailnetFailed;
+
+  /// No description provided for @localAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s address'**
+  String get localAddress;
+
+  /// No description provided for @meshTunOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Without TUN, only apps that use the proxy can reach this network.'**
+  String get meshTunOffNote;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @exitNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit node'**
+  String get exitNode;
+
+  /// No description provided for @acceptSubnetRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept subnet routes'**
+  String get acceptSubnetRoutes;
+
+  /// No description provided for @meshDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get meshDevices;
+
+  /// No description provided for @onlineOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{online}/{total} online'**
+  String onlineOfTotal(Object online, Object total);
+
+  /// No description provided for @meshExitNodeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The exit node only carries traffic that rules or proxy groups send to TAILSCALE.'**
+  String get meshExitNodeNote;
+
+  /// No description provided for @meshSubnetBypassNote.
+  ///
+  /// In en, this message translates to:
+  /// **'While private addresses are bypassed, subnet routes in 10.0.0.0/8 and 192.168.0.0/16 do not go through FlClash.'**
+  String get meshSubnetBypassNote;
+
+  /// No description provided for @deviceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Device name'**
+  String get deviceName;
+
+  /// No description provided for @controlServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Control server'**
+  String get controlServer;
+
+  /// No description provided for @authKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Auth key'**
+  String get authKey;
+
+  /// No description provided for @optionalUsesNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, empty uses {name}'**
+  String optionalUsesNamed(Object name);
+
+  /// No description provided for @optionalUsesOfficialControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, empty uses official Tailscale'**
+  String get optionalUsesOfficialControl;
+
+  /// No description provided for @authKeyEmptyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, empty signs in by browser'**
+  String get authKeyEmptyTip;
+
+  /// No description provided for @advancedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get advancedOptions;
+
+  /// No description provided for @ephemeralDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Ephemeral device'**
+  String get ephemeralDevice;
+
+  /// No description provided for @exitNodeLanAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow LAN access with an exit node'**
+  String get exitNodeLanAccess;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signOutTailscaleTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This device leaves the tailnet until you sign in again.'**
+  String get signOutTailscaleTip;
+
+  /// No description provided for @onlineDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Online {count}'**
+  String onlineDevices(Object count);
+
+  /// No description provided for @offlineDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline {count}'**
+  String offlineDevices(Object count);
+
+  /// No description provided for @lastSeenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {time}'**
+  String lastSeenAt(Object time);
+
+  /// No description provided for @subnetRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Subnet routes'**
+  String get subnetRoutes;
+
+  /// No description provided for @keyExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Key expiry'**
+  String get keyExpiry;
+
+  /// No description provided for @ping.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping'**
+  String get ping;
+
+  /// No description provided for @pingRelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Relayed via {via}'**
+  String pingRelayed(Object via);
+
+  /// No description provided for @pingViaPeer.
+  ///
+  /// In en, this message translates to:
+  /// **'Relayed by peer {via}'**
+  String pingViaPeer(Object via);
+
+  /// No description provided for @tailnetConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale connected'**
+  String get tailnetConnectedTitle;
+
+  /// No description provided for @tailnetConnectingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to Tailscale'**
+  String get tailnetConnectingTitle;
+
+  /// No description provided for @tailnetConnectingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting network details from the control server.'**
+  String get tailnetConnectingDesc;
+
+  /// No description provided for @tailnetSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Tailscale'**
+  String get tailnetSignInTitle;
+
+  /// No description provided for @tailnetSignInDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'It connects once you finish signing in in the browser.'**
+  String get tailnetSignInDesc;
+
+  /// No description provided for @tailnetApprovalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for admin approval'**
+  String get tailnetApprovalTitle;
+
+  /// No description provided for @tailnetApprovalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed in. It connects once an admin approves this device.'**
+  String get tailnetApprovalDesc;
+
+  /// No description provided for @tailnetFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale could not connect'**
+  String get tailnetFailedTitle;
+
+  /// No description provided for @manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get manage;
+
+  /// No description provided for @notSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get notSignedIn;
+
+  /// No description provided for @thisDeviceAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This device {address}'**
+  String thisDeviceAddress(Object address);
+
+  /// No description provided for @exitNodeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit node: {name}'**
+  String exitNodeNamed(Object name);
 }
 
 class _AppLocalizationsDelegate

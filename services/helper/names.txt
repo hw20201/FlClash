@@ -1,0 +1,5 @@
+HELPER_SERVICE_NAME=FlowCatRsHelperService
+HELPER_PORT_KEY=SYSTEM\CurrentControlSet\Services\FlowCatRsHelperService\Runtime
+HELPER_PORT_VALUE=Port
+HELPER_UNIT_PATH=/etc/systemd/system/flowcat-rs-helper.service
+HELPER_SOCKET_PATH=/run/flowcat-rs/helper.sock

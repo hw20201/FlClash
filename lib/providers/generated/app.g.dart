@@ -177,44 +177,6 @@ final class RootAccessProvider
 
 String _$rootAccessHash() => r'59f43852dbede9ebe3301b885d63cd0a3961126d';
 
-/// Android: an su binary is installed, whether or not it grants FlClash.
-
-@ProviderFor(suInstalled)
-final suInstalledProvider = SuInstalledProvider._();
-
-/// Android: an su binary is installed, whether or not it grants FlClash.
-
-final class SuInstalledProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
-    with $FutureModifier<bool>, $FutureProvider<bool> {
-  /// Android: an su binary is installed, whether or not it grants FlClash.
-  SuInstalledProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'suInstalledProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$suInstalledHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<bool> create(Ref ref) {
-    return suInstalled(ref);
-  }
-}
-
-String _$suInstalledHash() => r'fc80f277bdf74e629f164e8a9e23ab0ceb1bcd49';
-
 @ProviderFor(AuthorizedTunEnable)
 final authorizedTunEnableProvider = AuthorizedTunEnableProvider._();
 
@@ -538,7 +500,7 @@ final class LiveConfigWarningsProvider
 }
 
 String _$liveConfigWarningsHash() =>
-    r'8e3b1b36554096e55241117e05da8460e30ead08';
+    r'52d85dcf6ac9acfb85a7c0b6df2e1259ced88a65';
 
 @ProviderFor(CoreStopReason)
 final coreStopReasonProvider = CoreStopReasonProvider._();
@@ -727,7 +689,7 @@ final class RequestsProvider
   }
 }
 
-String _$requestsHash() => r'3fdee2b426d70b46b1c93dee2061d61c504170ce';
+String _$requestsHash() => r'19edaedf2e0dbf433cf8f0aec8bc742488ccec71';
 
 abstract class _$Requests extends $Notifier<ConnectionLog> {
   ConnectionLog build();
@@ -2113,7 +2075,7 @@ final class DelayDataSourceProvider
   }
 }
 
-String _$delayDataSourceHash() => r'0d0fb2faccb3ce4539ce683b1a2bc4dcb8c8f3c0';
+String _$delayDataSourceHash() => r'f086b8d6a8a624ba1b7779eac61202504155f371';
 
 abstract class _$DelayDataSource extends $Notifier<DelayMap> {
   DelayMap build();
@@ -2165,7 +2127,7 @@ final class PendingDelayTestsProvider
   }
 }
 
-String _$pendingDelayTestsHash() => r'e1e306c07e3ee017fe87ffd2f93884418b6caa03';
+String _$pendingDelayTestsHash() => r'9ff9f7f77eef1a9c0700a63f9d27839097b7441c';
 
 abstract class _$PendingDelayTests
     extends $Notifier<Map<String, DelayTestPhase>> {

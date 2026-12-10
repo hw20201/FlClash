@@ -138,6 +138,20 @@ void main() {
       );
     });
 
+    test('configPatchOf keeps the controller closed without a secret', () {
+      String? controllerOf(String secret) =>
+          _patchOf(
+                PatchClashConfig(
+                  externalController: ExternalControllerStatus.open,
+                  secret: secret,
+                ),
+              ).toJson()['externalController']
+              as String?;
+
+      expect(controllerOf(''), ExternalControllerStatus.close.value);
+      expect(controllerOf('token'), ExternalControllerStatus.open.value);
+    });
+
     test('configPatchOf sends the Core options under options', () {
       final json = _patchOf(
         const PatchClashConfig(),
@@ -218,6 +232,26 @@ void main() {
       ]);
     });
 
+    test('the usage of today is a card of its own, added only by hand', () {
+      for (final defaults in [
+        defaultDashboardWidgets,
+        androidDefaultDashboardWidgets,
+      ]) {
+        expect(defaults, isNot(contains(DashboardWidget.usageToday)));
+      }
+      final restored = AppSettingProps.fromJson({
+        'dashboardWidgets': ['currentOutbound', 'usageToday'],
+      });
+      expect(restored.dashboardWidgets, [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.usageToday,
+      ]);
+      expect(restored.toJson()['dashboardWidgets'], [
+        'currentOutbound',
+        'usageToday',
+      ]);
+    });
+
     test('the traffic usage card folds into the network speed one', () {
       final restored = AppSettingProps.fromJson({
         'dashboardWidgets': ['currentOutbound', 'trafficUsage', 'profiles'],
@@ -261,6 +295,55 @@ void main() {
         ],
       });
       expect(restored.dashboardWidgets, defaultDashboardWidgets);
+    });
+
+    test('the cells of the wide grid are always four different cards a cell '
+        'can hold', () {
+      expect(
+        AppSettingProps.fromJson({}).dashboardSlots,
+        defaultDashboardSlots,
+      );
+      final restored = AppSettingProps.fromJson({
+        'dashboardSlots': [
+          'usageToday',
+          'usageToday',
+          'proxyGroups',
+          'nonsense',
+          'memoryInfo',
+        ],
+      });
+      expect(restored.dashboardSlots, [
+        DashboardWidget.usageToday,
+        DashboardWidget.memoryInfo,
+        DashboardWidget.intranetIp,
+        DashboardWidget.profiles,
+      ]);
+      expect(
+        roundTrip(restored.toJson, AppSettingProps.fromJson).dashboardSlots,
+        restored.dashboardSlots,
+      );
+    });
+
+    test('the status card keeps its style and its exit address choice, and a '
+        'style this version does not know falls back to the classic one', () {
+      final defaults = AppSettingProps.fromJson({});
+      expect(defaults.statusCardStyle, StatusCardStyle.classic);
+      expect(defaults.statusCardExitAddress, isTrue);
+      final restored = roundTrip(
+        const AppSettingProps(
+          statusCardStyle: StatusCardStyle.bloom,
+          statusCardExitAddress: false,
+        ).toJson,
+        AppSettingProps.fromJson,
+      );
+      expect(restored.statusCardStyle, StatusCardStyle.bloom);
+      expect(restored.statusCardExitAddress, isFalse);
+      final salvaged = AppSettingProps.safeFromJson({
+        'statusCardStyle': 'nonsense',
+        'hideIp': true,
+      });
+      expect(salvaged.statusCardStyle, StatusCardStyle.classic);
+      expect(salvaged.hideIp, isTrue);
     });
 
     test('an old dashboard emptied of cards keeps only the current '
@@ -649,6 +732,50 @@ void main() {
         mitm.copyWith(capture: false),
       );
       expect(mitm.coreJson(const MitmRules()), isNot(contains('capture')));
+    });
+  });
+
+  group('Tailscale default hostname', () {
+    const enabled = Tailscale(enable: true);
+
+    Future<Object?> sentFor(
+      List<String> names, [
+      Tailscale base = enabled,
+    ]) async {
+      final tailscale = await base.withDefaultHostname(
+        () async => defaultTailscaleHostname(names),
+      );
+      return tailscale.coreJson()['hostname'];
+    }
+
+    test('sanitizes the device name as tailscale does', () async {
+      expect(
+        await sentFor(["John's Mi_11.Pro", 'M2011K2C']),
+        'johns-mi-11-pro',
+      );
+      expect(await sentFor(['(Pixel 8) ']), 'pixel-8');
+      expect(await sentFor(['我的 Xiaomi 11']), 'xiaomi-11');
+      expect(await sentFor(['${'a' * 62} b']), 'a' * 62);
+      expect(await sentFor(['b' * 80]), 'b' * 63);
+    });
+
+    test('takes the model when the device name leaves no letter', () async {
+      expect(await sentFor(['我的手机', 'M2011K2C']), 'm2011k2c');
+      expect(await sentFor(['小米11', 'M2011K2C']), 'm2011k2c');
+      expect(await sentFor(['', 'Pixel 8']), 'pixel-8');
+      expect(await sentFor(['手机', '']), isNull);
+      expect(await sentFor([]), isNull);
+    });
+
+    test('keeps the name the user entered', () async {
+      const named = Tailscale(enable: true, hostname: 'My_Laptop');
+      expect(await sentFor(['Pixel 8'], named), 'My_Laptop');
+    });
+
+    test('asks for no name while off', () async {
+      Future<String> unexpected() => throw StateError('asked');
+      const off = Tailscale();
+      expect(await off.withDefaultHostname(unexpected), off);
     });
   });
 

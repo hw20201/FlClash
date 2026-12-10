@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
@@ -39,7 +38,6 @@ ProcessResult runCommand(
   List<String> arguments, {
   String? workingDirectory,
   Map<String, String>? environment,
-  bool includeParentEnvironment = true,
 }) {
   _log.finer('Running: $executable ${arguments.join(' ')}');
   if (environment != null && environment.isNotEmpty) {
@@ -50,7 +48,6 @@ ProcessResult runCommand(
     arguments,
     workingDirectory: workingDirectory,
     environment: _withToolSearchPath(environment),
-    includeParentEnvironment: includeParentEnvironment,
     stdoutEncoding: systemEncoding,
     stderrEncoding: systemEncoding,
   );
@@ -89,6 +86,13 @@ typedef StreamedCommand =
       Map<String, String>? environment,
     });
 
+/// The hooks runner drops SDKROOT, and Xcode's build phases put the toolchain's
+/// clang, which has no default SDK, ahead of /usr/bin/clang on PATH.
+String macosSdkRoot() =>
+    (runCommand('xcrun', ['--sdk', 'macosx', '--show-sdk-path']).stdout
+            as String)
+        .trim();
+
 Future<void> runCommandStream(
   String executable,
   List<String> arguments, {
@@ -126,50 +130,9 @@ Future<void> runCommandStream(
   }
 }
 
-Future<String> calcSha256(String filePath) async {
-  final file = File(filePath);
-  if (!await file.exists()) {
-    throw BuildException('File not found: $filePath');
-  }
-  final hash = await sha256.bind(file.openRead()).first;
-  return hash.toString();
-}
-
-bool isSha256(String hash) =>
-    hash.length == 64 && RegExp(r'^[0-9a-f]+$').hasMatch(hash);
-
-bool isArtifactName(String name) =>
-    name.isNotEmpty &&
-    !name.endsWith('.') &&
-    !name.endsWith(' ') &&
-    !RegExp(r'[<>:"/\\|?*\x00-\x1f]').hasMatch(name);
-
 void ensureDir(String dirPath) {
   final dir = Directory(dirPath);
   if (!dir.existsSync()) {
     dir.createSync(recursive: true);
-  }
-}
-
-void copyFile(String source, String destination) {
-  final src = File(source);
-  if (!src.existsSync()) {
-    throw BuildException('Source file not found: $source');
-  }
-  final dest = File(destination);
-  ensureDir(dest.parent.path);
-  final partial = File('$destination.$pid.tmp');
-  src.copySync(partial.path);
-  _renameOver(partial, dest);
-  _log.fine('Copied $source -> $destination');
-}
-
-void _renameOver(File from, File to) {
-  try {
-    from.renameSync(to.path);
-  } on FileSystemException {
-    // Windows refuses to rename over an existing file.
-    if (to.existsSync()) to.deleteSync();
-    from.renameSync(to.path);
   }
 }

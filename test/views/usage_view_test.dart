@@ -1,8 +1,6 @@
-import 'dart:async';
-
 import 'package:drift/native.dart';
 import 'package:fl_clash/database/usage.dart';
-import 'package:fl_clash/features/usage/usage_period.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/usage.dart';
@@ -479,98 +477,45 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  for (final read in ['bars', 'rankings', 'history']) {
-    testWidgets('a page whose $read cannot be read says so', (tester) async {
-      final day = UsageRange(UsagePeriod.day, 0, DateTime.now());
-      final error = StateError('unreadable $read');
+  testWidgets('a page reopened shows the period last picked at its newest', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [packageIconSourceProvider.overrideWithValue(null)],
+    );
+    addTearDown(container.dispose);
+    container.listen(appSettingProvider, (_, _) {}, fireImmediately: true);
+
+    Future<void> open() async {
       await tester.pumpWidget(
-        TestApp(
-          overrides: [
-            appSettingProvider.overrideWithBuild(
-              (_, _) => AppSettingProps(trafficStatistics: read != 'history'),
-            ),
-            packageIconSourceProvider.overrideWithValue(null),
-            if (read == 'bars')
-              usageBarsProvider(
-                day,
-              ).overrideWith((_) => Stream<List<UsageSum>>.error(error)),
-            if (read == 'rankings')
-              usageTopProvider(
-                UsageDimension.app,
-                day.from,
-                day.to,
-              ).overrideWith((_) => Stream<UsageTop>.error(error)),
-            if (read == 'history')
-              usageRecordedProvider.overrideWith(
-                (_) => Stream<bool>.error(error),
-              ),
-          ],
-          child: const UsageView(),
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: UsageView()),
         ),
       );
-      await _until(tester, () => _shows(find.text('Error')));
+      await _settle(tester);
+    }
 
-      expect(find.text('$error'), findsOneWidget);
-      expect(find.text('Week'), findsNothing);
-      expect(find.text('Traffic statistics are off'), findsNothing);
+    await open();
+    await tester.tap(find.text('Month'));
+    await _until(tester, () => _shows(find.text('This month')));
+    await tester.tap(find.byTooltip('Previous'));
+    await _settle(tester);
+    expect(find.text('This month'), findsNothing);
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(usageDatabase.close);
-      await tester.pump(const Duration(seconds: 1));
-    });
-  }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await open();
 
-  for (final read in ['bars', 'rankings']) {
-    testWidgets('a failed $read read replaces the previous period', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(400, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final now = DateTime.now();
-      final noon = DateTime(now.year, now.month, now.day, 12);
-      final week = UsageRange(UsagePeriod.week, 0, now);
-      final failure = StreamController<Never>();
-      final error = StateError('unreadable $read');
-      await tester.runAsync(
-        () => usageDatabase.ingest(1, [_sample(noon, 'browser')]),
-      );
+    expect(container.read(appSettingProvider).usagePeriod, UsagePeriod.month);
+    expect(find.text('This month'), findsOneWidget);
 
-      await tester.pumpWidget(
-        TestApp(
-          overrides: [
-            packageIconSourceProvider.overrideWithValue(null),
-            if (read == 'bars')
-              usageBarsProvider(week).overrideWith((_) => failure.stream),
-            if (read == 'rankings')
-              usageTopProvider(
-                UsageDimension.app,
-                week.from,
-                week.to,
-              ).overrideWith((_) => failure.stream),
-          ],
-          child: const UsageView(),
-        ),
-      );
-      await _until(tester, () => _shows(find.text('browser')));
-      await tester.tap(find.text('Week'));
-      await tester.pump();
-
-      expect(find.text('browser'), findsOneWidget);
-      expect(find.text('browser.example'), findsOneWidget);
-      failure.addError(error);
-      await _until(tester, () => _shows(find.text('Error')));
-
-      expect(find.text('$error'), findsOneWidget);
-      expect(find.text('browser'), findsNothing);
-      expect(find.text('Week'), findsNothing);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(failure.close);
-      await tester.runAsync(usageDatabase.close);
-      await tester.pump(const Duration(seconds: 1));
-    });
-  }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(usageDatabase.close);
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   testWidgets('the names folded together open nothing', (tester) async {
     tester.view.physicalSize = const Size(400, 1600);

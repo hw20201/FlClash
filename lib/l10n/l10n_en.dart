@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -3580,8 +3581,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
-      one:
-          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+      one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
     );
     return '$_temp0';
   }
@@ -4539,5 +4539,235 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rootTunFallback(Object reason) {
     return 'Root is unavailable ($reason), so this run uses the system VPN.';
+  }
+
+  @override
+  String get ui => 'UI';
+
+  @override
+  String backupTooManyFiles(Object count) {
+    return 'Backup exceeds the limit of $count files';
+  }
+
+  @override
+  String backupTooLarge(Object size) {
+    return 'Backup exceeds the $size MB uncompressed size limit';
+  }
+
+  @override
+  String get helperInsecureDirTip =>
+      'The folder the Helper is copied to (FlClashHelperService under Program Files) can be modified by other accounts, so the Helper service cannot be registered. Check that folder\'s permissions and try again.';
+
+  @override
+  String viewAllInApp(Object count) {
+    return 'View all in app ($count total)';
+  }
+
+  @override
+  String get ipScore => 'Purity';
+
+  @override
+  String get ipScoreBreakdown => 'Score breakdown';
+
+  @override
+  String get ipScoreClear => 'None';
+
+  @override
+  String ipScoreHits(Object hits, Object total) {
+    return '$hits/$total sources';
+  }
+
+  @override
+  String get ipScoreUnavailable => 'No score';
+
+  @override
+  String get ipScoreNoDeductions => 'Nothing deducted';
+
+  @override
+  String get statusCardSettings => 'Status card settings';
+
+  @override
+  String get statusExitAddress => 'Exit IP check';
+
+  @override
+  String get statusExitAddressDesc =>
+      'When off, the card shows the run time, profile and outbound mode';
+
+  @override
+  String get statusStyleClassic => 'Classic';
+
+  @override
+  String get statusStyleBloom => 'Bloom';
+
+  @override
+  String dashboardReplaceCard(Object name) {
+    return 'Replace $name';
+  }
+
+  @override
+  String get meshNetworks => 'Mesh network';
+
+  @override
+  String get enableTailscale => 'Enable Tailscale';
+
+  @override
+  String get tailnetOff => 'Off';
+
+  @override
+  String get tailnetIdle => 'Connects once started';
+
+  @override
+  String get needsSignIn => 'Sign-in needed';
+
+  @override
+  String get needsApproval => 'Awaiting approval';
+
+  @override
+  String get tailnetFailed => 'Error';
+
+  @override
+  String get localAddress => 'This device’s address';
+
+  @override
+  String get meshTunOffNote =>
+      'Without TUN, only apps that use the proxy can reach this network.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get exitNode => 'Exit node';
+
+  @override
+  String get acceptSubnetRoutes => 'Accept subnet routes';
+
+  @override
+  String get meshDevices => 'Devices';
+
+  @override
+  String onlineOfTotal(Object online, Object total) {
+    return '$online/$total online';
+  }
+
+  @override
+  String get meshExitNodeNote =>
+      'The exit node only carries traffic that rules or proxy groups send to TAILSCALE.';
+
+  @override
+  String get meshSubnetBypassNote =>
+      'While private addresses are bypassed, subnet routes in 10.0.0.0/8 and 192.168.0.0/16 do not go through FlClash.';
+
+  @override
+  String get deviceName => 'Device name';
+
+  @override
+  String get controlServer => 'Control server';
+
+  @override
+  String get authKey => 'Auth key';
+
+  @override
+  String optionalUsesNamed(Object name) {
+    return 'Optional, empty uses $name';
+  }
+
+  @override
+  String get optionalUsesOfficialControl =>
+      'Optional, empty uses official Tailscale';
+
+  @override
+  String get authKeyEmptyTip => 'Optional, empty signs in by browser';
+
+  @override
+  String get advancedOptions => 'Advanced';
+
+  @override
+  String get ephemeralDevice => 'Ephemeral device';
+
+  @override
+  String get exitNodeLanAccess => 'Allow LAN access with an exit node';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get signOutTailscaleTip =>
+      'This device leaves the tailnet until you sign in again.';
+
+  @override
+  String onlineDevices(Object count) {
+    return 'Online $count';
+  }
+
+  @override
+  String offlineDevices(Object count) {
+    return 'Offline $count';
+  }
+
+  @override
+  String lastSeenAt(Object time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String get subnetRoutes => 'Subnet routes';
+
+  @override
+  String get keyExpiry => 'Key expiry';
+
+  @override
+  String get ping => 'Ping';
+
+  @override
+  String pingRelayed(Object via) {
+    return 'Relayed via $via';
+  }
+
+  @override
+  String pingViaPeer(Object via) {
+    return 'Relayed by peer $via';
+  }
+
+  @override
+  String get tailnetConnectedTitle => 'Tailscale connected';
+
+  @override
+  String get tailnetConnectingTitle => 'Connecting to Tailscale';
+
+  @override
+  String get tailnetConnectingDesc =>
+      'Getting network details from the control server.';
+
+  @override
+  String get tailnetSignInTitle => 'Sign in to Tailscale';
+
+  @override
+  String get tailnetSignInDesc =>
+      'It connects once you finish signing in in the browser.';
+
+  @override
+  String get tailnetApprovalTitle => 'Waiting for admin approval';
+
+  @override
+  String get tailnetApprovalDesc =>
+      'You are signed in. It connects once an admin approves this device.';
+
+  @override
+  String get tailnetFailedTitle => 'Tailscale could not connect';
+
+  @override
+  String get manage => 'Manage';
+
+  @override
+  String get notSignedIn => 'Not signed in';
+
+  @override
+  String thisDeviceAddress(Object address) {
+    return 'This device $address';
+  }
+
+  @override
+  String exitNodeNamed(Object name) {
+    return 'Exit node: $name';
   }
 }

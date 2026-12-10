@@ -37,7 +37,15 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
   bool get isPrerelease => prerelease.isNotEmpty;
 
   ReleaseLine get line =>
-      prerelease.firstOrNull == 'rs' ? ReleaseLine.rs : ReleaseLine.dev;
+      (prerelease.isEmpty ? null : prerelease.first) == 'rs' ? ReleaseLine.rs : ReleaseLine.dev;
+
+  /// The `-rs.N` tags of the Concord preview stay on GitHub, and semver ranks
+  /// them above `-pre.N`, so only the forms the release workflow tags count.
+  bool get isPublished => switch (prerelease) {
+    [] => build == 0,
+    ['pre', final number] => _numeric.hasMatch(number),
+    _ => false,
+  };
 
   @override
   int compareTo(ReleaseVersion other) {
@@ -88,11 +96,14 @@ int _compareIdentifier(String a, String b) {
   };
 }
 
-List<String> releaseTagsNewestFirst(Iterable<String> tags, ReleaseLine line) {
+List<String> releaseTagsNewestFirst(
+  Iterable<String> tags, [
+  ReleaseLine? line,
+]) {
   final versions = [
     for (final tag in tags)
       if (ReleaseVersion.tryParse(tag) case final version?
-          when version.line == line)
+          when line == null ? version.isPublished : version.line == line)
         (tag: tag, version: version),
   ]..sort((a, b) => b.version.compareTo(a.version));
   return [for (final entry in versions) entry.tag];

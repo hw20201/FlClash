@@ -76,22 +76,6 @@ class _TestProxyGroups extends ProxyGroups {
   }
 }
 
-class _RecordingCustomProxies extends CustomProxies {
-  final List<CustomProxy> initial;
-  final saved = <CustomProxy>[];
-
-  _RecordingCustomProxies([this.initial = const []]);
-
-  @override
-  Stream<List<CustomProxy>> build() => Stream.value(initial);
-
-  @override
-  void put(CustomProxy proxy) {
-    saved.add(proxy);
-    value = [...value, proxy];
-  }
-}
-
 class _RecordingProxyDialers extends ProxyDialers {
   final calls = <(int, String?)>[];
 
@@ -1209,12 +1193,10 @@ void main() {
         customGroupNamesProvider.overrideWith(
           (_) => Stream.value(const <String>{}),
         ),
-        customProxiesProvider.overrideWith(
-          () => _RecordingCustomProxies(nodes),
-        ),
+        customProxiesProvider.overrideWith(() => RecordingCustomProxies(nodes)),
         customProxyCoreErrorsProvider.overrideWith((_) async => const {}),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1300,7 +1282,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1357,7 +1339,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1405,9 +1387,9 @@ void main() {
         customGroupNamesProvider.overrideWith(
           (_) => Stream.value(const <String>{}),
         ),
-        customProxiesProvider.overrideWith(_RecordingCustomProxies.new),
+        customProxiesProvider.overrideWith(RecordingCustomProxies.new),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1456,7 +1438,7 @@ void main() {
     when(
       () => mocks.api.validateProxies(any()),
     ).thenAnswer((_) async => throw Exception('core down'));
-    final proxies = _RecordingCustomProxies();
+    final proxies = RecordingCustomProxies();
     final container = ProviderContainer(
       overrides: [
         coreHandlerProvider.overrideWithValue(mocks.controller),
@@ -1465,7 +1447,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1509,7 +1491,7 @@ void main() {
     tester,
   ) async {
     _setViewport(tester);
-    final proxies = _RecordingCustomProxies(const [
+    final proxies = RecordingCustomProxies(const [
       CustomProxy(id: 1, definition: {'name': 'Mesh', 'type': 'easytier'}),
     ]);
     final mocks = coreMocks();
@@ -1525,7 +1507,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1675,7 +1657,7 @@ void main() {
 
   testWidgets('an http proxy edits the headers it sends', (tester) async {
     _setViewport(tester);
-    final proxies = _RecordingCustomProxies(const [
+    final proxies = RecordingCustomProxies(const [
       CustomProxy(
         id: 1,
         definition: {
@@ -1700,7 +1682,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1791,7 +1773,7 @@ void main() {
 
   testWidgets('switching HTTPUpgrade on offers its fast open', (tester) async {
     _setViewport(tester);
-    final proxies = _RecordingCustomProxies(const [
+    final proxies = RecordingCustomProxies(const [
       CustomProxy(
         id: 1,
         definition: {
@@ -1818,7 +1800,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1941,7 +1923,7 @@ void main() {
           (_) => Stream.value(const <String>{}),
         ),
         customProxiesProvider.overrideWith(
-          () => _RecordingCustomProxies(const [
+          () => RecordingCustomProxies(const [
             CustomProxy(id: 1, definition: {'name': 'Home', 'type': 'ss'}),
           ]),
         ),
@@ -1985,7 +1967,7 @@ void main() {
           (_) => Stream.value(const <String>{}),
         ),
         customProxiesProvider.overrideWith(
-          () => _RecordingCustomProxies(const [
+          () => RecordingCustomProxies(const [
             CustomProxy(id: 10, definition: {'name': 'Home', 'type': 'ss'}),
             CustomProxy(id: 11, definition: {'name': 'Work', 'type': 'ss'}),
             CustomProxy(id: 12, definition: {'name': 'Spare', 'type': 'ss'}),

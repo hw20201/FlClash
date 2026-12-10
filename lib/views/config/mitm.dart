@@ -7,7 +7,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -164,6 +164,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
     MitmCertificate certificate,
   ) async {
     final appLocalizations = context.appLocalizations;
+    final systemAction = ref.read(systemActionProvider.notifier);
     final outcome = await globalState.loadingRun<MitmRemoveOutcome?>(
       ref.read(mitmTrustStateProvider.notifier).remove,
       tag: LoadingTag.mitm,
@@ -189,7 +190,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
           confirmText: appLocalizations.openSettings,
         );
         if (open == true) {
-          await app?.openCertificateSettings(userCredentials: true);
+          await systemAction.openCertificateSettings(userCredentials: true);
         }
       case MitmRemoveOutcome.needsRoot:
         await dialogs.showAlert(
@@ -240,6 +241,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
     }
     final appLocalizations = context.appLocalizations;
     final trust = ref.read(mitmTrustStateProvider.notifier);
+    final systemAction = ref.read(systemActionProvider.notifier);
     final outcome = await globalState.loadingRun<MitmInstallOutcome?>(
       trust.install,
       tag: LoadingTag.mitm,
@@ -277,7 +279,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
           confirmText: appLocalizations.openSettings,
         );
         if (open == true) {
-          await app?.openCertificateSettings();
+          await systemAction.openCertificateSettings();
         }
       case MitmInstallOutcome.installed || MitmInstallOutcome.prompted || null:
         break;
@@ -311,6 +313,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
     required bool canTrust,
   }) async {
     final appLocalizations = context.appLocalizations;
+    final systemAction = ref.read(systemActionProvider.notifier);
     final systemStore =
         ref.read(mitmTrustStateProvider).value?.systemStore == true;
     final res = await dialogs.showMessage(
@@ -351,7 +354,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
           confirmText: appLocalizations.openSettings,
         );
         if (open == true) {
-          await app?.openCertificateSettings(userCredentials: true);
+          await systemAction.openCertificateSettings(userCredentials: true);
         }
         return;
       }
@@ -481,7 +484,7 @@ class _MitmOptionsViewState extends ConsumerState<MitmOptionsView>
         isLoading: certificate.isLoading && !certificate.hasValue,
         child: ListView(
           padding: context.listInsets.page().copyWith(
-            top: context.contentTopPadding,
+            top: context.sectionsTopPadding,
             bottom: 16 + context.bottomInset,
           ),
           children: [

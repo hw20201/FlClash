@@ -5,8 +5,7 @@ import 'package:path/path.dart' as p;
 
 import 'artifact_set.dart';
 import 'build_cache.dart';
-import 'concord_builder.dart';
-import 'error.dart';
+import 'dist.dart';
 import 'fingerprint.dart';
 import 'options.dart';
 import 'rust_builder.dart';
@@ -30,89 +29,77 @@ class BuildRequest {
 class BuildReport {
   const BuildReport({
     required this.inputs,
-    required this.outputs,
-    required this.rebuilt,
-    this.inputDirectories = const [],
-    this.current,
+    required this.inputDirectories,
+    required this.outputDirectory,
+    required this.current,
   });
 
   final List<String> inputs;
-  final List<String> outputs;
-  final bool rebuilt;
-  final List<String> inputDirectories;
-  final String? current;
 
-  /// A directory dependency hashes child names, not content, so a deleted
-  /// artifact still reruns the hook without rereading the Core.
-  List<String> get outputDirectories =>
-      {for (final output in outputs) p.dirname(output)}.toList()..sort();
+  /// Directories whose listing the build read, so a file added there reruns
+  /// the hook.
+  final List<String> inputDirectories;
+
+  /// The published set; a directory dependency hashes child names, so a
+  /// member removed from it reruns the hook.
+  final String outputDirectory;
+
+  /// The pointer installers read to choose the set.
+  final String current;
 }
 
 Future<BuildReport> buildPlatform(BuildRequest request) async {
   final stopwatch = Stopwatch()..start();
   final target = request.target;
-  final rootDir = p.normalize(p.absolute(request.rootDir));
+  final rootDir = request.rootDir;
   final config = BuildConfig.load(rootDir: rootDir);
   final cache = BuildCache(rootDir: rootDir);
-  final notice = BuildNotice();
   final harnessInputs = switch (request.harnessDir) {
     null => const <String>[],
     final dir => collectPackageInputs(dir),
   };
 
-  return cache.locked(target.artifactKey, () async {
-    final (:dist, execution: core) = await ConcordBuilder(
+  return cache.locked(target.key, () async {
+    final dist = await runDist(
       rootDir: rootDir,
       config: config,
-      cache: cache,
-      notice: notice,
-      harnessInputs: harnessInputs,
-    ).build(target);
-    final inputs = {...core.inputs, ...dist.manifest.files};
+      target: target,
+    );
+    final configFile = p.join(rootDir, 'build_config.yaml');
+    final inputs = {
+      ...dist.manifest.files,
+      ...harnessInputs,
+      if (File(configFile).existsSync()) configFile,
+    };
     final ext = target.executableExtension;
-    final coreName = '${config.coreName}$ext';
-    final helperName = '${config.helperName}$ext';
-    final libraryName = dist.manifest.library.file;
-    final names = [coreName, libraryName, if (target.hasHelper) helperName];
-    if (names.toSet().length != names.length) {
-      throw BuildException('Desktop artifacts have duplicate names: $names');
-    }
-    final coreSha256 = dist.manifest.core.sha256;
-    final files = <String, ArtifactSource>{
-      coreName: (path: dist.core, sha256: coreSha256),
-      libraryName: (path: dist.library, sha256: dist.manifest.library.sha256),
+    final files = {
+      '$coreName$ext': dist.core,
+      dist.manifest.library: dist.library,
     };
 
-    BuildExecution? helper;
-    if (target.hasHelper) {
-      helper = await RustBuilder(
+    final coreSha256 = target.hasHelper ? dist.manifest.core.sha256 : null;
+    if (coreSha256 != null) {
+      final helper = await RustBuilder(
         rootDir: rootDir,
         config: config,
         cache: cache,
-        notice: notice,
         harnessInputs: harnessInputs,
-      ).build(target, coreSha256);
-      files[helperName] = (path: helper.primaryOutput, sha256: null);
+      ).build(target, coreSha256, dist.manifest.library);
+      files['$helperName$ext'] = helper.path;
       inputs.addAll(helper.inputs);
     }
 
-    final dir = p.join(rootDir, config.outputDir, target.artifactKey);
     final set = await publishSet(
-      dir,
+      p.join(rootDir, artifactsDir, target.key),
       files,
-      coreSha256: target.hasHelper ? coreSha256 : null,
+      coreSha256: coreSha256,
     );
     _log.info('Done in ${stopwatch.elapsed}: $set');
     return BuildReport(
-      inputs: (inputs.where((path) => File(path).existsSync()).toList()
-        ..sort()),
-      outputs: [
-        for (final name in files.keys) p.join(set, name),
-        p.join(set, manifestName),
-      ]..sort(),
-      rebuilt: core.rebuilt || (helper?.rebuilt ?? false),
-      inputDirectories: dist.manifest.directories.toSet().toList()..sort(),
-      current: p.join(dir, currentName),
+      inputs: inputs.toList()..sort(),
+      inputDirectories: dist.manifest.directories.toList()..sort(),
+      outputDirectory: set,
+      current: p.join(p.dirname(set), currentName),
     );
   });
 }

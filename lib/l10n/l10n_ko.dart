@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -4402,5 +4403,228 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String rootTunFallback(Object reason) {
     return 'Root를 사용할 수 없어($reason) 이번에는 시스템 VPN을 사용합니다.';
+  }
+
+  @override
+  String get ui => 'UI';
+
+  @override
+  String backupTooManyFiles(Object count) {
+    return '백업 파일 수가 제한($count개)을 초과했습니다';
+  }
+
+  @override
+  String backupTooLarge(Object size) {
+    return '백업의 압축 해제 크기가 제한($size MB)을 초과했습니다';
+  }
+
+  @override
+  String get helperInsecureDirTip =>
+      'Helper가 복사되는 폴더(Program Files의 FlClashHelperService)를 다른 계정에서 수정할 수 있어 헬퍼 서비스를 등록할 수 없습니다. 해당 폴더의 권한을 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String viewAllInApp(Object count) {
+    return '앱에서 모두 보기 (총 $count개)';
+  }
+
+  @override
+  String get ipScore => '청결도';
+
+  @override
+  String get ipScoreBreakdown => '점수 내역';
+
+  @override
+  String get ipScoreClear => '기록 없음';
+
+  @override
+  String ipScoreHits(Object hits, Object total) {
+    return '소스 $hits/$total 감지';
+  }
+
+  @override
+  String get ipScoreUnavailable => '점수 없음';
+
+  @override
+  String get ipScoreNoDeductions => '감점 없음';
+
+  @override
+  String get statusCardSettings => '상태 카드 설정';
+
+  @override
+  String get statusExitAddress => '출구 IP 확인';
+
+  @override
+  String get statusExitAddressDesc => '끄면 카드에 실행 시간, 프로필, 아웃바운드 모드가 표시됩니다';
+
+  @override
+  String get statusStyleClassic => '클래식';
+
+  @override
+  String get statusStyleBloom => '개화';
+
+  @override
+  String dashboardReplaceCard(Object name) {
+    return '$name 교체';
+  }
+
+  @override
+  String get meshNetworks => '메시 네트워크';
+
+  @override
+  String get enableTailscale => 'Tailscale 사용';
+
+  @override
+  String get tailnetOff => '꺼짐';
+
+  @override
+  String get tailnetIdle => '시작하면 연결';
+
+  @override
+  String get needsSignIn => '로그인 필요';
+
+  @override
+  String get needsApproval => '승인 대기 중';
+
+  @override
+  String get tailnetFailed => '오류';
+
+  @override
+  String get localAddress => '이 기기의 주소';
+
+  @override
+  String get meshTunOffNote => 'TUN이 꺼져 있으면 프록시를 지원하는 앱만 이 네트워크에 접근할 수 있습니다.';
+
+  @override
+  String get signIn => '로그인';
+
+  @override
+  String get exitNode => '출구 노드';
+
+  @override
+  String get acceptSubnetRoutes => '서브넷 경로 수락';
+
+  @override
+  String get meshDevices => '기기';
+
+  @override
+  String onlineOfTotal(Object online, Object total) {
+    return '$online/$total 온라인';
+  }
+
+  @override
+  String get meshExitNodeNote =>
+      '출구 노드는 규칙이나 프록시 그룹이 TAILSCALE로 보내는 트래픽에만 사용됩니다.';
+
+  @override
+  String get meshSubnetBypassNote =>
+      '사설 주소를 우회하는 동안에는 10.0.0.0/8 및 192.168.0.0/16의 서브넷 경로가 FlClash를 거치지 않습니다.';
+
+  @override
+  String get deviceName => '기기 이름';
+
+  @override
+  String get controlServer => '제어 서버';
+
+  @override
+  String get authKey => '인증 키';
+
+  @override
+  String optionalUsesNamed(Object name) {
+    return '선택 사항, 비우면 $name';
+  }
+
+  @override
+  String get optionalUsesOfficialControl => '선택 사항, 비우면 Tailscale 공식';
+
+  @override
+  String get authKeyEmptyTip => '선택 사항, 비우면 브라우저 로그인';
+
+  @override
+  String get advancedOptions => '고급';
+
+  @override
+  String get ephemeralDevice => '임시 기기';
+
+  @override
+  String get exitNodeLanAccess => '출구 노드 사용 중 LAN 접근 허용';
+
+  @override
+  String get signOut => '로그아웃';
+
+  @override
+  String get signOutTailscaleTip => '다시 로그인할 때까지 이 기기는 tailnet에서 나갑니다.';
+
+  @override
+  String onlineDevices(Object count) {
+    return '온라인 $count';
+  }
+
+  @override
+  String offlineDevices(Object count) {
+    return '오프라인 $count';
+  }
+
+  @override
+  String lastSeenAt(Object time) {
+    return '마지막 접속 $time';
+  }
+
+  @override
+  String get subnetRoutes => '서브넷 경로';
+
+  @override
+  String get keyExpiry => '키 만료';
+
+  @override
+  String get ping => 'Ping';
+
+  @override
+  String pingRelayed(Object via) {
+    return '$via 릴레이 경유';
+  }
+
+  @override
+  String pingViaPeer(Object via) {
+    return '피어 $via 경유';
+  }
+
+  @override
+  String get tailnetConnectedTitle => 'Tailscale 연결됨';
+
+  @override
+  String get tailnetConnectingTitle => 'Tailscale 연결 중';
+
+  @override
+  String get tailnetConnectingDesc => '제어 서버에서 네트워크 정보를 가져오는 중입니다.';
+
+  @override
+  String get tailnetSignInTitle => 'Tailscale 로그인이 필요합니다';
+
+  @override
+  String get tailnetSignInDesc => '브라우저에서 로그인을 마치면 자동으로 연결됩니다.';
+
+  @override
+  String get tailnetApprovalTitle => '관리자 승인을 기다리는 중';
+
+  @override
+  String get tailnetApprovalDesc => '로그인되었습니다. 관리자가 이 기기를 승인하면 연결됩니다.';
+
+  @override
+  String get tailnetFailedTitle => 'Tailscale 연결 실패';
+
+  @override
+  String get manage => '관리';
+
+  @override
+  String get notSignedIn => '로그인하지 않음';
+
+  @override
+  String thisDeviceAddress(Object address) {
+    return '이 기기 $address';
+  }
+
+  @override
+  String exitNodeNamed(Object name) {
+    return '출구 노드: $name';
   }
 }

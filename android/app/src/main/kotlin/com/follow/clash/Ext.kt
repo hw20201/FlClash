@@ -53,6 +53,9 @@ fun Application.showToast(text: String?) {
     }
 }
 
+fun PackageManager.getPackageLabel(packageName: String): String? =
+    runCatching { getPackageInfo(packageName, 0).applicationInfo?.loadLabel(this)?.toString() }.getOrNull()
+
 // A directory per package, so a new version replaces only that package's icon
 // file; `icons` holds the flat layout of earlier releases.
 private val packageIconDir by lazy {

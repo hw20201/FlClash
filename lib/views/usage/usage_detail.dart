@@ -167,9 +167,9 @@ class _Head extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = usageItemName(context, ref, dimension, name);
     return DetailHeader(
-      well: (size) => dimension == UsageDimension.app
-          ? UsageAppMark(name: name, shown: shown, size: size)
-          : LabelWell(label: dimension.name, size: size),
+      well: dimension == UsageDimension.app
+          ? (size) => UsageAppMark(name: name, shown: shown, size: size)
+          : null,
       title: shown,
       subtitle: RecordLabelLine(
         text: dimension == UsageDimension.app && shown != name ? name : '',

@@ -4,117 +4,176 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:setup_hooks/src/artifact_set.dart';
 import 'package:setup_hooks/src/error.dart';
-import 'package:setup_hooks/src/util.dart';
 import 'package:test/test.dart';
 
 void main() {
-  const core = 'FlowCatCore';
-  const helper = 'FlowCatHelper';
-  const library = 'libconcord_tsnet.so';
   late Directory root;
   late String dir;
-  late File current;
+
+  const coreSha256 =
+      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('setup_artifact_set_');
-    dir = p.join(root.path, 'packaged', 'linux-x64');
-    current = File(p.join(dir, currentName));
+    root = Directory(root.resolveSymbolicLinksSync());
+    dir = p.join(root.path, 'libclash', 'linux-x64');
   });
 
   tearDown(() => root.deleteSync(recursive: true));
 
-  Future<ArtifactSource> source(String name, String version) async {
-    final file = File(p.join(root.path, version, name))
+  String source(String name, String content, {bool executable = false}) {
+    final file = File(p.join(root.path, 'sources', content, name))
       ..createSync(recursive: true)
-      ..writeAsStringSync('$name-$version');
-    if (!Platform.isWindows && name == core) {
-      final result = Process.runSync('chmod', ['755', file.path]);
-      expect(result.exitCode, 0, reason: '${result.stderr}');
+      ..writeAsStringSync(content);
+    if (executable && !Platform.isWindows) {
+      Process.runSync('chmod', ['755', file.path]);
     }
-    return (path: file.path, sha256: await calcSha256(file.path));
+    return file.path;
   }
 
-  Future<Map<String, ArtifactSource>> artifacts(String version) async => {
-    core: await source(core, version),
-    helper: await source(helper, version),
-    library: await source(library, version),
+  String setDir() =>
+      p.join(dir, File(p.join(dir, currentName)).readAsLinesSync().single);
+
+  /// What an installer copies: each file the manifest of the set `current`
+  /// names lists, failing on a missing one.
+  Map<String, String> installed() {
+    final set = setDir();
+    final manifest =
+        jsonDecode(File(p.join(set, manifestName)).readAsStringSync()) as Map;
+    return {
+      for (final name in (manifest['files'] as List).cast<String>())
+        name: File(p.join(set, name)).readAsStringSync(),
+    };
+  }
+
+  Map<String, String> set(String version) => {
+    'FlClashCore': source('FlClashCore', 'core-$version', executable: true),
+    'libconcord_tsnet.so': source('libconcord_tsnet.so', 'library-$version'),
   };
 
-  Map<String, dynamic> manifest(String set) =>
-      jsonDecode(File(p.join(set, manifestName)).readAsStringSync())
-          as Map<String, dynamic>;
+  test('installers copy what the manifest of the current set lists', () async {
+    final published = await publishSet(dir, set('a'), coreSha256: coreSha256);
+
+    expect(setDir(), published);
+    expect(installed(), {
+      'FlClashCore': 'core-a',
+      'libconcord_tsnet.so': 'library-a',
+      manifestName: allOf(
+        contains('"coreSha256":"$coreSha256"'),
+        contains(
+          '"files":["FlClashCore","libconcord_tsnet.so","$manifestName"]',
+        ),
+      ),
+    });
+    if (!Platform.isWindows) {
+      final mode = File(p.join(published, 'FlClashCore')).statSync().mode;
+      expect(mode & 0x49, 0x49);
+    }
+  });
+
+  test('without a Helper the manifest lists the set but not itself', () async {
+    await publishSet(dir, set('a'));
+
+    expect(installed(), {
+      'FlClashCore': 'core-a',
+      'libconcord_tsnet.so': 'library-a',
+    });
+  });
 
   test(
-    'publishes one release manifest listing all installed artifacts',
+    'a publish that fails after one file keeps the last whole set',
     () async {
-      final files = await artifacts('a');
-      final hash = files[core]!.sha256;
-      final set = await publishSet(dir, files, coreSha256: hash);
+      await publishSet(dir, set('a'));
 
-      expect(current.readAsLinesSync().single, matches(r'^[0-9a-f]{16}$'));
-      expect(set, p.join(dir, current.readAsLinesSync().single));
-      expect(manifest(set), {
-        'files': [core, helper, library, manifestName],
-        'coreSha256': hash,
+      // The second name's directory does not exist in a new set, so its copy
+      // fails after the Core's.
+      await expectLater(
+        publishSet(dir, {
+          'FlClashCore': source('FlClashCore', 'core-b'),
+          'missing/libconcord_tsnet.so': source('lib', 'library-b'),
+        }),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(installed(), {
+        'FlClashCore': 'core-a',
+        'libconcord_tsnet.so': 'library-a',
       });
-      for (final name in files.keys) {
-        expect(File(p.join(set, name)).readAsStringSync(), '$name-a');
-      }
-      if (!Platform.isWindows) {
-        expect(File(p.join(set, core)).statSync().mode & 0x49, 0x49);
-      }
+
+      await publishSet(dir, set('b'));
+      expect(installed()['FlClashCore'], 'core-b');
     },
   );
 
-  test('without a Helper the manifest remains only a staging input', () async {
-    final set = await publishSet(dir, {
-      core: await source(core, 'a'),
-      'libconcord_tsnet.dylib': await source('libconcord_tsnet.dylib', 'a'),
-    });
-    expect(manifest(set), {
-      'files': [core, 'libconcord_tsnet.dylib'],
-    });
+  test('a new set leaves the sets published before it', () async {
+    final old = await publishSet(dir, set('a'));
+
+    final published = await publishSet(dir, set('b'));
+
+    expect(published, isNot(old));
+    expect(installed()['FlClashCore'], 'core-b');
+    expect(File(p.join(old, 'FlClashCore')).readAsStringSync(), 'core-a');
   });
 
-  test('failed validation leaves the selected set untouched', () async {
-    final existing = await publishSet(dir, await artifacts('a'));
-    final old = current.readAsStringSync();
-    final next = await artifacts('b');
-    final bad = next[library]!;
-    File(bad.path).writeAsStringSync('not the library that was linked');
-    await expectLater(publishSet(dir, next), throwsA(isA<BuildException>()));
-    File(bad.path).deleteSync();
-    await expectLater(publishSet(dir, next), throwsA(isA<BuildException>()));
+  test('an unchanged set writes nothing', () async {
+    final published = await publishSet(dir, set('a'));
+    final old = DateTime(2000);
+    final current = File(p.join(dir, currentName))..setLastModifiedSync(old);
+    final core = File(p.join(published, 'FlClashCore'))
+      ..setLastModifiedSync(old);
 
-    expect(current.readAsStringSync(), old);
-    expect(File(p.join(existing, library)).readAsStringSync(), '$library-a');
+    expect(await publishSet(dir, set('a')), published);
+    expect(current.lastModifiedSync(), old);
+    expect(core.lastModifiedSync(), old);
   });
 
-  test(
-    'unchanged members are reused and earlier selections stay intact',
-    () async {
-      final files = await artifacts('a');
-      final first = await publishSet(dir, files);
-      final original = DateTime(2000);
-      current.setLastModifiedSync(original);
-      final file = File(p.join(first, core))..setLastModifiedSync(original);
-      expect(await publishSet(dir, files), first);
-      expect(current.lastModifiedSync(), original);
-      expect(file.lastModifiedSync(), original);
+  test('going back to an earlier set reuses it', () async {
+    final first = await publishSet(dir, set('a'));
+    await publishSet(dir, set('b'));
 
-      final next = await publishSet(dir, await artifacts('b'));
-      expect(next, isNot(first));
-      expect(current.readAsStringSync().trim(), p.basename(next));
-      expect(file.readAsStringSync(), '$core-a');
-      expect(await publishSet(dir, files), first);
-    },
-  );
+    expect(await publishSet(dir, set('a')), first);
+    expect(installed()['FlClashCore'], 'core-a');
+  });
 
-  test('refuses to overwrite a damaged published set', () async {
-    final files = await artifacts('a');
-    final set = await publishSet(dir, files);
-    final missing = File(p.join(set, library))..deleteSync();
-    await expectLater(publishSet(dir, files), throwsA(isA<BuildException>()));
-    expect(missing.existsSync(), isFalse);
+  group('a set that no longer holds what it was published with fails', () {
+    final damages = <String, void Function(String set)>{
+      'a member removed': (set) =>
+          File(p.join(set, 'libconcord_tsnet.so')).deleteSync(),
+      'a member with other bytes': (set) =>
+          File(p.join(set, 'libconcord_tsnet.so')).writeAsStringSync('other'),
+      'the manifest removed': (set) =>
+          File(p.join(set, manifestName)).deleteSync(),
+      if (!Platform.isWindows)
+        'the Core without its execute bit': (set) =>
+            Process.runSync('chmod', ['644', p.join(set, 'FlClashCore')]),
+    };
+    for (final MapEntry(key: damage, value: apply) in damages.entries) {
+      test(damage, () async {
+        final published = await publishSet(dir, set('a'));
+        apply(published);
+
+        await expectLater(
+          publishSet(dir, set('a')),
+          throwsA(isA<BuildException>()),
+        );
+      });
+    }
+  });
+
+  test('a target leaves the other targets\' sets alone', () async {
+    final arm = p.join(root.path, 'libclash', 'linux-arm64');
+    final x64 = await publishSet(dir, set('a'));
+
+    await publishSet(arm, set('b'));
+
+    expect(setDir(), x64);
+    expect(installed()['FlClashCore'], 'core-a');
+  });
+
+  test('refuses an invalid Core SHA256', () {
+    expect(
+      publishSet(dir, set('a'), coreSha256: 'bad'),
+      throwsA(isA<BuildException>()),
+    );
   });
 }

@@ -7,7 +7,7 @@ which page edits it. Choose the path when you add a setting or move one.
 |---------|---------------------------------------------|----------------------------------------|-------------------------------|--------------------------------------------|
 | Update  | Core, and it can change it in place          | `updateParamsProvider`                 | `CoreManager`, automatically  | Patches the running config, no reload      |
 | Apply   | Core, only when it parses a config          | `setupPatchProvider`                   | `CoreManager`, automatically  | Rebuilds the profile and reloads the Core  |
-| Restart | Android service, when it starts             | `vpnOptionsProvider`                   | `VpnManager` asks the user    | Stop and start of the service              |
+| Restart | Android service, when it starts             | `vpnOptionsProvider`                   | `VpnManager` asks the user    | One `restart` command to the service       |
 
 Update and apply run on their own, debounced. A restart never does: rebuilding the tunnel cuts every connection
 through it, so `VpnManager` only shows a notifier and the user taps its restart action. A setting that only Flutter
@@ -26,6 +26,8 @@ The update path carries these fields:
   `device`, `stack`, and `auto-route`, always on.
 - From `PatchClashConfig`, only while picked in `generalOverrideKeys`: `ipv6`, `tcp-concurrent` and `unified-delay`.
   Unpicked, they go as null and the Core leaves the profile's value running.
+- `AppSettingProps.trafficStatistics`, which sends `find-process-mode` as `always` while on and leaves the saved
+  mode as picked.
 - `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`:
   `PatchClashConfig.testUrl`, `AppSettingProps.checkCertificate` as `skip-cert-verify`, and `Mitm.capture` as
   `mitm-capture`, which `setupOnly` resets and `coreJson` leaves out of the `mitm` section.
@@ -54,10 +56,12 @@ Prefer update whenever the Core has a setter for the setting, because an apply r
 ## Apply
 
 `CoreManager` answers each change of `setupPatchProvider` with `applyProfileDebounce(silence: true)`. That call
-rebuilds the profile YAML and hands it to the Core's `config.apply` through `setupConfig`. The provider holds three values:
+rebuilds the profile YAML and hands it to the Core's `config.apply` through `setupConfig`. The provider holds four values:
 
 - `PatchClashConfig.setupOnly`: the config with every field that update carries reset to its default.
 - `NetworkProps.appendSystemDns`.
+- `Config.tailscale`. The task writes it as the whole `mesh` section, or removes the section while it is off, whatever
+  the profile says, so only the app joins a network. A backup carries no auth key.
 - `NetworkProps.bypassPrivateRoute` on desktop, where the task adds the private ranges to the TUN's final
   `route-exclude-address`.
 
@@ -114,7 +118,9 @@ sets the record on a start and clears it on a stop, on-demand SSID suspension in
 
 `VpnManager` shows the notifier whenever a change leaves `VpnOptions.effective` different from the recorded options.
 Repeated changes refresh the same notifier instead of stacking new ones. Changing a setting back to the running value
-asks for nothing. The tap runs `SetupAction.restartVpn`: a stop, then a start, and only while a run is up.
+asks for nothing. The tap runs `SetupAction.restartVpn`, only while a run is up: one `restart` command, which the
+service carries out as a stop and a start under a single request. The run time and traffic counters start over when
+that command goes out.
 
 | `VpnOptions` field     | Taken from                                                    | The service reads it                   |
 |------------------------|---------------------------------------------------------------|----------------------------------------|
