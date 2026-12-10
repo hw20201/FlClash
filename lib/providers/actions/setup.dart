@@ -270,6 +270,22 @@ class SetupAction extends _$SetupAction {
     ref.read(runningVpnOptionsProvider.notifier).value = null;
   }
 
+  /// A stop the service reports is taken as the run's end, without sending a
+  /// stop back to a service that already stopped. False when a newer command
+  /// replaced the one the report answers, so its failure is not the user's to
+  /// see.
+  Future<bool> adoptServiceStop(int revision) async {
+    final latest = service?.commandRevision;
+    if (latest != null && revision < latest) {
+      return false;
+    }
+    _latestRunRequest = null;
+    _resumeOnRestart = false;
+    _setLocalRunning(false);
+    ref.read(runningVpnOptionsProvider.notifier).value = null;
+    return true;
+  }
+
   void resumeOnRestart() {
     _resumeOnRestart = true;
   }

@@ -13,9 +13,26 @@ String _read(String path) => File(path).readAsStringSync();
 YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 String? _rustConst(String path, String name) {
-  return RegExp(
+  final source = _read(path);
+  final literal = RegExp(
     'const $name: &str = r?"([^"]+)";',
-  ).firstMatch(_read(path))?.group(1);
+  ).firstMatch(source)?.group(1);
+  if (literal != null) {
+    return literal;
+  }
+  final key = RegExp(
+    'const $name: &str = env!\\("([^"]+)"\\);',
+  ).firstMatch(source)?.group(1);
+  if (key == null) {
+    return null;
+  }
+  for (final line in File('services/helper/names.txt').readAsLinesSync()) {
+    final index = line.indexOf('=');
+    if (line.substring(0, index) == key) {
+      return line.substring(index + 1);
+    }
+  }
+  return null;
 }
 
 void main() {

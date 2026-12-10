@@ -2280,8 +2280,12 @@ void main() {
       final setupAction = scoped.read(setupActionProvider.notifier);
       await setupAction.applyProfile(force: true);
       final counts = globalState.lastConfigCounts;
+      final md5 = globalState.lastConfigMd5;
       expect(counts, isNotNull);
-      globalState.appliedConfig = const AppliedUnknown();
+      expect(md5, isNotNull);
+      // Forget the counts but keep the md5 the Core runs: the second apply
+      // must skip the push yet still refresh the counts.
+      globalState.appliedConfig = AppliedRunning(md5!);
 
       var listenersOpened = false;
       final applied = await setupAction.applyProfile(

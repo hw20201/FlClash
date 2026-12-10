@@ -298,9 +298,17 @@ void main() {
       tester.getRect(find.text(l10n.autoCheckUpdate)).bottom,
       lessThan(tester.getRect(find.widgetWithText(ListHeader, l10n.more)).top),
     );
-    expect(find.text(l10n.updateChannel), findsNothing);
+    expect(find.text(l10n.updateChannel), findsOneWidget);
     expect(find.byGlyph(AppGlyphs.autoCheckUpdate), findsOneWidget);
-    expect(find.byGlyph(AppGlyphs.updateChannel), findsNothing);
+    expect(find.byGlyph(AppGlyphs.updateChannel), findsOneWidget);
+    expect(
+      tester.getRect(find.text(l10n.autoCheckUpdate)).bottom,
+      lessThan(tester.getRect(find.text(l10n.updateChannel)).top),
+    );
+    expect(
+      tester.getRect(find.text(l10n.updateChannel)).bottom,
+      lessThan(tester.getRect(find.widgetWithText(ListHeader, l10n.more)).top),
+    );
     final titleStart = tester.getRect(find.text(l10n.project)).left;
     expect(tester.getRect(find.text(l10n.autoCheckUpdate)).left, titleStart);
     final linkRowHeight = tester

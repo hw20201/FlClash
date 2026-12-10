@@ -78,18 +78,21 @@ void main() {
     });
 
     group('the file handed to validate', () {
-      late Directory home;
+      late Directory groupHome;
       late Directory system;
 
       setUp(() async {
-        home = Directory.systemTemp.createTempSync('profile_save_home');
+        groupHome = Directory.systemTemp.createTempSync('profile_save_home');
         system = Directory.systemTemp.createTempSync('profile_save_temp');
-        await useAppPaths(home, temp: system);
+        await useAppPaths(groupHome, temp: system);
       });
 
       tearDown(() async {
         await useAppPaths(tempDir);
-        home.deleteSync(recursive: true);
+        AppPath.supportDirectory = () async => home;
+        AppPath.temporaryDirectory = () async => temporary;
+        await appPath.rebind();
+        groupHome.deleteSync(recursive: true);
         system.deleteSync(recursive: true);
       });
 
@@ -106,7 +109,7 @@ void main() {
           },
         );
 
-        expect(isWithin(home.path, handed!), isTrue);
+        expect(isWithin(groupHome.path, handed!), isTrue);
         expect(File(handed!).existsSync(), isFalse);
       });
 

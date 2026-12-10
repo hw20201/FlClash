@@ -37,7 +37,20 @@ void main() {
       contains('environment("CARGO_TARGET_DIR", target.path)'),
     );
     expect(gradle, contains('resolve(System.getenv("CARGO_TARGET_DIR")'));
-    expect(gradle, contains('val release = target.resolve('));
+    expect(
+      gradle,
+      contains('target.resolve("\$triple/release/libcore_jni.so")'),
+    );
+    expect(gradle, contains('target.resolve("\$triple/release/tun")'));
+    expect(gradle, contains('private fun pathPrefixes('));
+    expect(gradle, contains('pathPrefixes(rustc("-vV"), target)'));
+    expect(
+      braced(gradle, 'private fun pathPrefixes('),
+      stringContainsInOrder([
+        'checkoutDirectory.get().asFile to "."',
+        'target to "/target"',
+      ]),
+    );
   });
 
   test('the JNI glue builds with the toolchain Concord pins', () {

@@ -22,7 +22,7 @@ final class SocketFrameChannel implements FrameChannel {
   Stream<ChannelEvent> get events => _events.stream;
 
   @override
-  int? get generation => _generation;
+  int? get generation => transport.connection?.generation;
 
   void _onTransportEvent(DesktopTransportEvent event) {
     switch (event) {

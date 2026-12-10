@@ -31,10 +31,10 @@ const suAccessGlowShown = false;
 /// Kept on every line: subscription servers match it in the User-Agent and
 /// the Helper accepts a Core socket only under a directory of this name.
 const productName = 'FlClash';
-const appHelperService = 'FlClashHelperService';
 const helperServiceName = rsSideBySide
     ? 'FlowCatRsHelperService'
     : 'FlClashHelperService';
+const appHelperService = helperServiceName;
 const coreManifestName = 'manifest.json';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';

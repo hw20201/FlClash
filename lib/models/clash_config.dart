@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -1973,14 +1975,29 @@ String _ruleScalar(String value) {
 
 final _rulesHeader = RegExp(r'^rules\s*[:：]$', caseSensitive: false);
 
-List<({int line, Rule rule})> decodeRuleList(
+Future<List<({int line, Rule rule})>> decodeRuleList(
   String content, {
   Iterable<Rule> previous = const [],
-}) {
+}) async {
   final unusedIds = <String, List<int>>{};
   for (final rule in previous) {
     unusedIds.putIfAbsent(rule.rawValue, () => []).add(rule.id);
   }
+  final decoded = await Isolate.run(() => _decodeRuleList(content, unusedIds));
+  return [
+    for (final entry in decoded)
+      entry.rule.id == _unassignedId
+          ? (line: entry.line, rule: entry.rule.copyWith(id: snowflake.id))
+          : entry,
+  ];
+}
+
+const _unassignedId = -1;
+
+List<({int line, Rule rule})> _decodeRuleList(
+  String content,
+  Map<String, List<int>> unusedIds,
+) {
   return [
     for (final (index, line) in content.split('\n').indexed)
       if (line.trim() case final text
@@ -2016,7 +2033,7 @@ Rule _ruleAt(String value, int line, Map<String, List<int>> unusedIds) {
   if (!RuleAction.values.any((action) => action.value == type)) {
     throw RuleLineException(line);
   }
-  final rule = Rule.parse(value);
+  final rule = Rule.parse(value, id: _unassignedId);
   final ids = unusedIds[rule.rawValue];
   return ids == null || ids.isEmpty ? rule : rule.copyWith(id: ids.removeAt(0));
 }

@@ -280,8 +280,9 @@ void main() {
 
         final moved = await upgrade(2);
         expect(moved.primaryColor, 0xFFFF8D28);
+        // The default is already in this list, so it is kept once, not
+        // prepended again.
         expect(moved.primaryColors, [
-          defaultPrimaryColor,
           0xFF007AFF,
           0xFFCB30E0,
           0xFFFF8D28,
@@ -329,10 +330,15 @@ void main() {
 
         final own = await upgrade(5, colors: const [0xFF007AFF, 0xFF123456]);
         expect(own.primaryColor, 0xFF007AFF);
-        expect(own.primaryColors, [
+        // The default is already in this list, so it is kept once, not
+        // prepended again.
+        expect(own.primaryColors, [0xFF007AFF, 0xFF123456]);
+
+        final added = await upgrade(5, colors: const [0xFF123456, 0xFF654321]);
+        expect(added.primaryColors, [
           defaultPrimaryColor,
-          0xFF007AFF,
           0xFF123456,
+          0xFF654321,
         ]);
 
         final system = await upgrade(5, color: null);

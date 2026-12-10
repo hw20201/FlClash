@@ -139,14 +139,23 @@ void main() {
     });
 
     test('configPatchOf keeps the controller closed without a secret', () {
-      String? controllerOf(String secret) =>
-          _patchOf(
-                PatchClashConfig(
-                  externalController: ExternalControllerStatus.open,
-                  secret: secret,
+      // The controller policy is applied by the callers before they map the
+      // patch, so the mapping only has to carry the effective status.
+      String? controllerOf(String secret) {
+        final config = PatchClashConfig(
+          externalController: ExternalControllerStatus.open,
+          secret: secret,
+        );
+        return _patchOf(
+              config.copyWith(
+                externalController: effectiveControllerOf(
+                  config,
+                  safeMode: false,
                 ),
-              ).toJson()['externalController']
-              as String?;
+              ),
+            ).toJson()['externalController']
+            as String?;
+      }
 
       expect(controllerOf(''), ExternalControllerStatus.close.value);
       expect(controllerOf('token'), ExternalControllerStatus.open.value);

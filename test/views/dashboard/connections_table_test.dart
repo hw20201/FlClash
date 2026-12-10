@@ -282,6 +282,7 @@ void main() {
       await rebuildsWhileCovered<ConnectionsTableCard>(
         tester,
         find.byType(ConnectionsTableCard),
+        coveredOnly: true,
       ),
       0,
     );

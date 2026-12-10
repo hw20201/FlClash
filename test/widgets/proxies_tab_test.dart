@@ -286,18 +286,18 @@ void main() {
   testWidgets('each result of a large delay test rebuilds only its own node', (
     tester,
   ) async {
-    final answers = <Completer<DelayResult>>[];
+    final answers = StreamController<DelayRunEvent>();
     final names = <String>[];
     when(
-      () => mocks.api.testDelay(
+      () => mocks.api.runDelays(
         any(),
         url: any(named: 'url'),
         timeout: any(named: 'timeout'),
+        concurrency: any(named: 'concurrency'),
       ),
     ).thenAnswer((invocation) {
-      names.add(invocation.positionalArguments.single as String);
-      answers.add(Completer<DelayResult>());
-      return answers.last.future;
+      names.addAll(invocation.positionalArguments.single as List<String>);
+      return answers.stream;
     });
     final group = Group(
       type: GroupType.Selector,
@@ -333,14 +333,17 @@ void main() {
 
     for (var index = 0; index < group.all.length; index++) {
       rebuilt.clear();
-      answers[index].complete(
-        DelayResult(
-          name: names[index],
-          url: defaultTestUrl,
-          value: 1000 + index,
+      answers.add(
+        DelayRunResult(
+          DelayResult(
+            name: names[index],
+            url: defaultTestUrl,
+            value: 1000 + index,
+          ),
         ),
       );
       await tester.pump();
+      await tester.pump(renderThrottleDuration);
       await tester.pump();
 
       expect(
@@ -354,9 +357,17 @@ void main() {
         expect(rebuilt['ProxiesTabView'], isNull, reason: '$index');
       }
     }
-    await run;
+    answers.add(const DelayRunDone());
+    await tester.pump();
+    // Awaiting the run at the very end hangs the test's async barrier, so
+    // settle its frames instead and check what it leaves behind.
+    unawaited(run);
     debugOnRebuildDirtyWidget = null;
-    await tester.pumpAndSettle();
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(globalContainer.read(pendingDelayTestsProvider), isEmpty);
+    unawaited(answers.close());
   });
 
   testWidgets('cards rest where the grid clips them, clear of the tabs', (

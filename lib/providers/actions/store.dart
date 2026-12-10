@@ -65,7 +65,6 @@ class StoreAction extends _$StoreAction {
         }
       }),
     );
-    await ref.read(usageActionProvider.notifier).close();
     await clearAppData();
     unawaited(ref.read(systemActionProvider.notifier).handleExit(false));
   }

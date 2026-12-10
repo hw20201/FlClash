@@ -5,7 +5,6 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -1016,11 +1015,11 @@ void main() {
         TunAuthorizationState.unauthorized,
       );
 
-      expect(await setupAction.requestAdmin(true), isNull);
+      expect(await setupAction.requestAdmin(true), isTrue);
       expect(setupAction.authorizationRequestCount, 1);
 
       pending.complete(AuthorizeCode.success);
-      expect(await first, isNotNull);
+      expect(await first, isFalse);
     });
 
     test('a failed authorization leaves system DNS off and the tun setting '
@@ -1042,14 +1041,14 @@ void main() {
           .update((state) => state.copyWith.tun(enable: true));
       container.read(setupActionProvider);
 
-      expect(await setupAction.requestAdmin(true), isNull);
+      expect(await setupAction.requestAdmin(true), isTrue);
 
       expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
       expect(
         await setupAction.requestAdmin(
           container.read(patchClashConfigProvider).tun.enable,
         ),
-        isNull,
+        isTrue,
       );
       expect(setupAction.authorizationRequestCount, 1);
     });
@@ -1113,25 +1112,23 @@ class _TestSetupAction extends SetupAction {
   Completer<void>? firstApplyCompleter;
 
   @override
-  Future<bool> setRunning(bool running, {bool initialize = false}) async =>
-      true;
+  Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    setRunningCount++;
+    return setRunningResult;
+  }
 
-  Future<SetupResult> runSetup({
+  @override
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
-    CoreRestart? restart,
   }) async {
-    if (preloadInvoke != null) {
-      setRunningCount++;
-      return setRunningResult ? SetupResult.applied : SetupResult.failed;
-    }
     applyProfileCount++;
     if (applyProfileCount == 1) {
       firstApplyStarted?.complete();
       await firstApplyCompleter?.future;
     }
-    return SetupResult.applied;
+    return true;
   }
 }
 
@@ -1170,16 +1167,16 @@ class _AuthorizationSetupAction extends SetupAction {
 class _HandoffSetupAction extends _AuthorizationSetupAction {
   _HandoffSetupAction(super.authorizationResults);
 
-  Future<SetupResult> runSetup({
+  @override
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
-    CoreRestart? restart,
   }) async {
-    final granted = await requestAdmin(
-      ref.read(patchClashConfigProvider).tun.enable,
-    );
-    return granted ? SetupResult.applied : SetupResult.failed;
+    if (!await requestAdmin(ref.read(patchClashConfigProvider).tun.enable)) {
+      return ref.read(coreActionProvider.notifier).restartCore();
+    }
+    return true;
   }
 }
 
@@ -1195,16 +1192,13 @@ class _RaceSetupAction extends SetupAction {
     applyProfileDebounceCount++;
   }
 
-  Future<ServiceRun?> sendServiceCommand(ServiceCommand command) async {
-    switch (command) {
-      case RunServiceCommand(:final options):
-        transitions.add(true);
-        await startCompleter?.future;
-        return (options: options, startedAt: DateTime.now());
-      case StopService():
-        transitions.add(false);
-        await stopCompleter?.future;
-        return null;
+  @override
+  Future<void> setCoreRunning(bool running) async {
+    transitions.add(running);
+    if (running) {
+      await startCompleter?.future;
+    } else {
+      await stopCompleter?.future;
     }
   }
 
@@ -1221,15 +1215,15 @@ class _InitializingSetupAction extends _RaceSetupAction {
     _initializationCompleter.complete();
   }
 
-  Future<SetupResult> runSetup({
+  @override
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
-    CoreRestart? restart,
   }) async {
     await _initializationCompleter.future;
     await preloadInvoke?.call();
-    return SetupResult.applied;
+    return true;
   }
 }
 

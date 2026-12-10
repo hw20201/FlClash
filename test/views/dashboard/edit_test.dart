@@ -82,6 +82,11 @@ void main() {
   Future<void> teardown(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
+    // Dispose here, before the binding checks for pending timers: the usage
+    // streams leave a midnight timer and drift leaves a zero-delay one.
+    container.dispose();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
   }
 
   Finder addRow(String label) => find.byWidgetPredicate(

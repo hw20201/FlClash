@@ -9,8 +9,8 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'connection_poller.dart';
 import 'http_capture.dart';
+import 'connection_poller.dart';
 import 'requests_detail_pane.dart';
 
 export 'requests_detail_pane.dart' show RequestsSegment;
@@ -59,6 +59,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   /// Hidden segments that missed a change, brought up to date when shown.
   final _behind = <RequestsSegment>{};
+
+  /// Whether the page is on screen; an off screen page keeps its feeds held.
+  bool _pageActive = true;
   final _dnsFeed = DnsQueryFeed();
   final _dnsFilters = dnsFilters();
   final _dnsSelected = ValueNotifier<DnsQuery?>(null);
@@ -172,11 +175,25 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 
   void _setDnsQueries(List<DnsQuery> dnsQueries) {
-    if (_segment != RequestsSegment.dns) {
+    if ((!_pageActive && _dnsFeed.following) ||
+        _segment != RequestsSegment.dns) {
       _behind.add(RequestsSegment.dns);
       return;
     }
     _dnsFeed.offer(dnsQueries);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = PageActivityScope.isActiveOf(context);
+    if (active == _pageActive) {
+      return;
+    }
+    _pageActive = active;
+    if (active && _behind.remove(RequestsSegment.dns)) {
+      _setDnsQueries(ref.read(dnsQueriesProvider).list);
+    }
   }
 
   void _offerDns() {

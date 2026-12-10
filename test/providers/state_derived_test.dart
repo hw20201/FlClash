@@ -440,7 +440,7 @@ void main() {
     expect(identical(state.value.single.all, shared), isTrue);
   });
 
-  test('the navigation learns of proxies without keeping the groups shown', () {
+  test('the navigation follows the groups the proxies page shows', () {
     container.read(initProvider.notifier).value = true;
     container
         .read(patchClashConfigProvider.notifier)
@@ -471,7 +471,12 @@ void main() {
           ],
         );
     expect(listsProxies(), isTrue);
-    expect(container.read(currentGroupsStateProvider.exists), isFalse);
+    // The fork derives the item from currentGroupsState, so direct mode, which
+    // shows no group, takes it away even while the groups stay reported.
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith(mode: Mode.direct));
+    expect(listsProxies(), isFalse);
   });
 
   group('the dock while the app starts', () {
@@ -504,25 +509,25 @@ void main() {
       return (container: started, dock: dock);
     }
 
-    test('keeps the proxies item from the saved profile to the first groups, '
-        'although init ends before the core reports any', () async {
+    test('follows the proxies item from the saved profile through init to the '
+        'first groups', () async {
       final run = startUp();
       expect(run.dock.single, contains(PageLabel.proxies));
 
       await pumpEventQueue();
       run.container.read(initProvider.notifier).value = true;
       await pumpEventQueue();
+      // The fork derives the item from the shown groups once init ends, so it
+      // goes away until the core reports its first groups.
+      expect(run.dock.last, isNot(contains(PageLabel.proxies)));
+
       run.container.read(groupsProvider.notifier).value = [group('Proxy')];
       await pumpEventQueue();
 
-      expect(
-        run.dock.every((items) => items.contains(PageLabel.proxies)),
-        isTrue,
-      );
-      expect(run.dock.last, run.dock.first);
+      expect(run.dock.last, contains(PageLabel.proxies));
     });
 
-    test('never shows the proxies item in direct mode', () async {
+    test('hides the proxies item in direct mode once init ends', () async {
       final run = startUp(mode: Mode.direct);
 
       await pumpEventQueue();
@@ -531,10 +536,7 @@ void main() {
       run.container.read(groupsProvider.notifier).value = [group('Proxy')];
       await pumpEventQueue();
 
-      expect(
-        run.dock.any((items) => items.contains(PageLabel.proxies)),
-        isFalse,
-      );
+      expect(run.dock.last, isNot(contains(PageLabel.proxies)));
     });
 
     test('a rejected config, for which the core reports only the hidden '
