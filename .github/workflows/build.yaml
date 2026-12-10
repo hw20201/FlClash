@@ -182,11 +182,9 @@ jobs:
 
       - &setup-go
         name: Setup Go for Concord
-        uses: actions/setup-go@v5
+        uses: ./.github/actions/setup-concord-go
         with:
-          go-version-file: concord/crates/tsnet/go/go.mod
           cache: ${{ env.BRANCH_CACHE }}
-          cache-dependency-path: concord/crates/tsnet/go/go.sum
 
       - name: Install dependencies
         run: flutter pub get
