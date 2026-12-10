@@ -391,6 +391,10 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
       };
     }
   }
+  Set<String> exitOutbounds() => {
+    ...data.outboundNames ?? outboundNamesOf(rawConfig),
+    if (data.tailscale.enable) tailscaleOutbound,
+  };
   List<String> rules = [];
   if (data.rules.isEmpty) {
     if (rawConfig['rules'] != null) {
@@ -399,15 +403,18 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     if (addedRules.isNotEmpty) {
       final exitTarget = exitTargetResolver(
         targets: data.exitTargets,
-        outbounds: data.outboundNames ?? outboundNamesOf(rawConfig),
+        outbounds: exitOutbounds(),
         fallback: data.defaultExitTarget ?? lastMatchTarget(rules),
       );
       final finalAddedRules = [
         for (final rule in addedRules)
-          (rule.customExit && rule.ruleTarget != null
-                  ? rule.copyWith(ruleTarget: exitTarget(rule.ruleTarget!))
-                  : rule)
-              .rawValue,
+          if (data.tailscale.enable ||
+              rule.customExit ||
+              rule.ruleTarget != tailscaleOutbound)
+            (rule.customExit && rule.ruleTarget != null
+                    ? rule.copyWith(ruleTarget: exitTarget(rule.ruleTarget!))
+                    : rule)
+                .rawValue,
       ];
       rules = [...finalAddedRules, ...rules];
     }
@@ -423,7 +430,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   if (policies.isNotEmpty) {
     final exitTarget = exitTargetResolver(
       targets: data.exitTargets,
-      outbounds: data.outboundNames ?? outboundNamesOf(rawConfig),
+      outbounds: exitOutbounds(),
       fallback: data.defaultExitTarget ?? lastMatchTarget(rules),
     );
     (rawConfig['mitm'] as Map)['module-policy'] = {
@@ -431,6 +438,10 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     };
   }
   rawConfig['rules'] = rules;
+  rawConfig.remove('mesh');
+  if (data.tailscale.enable) {
+    rawConfig['mesh'] = {'tailscale': data.tailscale.coreJson()};
+  }
   final yaml = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
   return (
     yaml: yaml,
@@ -688,4 +699,49 @@ Future<MigrationData> migrateLegacyConfig({
     scripts: scripts,
     disabledRules: disabledRules,
   );
+}
+
+/// Turns off what a profile can do to the host beyond routing: inbound ports
+/// of its own, firewall rules and the system clock. `dns.listen` is left to
+/// safe mode: a subscription's `proxy-server-nameserver` may point at it.
+void disableHostEffects(Map config) {
+  void turnOff(String key, Object value) {
+    if (config.containsKey(key)) {
+      config[key] = value;
+    }
+  }
+
+  void turnOffIn(String section, String key, Object value) {
+    final map = config[section];
+    if (map is Map && map.containsKey(key)) {
+      config[section] = {...Map<String, dynamic>.from(map), key: value};
+    }
+  }
+
+  turnOff('listeners', <Object>[]);
+  turnOff('tunnels', <Object>[]);
+  turnOff('ss-config', '');
+  turnOff('vmess-config', '');
+  turnOff('tuic-server', {'enable': false});
+  turnOff('iptables', {'enable': false});
+  turnOffIn('ntp', NtpOverrideKey.writeToSystem.path, false);
+}
+
+Map<String, dynamic> sanitizeSubscriptionConfig(
+  Map<String, dynamic> rawConfig,
+) {
+  final sanitized = Map<String, dynamic>.from(rawConfig);
+  disableHostEffects(sanitized);
+  final tls = sanitized['tls'];
+  if (tls is Map) {
+    final nextTls = Map<String, dynamic>.from(tls)
+      ..remove('custom-certificates')
+      ..remove('custom-certifactes');
+    if (nextTls.isEmpty) {
+      sanitized.remove('tls');
+    } else {
+      sanitized['tls'] = nextTls;
+    }
+  }
+  return sanitized;
 }

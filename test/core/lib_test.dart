@@ -58,7 +58,6 @@ class _FakeService implements Service {
   Exception? syncException;
   bool shutdownResult = true;
   bool startResult = true;
-  bool stopResult = true;
 
   Completer<void>? initGate;
 
@@ -85,15 +84,13 @@ class _FakeService implements Service {
   }
 
   @override
-  Future<bool> start() async {
-    _record('start');
-    return startResult;
-  }
-
-  @override
-  Future<bool> stop() async {
-    _record('stop');
-    return stopResult;
+  Future<ServiceRun?> send(ServiceCommand command) async {
+    _record(command.method);
+    return switch (command) {
+      RunServiceCommand(:final options) =>
+        startResult ? (options: options, startedAt: DateTime.now()) : null,
+      StopService() => null,
+    };
   }
 
   @override
@@ -422,17 +419,6 @@ void main() {
       await lib.stopListener();
       expect(service.calls, ['stop']);
 
-      service.stopResult = false;
-      await expectLater(
-        lib.stopListener(),
-        throwsA(
-          isA<CoreMethodException>().having(
-            (error) => error.code,
-            'code',
-            'service_refused',
-          ),
-        ),
-      );
     });
 
     test('neither asks the Core', () async {

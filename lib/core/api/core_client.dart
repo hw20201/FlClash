@@ -10,6 +10,7 @@ import 'dto.dart';
 import 'errors.dart';
 import 'frame_channel.dart';
 
+
 /// A response above this size is decoded off the UI isolate.
 const coreOffloadBytes = 51200;
 

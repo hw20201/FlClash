@@ -7,7 +7,6 @@ import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../tool/src/package/version.dart';
 
 void main() {
   String? nameOn(Abi abi, {required bool replaceable}) {

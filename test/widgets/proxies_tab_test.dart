@@ -293,7 +293,6 @@ void main() {
         any(),
         url: any(named: 'url'),
         timeout: any(named: 'timeout'),
-        abort: any(named: 'abort'),
       ),
     ).thenAnswer((invocation) {
       names.add(invocation.positionalArguments.single as String);

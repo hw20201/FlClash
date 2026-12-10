@@ -25,6 +25,7 @@ final class CoreRestart {
   }
 }
 
+// ignore: unused_element
 mixin _SetupRestart on _$SetupAction, _SetupTunAuthorization {
   Future<SetupResult> _applyAfterRestart(CoreRestart restart);
   Future<bool> _endStart(_RunRequest request, bool applied);
@@ -42,6 +43,7 @@ mixin _SetupRestart on _$SetupAction, _SetupTunAuthorization {
   /// A Core being replaced refuses a listener command, so one refused during a
   /// restart goes again to the Core that restart leaves. Not for the sends a
   /// restart waits on.
+  // ignore: unused_element
   Future<void> _acrossRestart(Future<void> Function() send) async {
     final earlier = _restart;
     try {

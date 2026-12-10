@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'l10n.dart';
 
 // ignore_for_file: type=lint
@@ -726,7 +725,8 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           'Fermer les $count connexions actives ? Les applications qui les utilisent se reconnectent d\'elles-mêmes, mais les téléchargements et appels en cours peuvent être coupés.',
-      one: 'Fermer la connexion active ? L\'application qui l\'utilise se reconnecte d\'elle-même, mais un téléchargement ou un appel en cours peut être coupé.',
+      one:
+          'Fermer la connexion active ? L\'application qui l\'utilise se reconnecte d\'elle-même, mais un téléchargement ou un appel en cours peut être coupé.',
     );
     return '$_temp0';
   }
@@ -3618,7 +3618,8 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           '$label règles SUB-RULE ont été abandonnées, car les profils personnalisés ne prennent pas en charge les sous-règles',
-      one: '1 règle SUB-RULE a été abandonnée, car les profils personnalisés ne prennent pas en charge les sous-règles',
+      one:
+          '1 règle SUB-RULE a été abandonnée, car les profils personnalisés ne prennent pas en charge les sous-règles',
     );
     return '$_temp0';
   }

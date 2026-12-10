@@ -1,3 +1,5 @@
+import 'package:freezed_annotation/freezed_annotation.dart'
+    show EqualUnmodifiableListView;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart' as models;
@@ -390,4 +392,24 @@ List<Group> groupsOf(ProxyGroupsDto data) {
     );
   }
   return groups;
+}
+
+Group? groupOf(GroupInfo info, Proxy? Function(String name) memberOf) {
+  final GroupType type;
+  try {
+    type = GroupType.parse(info.type);
+  } on UnimplementedError {
+    return null;
+  }
+  return Group(
+    type: type,
+    all: EqualUnmodifiableListView<Proxy>([
+      for (final name in info.all ?? const <String>[]) ?memberOf(name),
+    ]),
+    now: info.now,
+    hidden: info.hidden,
+    testUrl: info.testUrl.isEmpty ? null : info.testUrl,
+    icon: info.icon,
+    name: info.name,
+  );
 }

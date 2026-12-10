@@ -18,6 +18,8 @@ JsonMap _output(String? file) => file == null
 
 JsonMap _object(Object? value) => value as JsonMap;
 
+const _tailnet = {'network': 'tailscale'};
+
 /// [CoreApi] over a JSON-RPC session.
 final class RpcCoreApi implements CoreApi {
   final CoreClient client;
@@ -29,12 +31,14 @@ final class RpcCoreApi implements CoreApi {
     Decoder<T> decode, {
     Object? params,
     Duration? timeout,
+    int? generation,
   }) {
     return client.call<T>(
       method,
       params: params,
       decode: decode,
       timeout: timeout,
+      generation: generation,
     );
   }
 
@@ -100,6 +104,44 @@ final class RpcCoreApi implements CoreApi {
   }
 
   @override
+  Future<MeshStatus> tailnetStatus() => _call(
+    'mesh.status',
+    (r) => MeshStatus.fromJson(_object(r)),
+    params: _tailnet,
+  );
+
+  @override
+  Stream<MeshStatus> watchTailnet() {
+    return client
+        .watch<MeshStatus, MeshStatus>(
+          'mesh.watch',
+          params: _tailnet,
+          decodeSnapshot: (r) => MeshStatus.fromJson(_object(r)),
+          decodeEvent: MeshStatus.fromJson,
+        )
+        .expand((frame) => [?frame.snapshot, ...frame.events]);
+  }
+
+  @override
+  Future<void> setExitNode(String exitNode) =>
+      _command('mesh.setExitNode', params: {..._tailnet, 'exitNode': exitNode});
+
+  @override
+  Future<void> logoutTailnet() => _command('mesh.logout', params: _tailnet);
+
+  @override
+  Future<MeshPingResult> pingPeer(String addr, {required Duration timeout}) =>
+      _call(
+        'mesh.ping',
+        (r) => MeshPingResult.fromJson(_object(r)),
+        params: {
+          ..._tailnet,
+          'addr': addr,
+          'timeoutMs': timeout.inMilliseconds,
+        },
+      );
+
+  @override
   Future<void> startEngine() => _command('engine.start');
 
   @override
@@ -112,6 +154,7 @@ final class RpcCoreApi implements CoreApi {
     Map<String, String> selection = const {},
     required CoreOptionsArg options,
     JsonMap? host,
+    int? generation,
   }) {
     return _call(
       'config.apply',
@@ -123,14 +166,16 @@ final class RpcCoreApi implements CoreApi {
         'options': options.toJson(),
         'host': ?host,
       },
+      generation: generation,
     );
   }
 
   @override
-  Future<int> patchConfig(ConfigPatch patch) => _call(
+  Future<int> patchConfig(ConfigPatch patch, {int? generation}) => _call(
     'config.patch',
     (r) => _object(r)['seq'] as int,
     params: patch.toJson(),
+    generation: generation,
   );
 
   @override

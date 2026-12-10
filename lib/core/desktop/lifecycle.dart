@@ -10,6 +10,10 @@ import 'transport.dart';
 abstract interface class DesktopCoreLifecycleController {
   Stream<DesktopCoreFailure> get crashEvents;
 
+  int get revision;
+
+  DesktopCoreSession? get session;
+
   Future<CoreLifecycleResult> start();
 
   Future<CoreLifecycleResult> restart();
@@ -102,6 +106,15 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
   }
 
   DesktopCoreState get state => _state;
+
+  @override
+  int get revision => _revision;
+
+  @override
+  DesktopCoreSession? get session => switch (_state) {
+    DesktopCoreRunning(:final session) => session,
+    _ => null,
+  };
 
   Stream<DesktopCoreState> get states => _states.stream;
 
@@ -246,7 +259,7 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
         return;
       }
       final launchEpoch = _revision;
-      final launcher = await launcherResolver.resolve();
+      final launcher = await launcherResolver.resolve(helperDemand: null);
       if (!_wantsCore) {
         return;
       }
@@ -285,6 +298,7 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
         sessionId: sessionId,
         lease: lease,
         connectionGeneration: connection.generation,
+        launchEpoch: launchEpoch,
       );
       lease = null;
       _core = _Live(session, launchEpoch);

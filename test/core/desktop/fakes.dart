@@ -219,16 +219,16 @@ final class FakeProcessLease implements CoreProcessLease {
     required this.owner,
     required this.pid,
     this.sessionId = '0123456789abcdef0123456789abcdef',
-    this.stopResult = const CoreProcessStopResult(
-      stopped: true,
-      exitConfirmed: true,
-    ),
+    this.stopResult = const CoreProcessStopResult(exitConfirmed: true),
   });
 
   Future<void> get stopStarted => _stopStarted.future;
 
   @override
-  Future<CoreProcessStopResult> stop(Duration timeout) async {
+  Future<CoreProcessStopResult> stop(
+    Duration timeout, {
+    bool force = false,
+  }) async {
     stopCount++;
     if (!_stopStarted.isCompleted) {
       _stopStarted.complete();
@@ -277,7 +277,7 @@ final class MutableLauncherResolver implements DesktopCoreLauncherResolver {
   MutableLauncherResolver(this.launcher);
 
   @override
-  Future<CoreProcessLauncher> resolve() async {
+  Future<CoreProcessLauncher> resolve({required Object? helperDemand}) async {
     resolveCount++;
     return launcher;
   }

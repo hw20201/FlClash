@@ -3,6 +3,8 @@ export 'api/core_api.dart';
 export 'api/dto.dart';
 export 'api/errors.dart';
 export 'api/mapping.dart';
+export 'api/proxy_worker.dart';
+export 'api/proxy_book.dart';
 export 'api/model_api.dart';
 export 'backend.dart';
 export 'controller.dart';

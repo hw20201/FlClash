@@ -20,6 +20,15 @@ class CoreService extends CoreBackend {
 
   final DesktopCoreLifecycleController _lifecycle;
   final CoreClient? _client;
+
+  @override
+  int get lifecycleRevision => _lifecycle.revision;
+
+  @override
+  DesktopCoreSession? get session => _lifecycle.session;
+
+  @override
+  bool get bindsSessions => true;
   @override
   final CoreApi api;
   Future<CoreLifecycleResult>? _closeOperation;
@@ -44,6 +53,15 @@ class CoreService extends CoreBackend {
         directLauncher: directLauncher,
         helperLauncher: HelperLauncher(helperClient),
         helperReady: () => helperClient.readiness(),
+        awaitHelper: () async {
+          for (var attempt = 0; attempt < 50; attempt++) {
+            if (await helperClient.readiness() == HelperReadiness.ready) {
+              return true;
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          return false;
+        },
       ),
       verifyPeerPid: system.isWindows,
     );

@@ -241,7 +241,12 @@ void main() {
         }
         test(name, () async {
           final channel = FakeFrameChannel();
-          final core = SchemaCore(channel, schema, full: full);
+          final core = SchemaCore(
+            channel,
+            schema,
+            full: full,
+            rotation: Rotation(),
+          );
           final client = CoreClient(channel, debug: true);
           final api = RpcCoreApi(client);
           channel.connect();

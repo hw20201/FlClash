@@ -238,13 +238,17 @@ class SetupAction extends _$SetupAction {
   Future<void> _restoreStatus() async {
     final startTime = await serviceStartTime();
     final running = startTime?.isBeforeNow ?? false;
-    final digest = running ? await preferences.getAppliedConfigMd5() : null;
+    final digest = running
+        ? (await preferences.getAppliedConfigMark()).md5
+        : null;
     if (_initialRun != null) {
       return;
     }
     _startTime = startTime;
     if (running) {
-      globalState.lastConfigMd5 = digest;
+      if (digest != null) {
+        globalState.appliedConfig = AppliedRunning(digest);
+      }
       await _run(true, initialize: true, resume: true);
     } else if (ref.read(appSettingProvider).autoRun) {
       await setRunning(true, initialize: true);
@@ -912,6 +916,9 @@ class SetupAction extends _$SetupAction {
       case AuthorizeCode.none:
         authorizationNotifier.value = TunAuthorizationState.authorized;
         return true;
+      case AuthorizeCode.insecureInstallDir:
+        authorizationNotifier.value = TunAuthorizationState.unauthorized;
+        return false;
       case AuthorizeCode.error:
         authorizationNotifier.value = TunAuthorizationState.none;
         ref.read(tunDisabledThisRunProvider.notifier).value = true;
@@ -987,7 +994,13 @@ class SetupAction extends _$SetupAction {
     final yamlMd5 = realProfile?.md5 ?? '';
     if (!profileFailed && yamlMd5 == globalState.lastConfigMd5 && !force) {
       _appliedInputs = inputs;
-      globalState.lastConfigCounts = realProfile.counts;
+      final appliedInputs = inputs;
+      globalState.appliedConfig = appliedInputs == null
+          ? AppliedRunning(yamlMd5)
+          : AppliedRunning(
+              yamlMd5,
+              (counts: realProfile.counts, inputs: appliedInputs),
+            );
       await preloadInvoke?.call();
       await _loadConfigWarnings();
       await _patchHostSettings(realPatchConfig);
@@ -996,12 +1009,13 @@ class SetupAction extends _$SetupAction {
     // Go answers a config it rejects by running its built-in default, which
     // has no proxies, so until this push succeeds no applied config is known.
     _appliedInputs = null;
-    globalState.lastConfigMd5 = null;
-    globalState.lastConfigCounts = null;
+    globalState.appliedConfig = const AppliedUnknown();
     if (system.isAndroid) {
       await ref.read(vpnOptionsProvider.future);
       await preferences.saveShareState(ref.read(sharedStateProvider));
-      await preferences.saveAppliedConfigMd5(null);
+      await preferences.saveAppliedConfigMark(
+        const AppliedConfigMark.none(),
+      );
     }
     // Recaptured so _start's catch can roll back after safeRun swallows it.
     (Object, StackTrace)? handoffFailure;
@@ -1040,7 +1054,7 @@ class SetupAction extends _$SetupAction {
               rethrow;
             }
             await _loadConfigWarnings();
-            globalState.lastConfigCounts = configCountsOf(const {});
+            globalState.appliedConfig = const AppliedFallback();
             await globalState.safeRun(() => onUpdated?.call());
             throw MessageException(error.message);
           } finally {
@@ -1054,13 +1068,22 @@ class SetupAction extends _$SetupAction {
           rethrow;
         }
         await _loadConfigWarnings();
-        globalState.lastConfigMd5 = yamlMd5;
         ref.invalidate(activeRulesProvider);
-        globalState.lastConfigCounts =
-            realProfile?.counts ?? configCountsOf(const {});
+        final appliedInputs = inputs;
+        globalState.appliedConfig = appliedInputs == null
+            ? AppliedRunning(yamlMd5)
+            : AppliedRunning(
+                yamlMd5,
+                (
+                  counts: realProfile?.counts ?? configCountsOf(const {}),
+                  inputs: appliedInputs,
+                ),
+              );
         _appliedInputs = inputs;
         if (system.isAndroid) {
-          await preferences.saveAppliedConfigMd5(yamlMd5);
+          await preferences.saveAppliedConfigMark(
+            AppliedConfigMark.valid(yamlMd5),
+          );
         }
         await onUpdated?.call();
       },

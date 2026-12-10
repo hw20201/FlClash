@@ -186,6 +186,19 @@ abstract interface class CoreApi {
 
   Stream<EngineStatus> watchEngineStatus();
 
+  /// The tailnet as it stands, with traffic counters, which change without a
+  /// [watchTailnet] event.
+  Future<MeshStatus> tailnetStatus();
+
+  Stream<MeshStatus> watchTailnet();
+
+  /// A peer's address or name, or empty for none.
+  Future<void> setExitNode(String exitNode);
+
+  Future<void> logoutTailnet();
+
+  Future<MeshPingResult> pingPeer(String addr, {required Duration timeout});
+
   Future<void> startEngine();
 
   Future<void> stopEngine();
@@ -198,11 +211,12 @@ abstract interface class CoreApi {
     Map<String, String> selection = const {},
     required CoreOptionsArg options,
     JsonMap? host,
+    int? generation,
   });
 
   /// Answers the `seq` of the change it made, or of the last change when it
   /// made none.
-  Future<int> patchConfig(ConfigPatch patch);
+  Future<int> patchConfig(ConfigPatch patch, {int? generation});
 
   Future<GeneralStateDto> general();
 

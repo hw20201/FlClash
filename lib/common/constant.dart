@@ -42,11 +42,14 @@ const packageName = 'com.follow.clash';
 final unixSocketPath = _privateSocketPath();
 final windowsPipeName = '\\\\.\\pipe\\FlClashCore_${_randomId()}';
 const helperPort = 47890;
+const helperServiceKey =
+    'SYSTEM\\CurrentControlSet\\Services\\$helperServiceName';
 const helperPortKey =
     'SYSTEM\\CurrentControlSet\\Services\\$helperServiceName\\Runtime';
 const helperPortValue = 'Port';
 const helperSocketPath = '/run/$_appSlug/helper.sock';
-const helperUnitPath = '/etc/systemd/system/$_appSlug-helper.service';
+const helperUnitName = '$_appSlug-helper.service';
+const helperUnitPath = '/etc/systemd/system/$helperUnitName';
 const linuxUrlHandlerDesktopId = '$_appSlug-url-handler.desktop';
 const helperProtocolVersionHeader = 'x-flclash-helper-protocol';
 final helperProtocolVersion = Platform.isWindows ? '9' : '7';

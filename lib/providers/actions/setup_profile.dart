@@ -1,12 +1,6 @@
 part of '../action.dart';
 
-typedef BuiltProfile = ({
-  String yaml,
-  String md5,
-  ConfigCounts counts,
-  SetupBase? base,
-});
-
+// ignore: unused_element
 class _SetupProfileBuilder {
   _SetupProfileBuilder(this._readRef, this._core);
 

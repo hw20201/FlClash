@@ -5,7 +5,7 @@ enum CoreProcessOwner { direct, helper }
 
 enum CoreLifecycleOutcome { applied, coalesced, superseded }
 
-enum DesktopCorePhase { idle, starting, running, stopping, closed }
+enum DesktopCorePhase { idle, starting, running, stopping, failed, closed }
 
 final class CoreLifecycleResult {
   final int revision;
@@ -118,4 +118,64 @@ String createCoreSessionId() {
     16,
     (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
+}
+
+sealed class DesktopCoreState {
+  const DesktopCoreState();
+
+  DesktopCorePhase get phase;
+}
+
+final class DesktopCoreIdle extends DesktopCoreState {
+  const DesktopCoreIdle();
+
+  @override
+  DesktopCorePhase get phase => DesktopCorePhase.idle;
+}
+
+final class DesktopCoreStarting extends DesktopCoreState {
+  final int revision;
+  final String sessionId;
+
+  const DesktopCoreStarting({required this.revision, required this.sessionId});
+
+  @override
+  DesktopCorePhase get phase => DesktopCorePhase.starting;
+}
+
+final class DesktopCoreRunning extends DesktopCoreState {
+  final DesktopCoreSession session;
+
+  const DesktopCoreRunning(this.session);
+
+  @override
+  DesktopCorePhase get phase => DesktopCorePhase.running;
+}
+
+final class DesktopCoreStopping extends DesktopCoreState {
+  final int revision;
+  final DesktopCoreSession session;
+
+  const DesktopCoreStopping({required this.revision, required this.session});
+
+  @override
+  DesktopCorePhase get phase => DesktopCorePhase.stopping;
+}
+
+final class DesktopCoreFailed extends DesktopCoreState {
+  final DesktopCoreFailure failure;
+
+  const DesktopCoreFailed(this.failure);
+
+  @override
+  DesktopCorePhase get phase => DesktopCorePhase.failed;
+}
+
+final class DesktopCoreClosed extends DesktopCoreState {
+  final int revision;
+
+  const DesktopCoreClosed(this.revision);
+
+  @override
+  DesktopCorePhase get phase => DesktopCorePhase.closed;
 }

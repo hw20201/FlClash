@@ -52,7 +52,7 @@ TrayState _trayState({
   bool safeMode = false,
   Mode mode = Mode.rule,
   List<Group> groups = const [],
-  Map<String, String> selectedNames = const {},
+  Map<String, String> selectedMap = const {},
   Map<HotAction, HotKeyAction> hotKeys = const {},
 }) {
   return TrayState(
@@ -63,7 +63,7 @@ TrayState _trayState({
     tunEnable: tunEnable,
     isStart: isStart,
     groups: groups,
-    selectedNames: selectedNames,
+    selectedMap: selectedMap,
     showTrayTitle: showTrayTitle,
     monochromeTrayIcon: monochromeTrayIcon,
     safeMode: safeMode,
@@ -348,7 +348,7 @@ void main() {
       await update(
         _trayState(
           groups: [groupOf(trayGroupItemLimit)],
-          selectedNames: {'Big': 'p0'},
+          selectedMap: {'Big': 'p0'},
         ),
       );
 
@@ -362,7 +362,7 @@ void main() {
       'lists the first proxies and a view-all entry past the limit',
       () async {
         await update(
-          _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p3'}),
+          _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p3'}),
         );
 
         final items = children(showCall());
@@ -380,7 +380,7 @@ void main() {
       'puts a selection beyond the limit first and keeps it checked',
       () async {
         await update(
-          _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p200'}),
+          _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p200'}),
         );
 
         final items = children(showCall());
@@ -394,7 +394,7 @@ void main() {
 
     test('does not pin a selection the group no longer holds', () async {
       await update(
-        _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'gone'}),
+        _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'gone'}),
       );
 
       expect(children(showCall()).first['label'], 'p0');
@@ -410,10 +410,10 @@ void main() {
 
     test('skips the platform call while nothing changed', () async {
       await update(
-        _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p200'}),
+        _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p200'}),
       );
       await update(
-        _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p200'}),
+        _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p200'}),
       );
 
       expect(host.shown, hasLength(1));
@@ -496,7 +496,7 @@ void main() {
           Proxy(name: 'D', type: 'Direct'),
         ],
       );
-      await update(_trayState(groups: [group], selectedNames: {'Proxy': 'A'}));
+      await update(_trayState(groups: [group], selectedMap: {'Proxy': 'A'}));
 
       final submenu = _item(showCall(), 'Proxy');
       expect(submenu['detail'], '120');

@@ -216,7 +216,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_RecordingSystemAction.updateTrayCount, 1);
-      expect(container.read(trayStateProvider).selectedNames, {'Auto': 'B'});
+      expect(container.read(trayStateProvider).selectedMap, {'Auto': 'B'});
     });
 
     testWidgets('pushes the tray when a delay arrives', (tester) async {

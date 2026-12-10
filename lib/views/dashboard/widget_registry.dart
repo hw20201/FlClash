@@ -8,7 +8,6 @@ extension DashboardWidgetView on DashboardWidget {
   Widget get card => switch (this) {
     DashboardWidget.currentOutbound => const StatusCard(),
     DashboardWidget.networkSpeed => const NetworkSpeedCard(),
-    DashboardWidget.usageToday => const UsageTodayCard(),
     DashboardWidget.outboundMode => const OutboundModeCard(),
     DashboardWidget.vpnButton => const VpnCard(),
     DashboardWidget.networkTakeover => const NetworkTakeoverCard(),
@@ -24,7 +23,6 @@ extension DashboardWidgetView on DashboardWidget {
   Glyph get glyph => switch (this) {
     DashboardWidget.currentOutbound => AppGlyphs.status,
     DashboardWidget.networkSpeed => AppGlyphs.speed,
-    DashboardWidget.usageToday => AppGlyphs.dataUsage,
     DashboardWidget.outboundMode => AppGlyphs.split,
     DashboardWidget.vpnButton => AppGlyphs.vpn,
     DashboardWidget.networkTakeover => AppGlyphs.shuffle,
@@ -42,7 +40,6 @@ extension DashboardWidgetView on DashboardWidget {
     return switch (this) {
       DashboardWidget.currentOutbound => appLocalizations.status,
       DashboardWidget.networkSpeed => appLocalizations.networkSpeed,
-      DashboardWidget.usageToday => appLocalizations.usageToday,
       DashboardWidget.outboundMode => appLocalizations.outboundMode,
       DashboardWidget.vpnButton => 'VPN',
       DashboardWidget.networkTakeover => appLocalizations.networkTakeover,

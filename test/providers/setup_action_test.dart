@@ -1091,8 +1091,8 @@ void main() {
 
     test('takes over a run the service already has without pushing the config '
         'it runs again, which would make url-test groups re-pick', () async {
-      final lastConfigMd5 = globalState.lastConfigMd5;
-      addTearDown(() => globalState.lastConfigMd5 = lastConfigMd5);
+      final appliedConfig = globalState.appliedConfig;
+      addTearDown(() => globalState.appliedConfig = appliedConfig);
       await mockPreferences({appliedConfigMd5Key: 'running'});
       action.serviceStart = DateTime.now().subtract(const Duration(minutes: 1));
 
@@ -1605,13 +1605,13 @@ void main() {
 
   group('_setupConfig via the real SetupAction', () {
     late Directory tempDir;
-    late String? originalLastConfigMd5;
+    late AppliedConfig originalAppliedConfig;
 
     setUpAll(() async {
       tempDir = Directory.systemTemp.createTempSync('setup_action_test');
       await useAppPaths(tempDir);
       loadAppLocalizations(const Locale('en'));
-      originalLastConfigMd5 = globalState.lastConfigMd5;
+      originalAppliedConfig = globalState.appliedConfig;
       globalState.packageInfo = PackageInfo(
         appName: 'FlClash',
         packageName: 'com.follow.clash',
@@ -1627,7 +1627,7 @@ void main() {
     });
 
     tearDown(() {
-      globalState.lastConfigMd5 = originalLastConfigMd5;
+      globalState.appliedConfig = originalAppliedConfig;
     });
 
     // profileId: null routes getProfile/setupState around the database and
@@ -2281,7 +2281,7 @@ void main() {
       await setupAction.applyProfile(force: true);
       final counts = globalState.lastConfigCounts;
       expect(counts, isNotNull);
-      globalState.lastConfigCounts = null;
+      globalState.appliedConfig = const AppliedUnknown();
 
       var listenersOpened = false;
       final applied = await setupAction.applyProfile(
@@ -2421,7 +2421,7 @@ void main() {
       );
       addTearDown(scoped.dispose);
       final setupAction = scoped.read(setupActionProvider.notifier);
-      addTearDown(() => globalState.lastConfigCounts = null);
+      addTearDown(() => globalState.appliedConfig = const AppliedUnknown());
 
       expect(await setupAction.applyProfile(force: true), isTrue);
 

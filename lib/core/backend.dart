@@ -6,6 +6,12 @@ import 'desktop/model.dart';
 abstract class CoreBackend {
   CoreApi get api;
 
+  int get lifecycleRevision;
+
+  DesktopCoreSession? get session => null;
+
+  bool get bindsSessions => false;
+
   Stream<String> get crashes => const Stream.empty();
 
   Future<CoreLifecycleResult> start();

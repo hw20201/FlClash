@@ -24,6 +24,9 @@ class CoreLib extends CoreBackend {
 
   final StreamController<String> _crashController =
       StreamController<String>.broadcast();
+
+  @override
+  int get lifecycleRevision => _lifecycleRevision;
   StreamSubscription<ChannelEvent>? _sessionEvents;
   Completer<bool> _connectedCompleter = Completer<bool>();
   Future<CoreLifecycleResult>? _closeOperation;
@@ -206,7 +209,8 @@ class CoreLib extends CoreBackend {
   // that ends, so the Core is not asked to.
   @override
   Future<void> startListener() async {
-    if (!await _service!.start()) {
+    final options = await globalState.container.read(vpnOptionsProvider.future);
+    if (await _service!.send(StartService(options)) == null) {
       throw const CoreMethodException(
         code: 'service_refused',
         message: 'The Android service did not start',
@@ -216,12 +220,7 @@ class CoreLib extends CoreBackend {
 
   @override
   Future<void> stopListener() async {
-    if (!await _service!.stop()) {
-      throw const CoreMethodException(
-        code: 'service_refused',
-        message: 'The Android service did not stop',
-      );
-    }
+    await _service!.send(const StopService());
   }
 }
 

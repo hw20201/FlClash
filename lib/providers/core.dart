@@ -3,6 +3,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/core.g.dart';
 
+/// Whether the Core runs in its own process rather than inside the app.
+@Riverpod(keepAlive: true)
+bool separateCore(Ref ref) => coreLib == null;
+
 @Riverpod(keepAlive: true)
 CoreController coreHandler(Ref ref) => coreController;
 

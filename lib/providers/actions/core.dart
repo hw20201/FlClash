@@ -133,6 +133,17 @@ class CoreAction extends _$CoreAction {
     return operation;
   }
 
+  /// A restart's step that replaces the Core; false when a newer operation
+  /// superseded it.
+  Future<bool> _relaunch() async {
+    // Only then, so a restart of a lost Core is asked for at once.
+    if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+      await ref.read(usageActionProvider.notifier).collectLast();
+    }
+    ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
+    return _applyLifecycleResult(await restartLifecycle(), statusFirst: true);
+  }
+
   Future<bool> _runRestartWorker() async {
     final setup = ref.read(setupActionProvider.notifier);
     var authorizedNow = false;

@@ -29,6 +29,7 @@ class ConnectionsSegmentController {
   final rows = ConnectionRows();
   final filters = connectionFilters();
   final selected = ValueNotifier<int?>(null);
+  final _poller = ConnectionPoller();
   late final menuActions = TrackerMenuActions(
     close: closeConnection,
     onlyApp: _onlyApp,
@@ -76,7 +77,8 @@ class ConnectionsSegmentController {
   bool get isSearching =>
       SearchQuery(_query).isNotEmpty || filters.narrowsPastStatus;
 
-  void poll() => pollConnections(_ref);
+  void poll() =>
+      unawaited(_poller.read(_ref, reader: null, mounted: _isMounted));
 
   void follow() => rows.follow(_ref.read(requestsProvider));
 

@@ -113,3 +113,20 @@ class LatestCompute<I, O> {
     }
   }
 }
+
+/// Runs [task], and runs it again while [retryIf] accepts its result, up to
+/// [attempts] times in all.
+Future<T> retry<T>({
+  required Future<T> Function() task,
+  bool Function(T result)? retryIf,
+  int attempts = 3,
+  Duration delay = const Duration(milliseconds: 200),
+}) async {
+  for (var attempt = 1; ; attempt++) {
+    final result = await task();
+    if (attempt >= attempts || !(retryIf?.call(result) ?? false)) {
+      return result;
+    }
+    await Future<void>.delayed(delay);
+  }
+}

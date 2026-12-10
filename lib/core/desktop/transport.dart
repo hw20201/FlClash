@@ -353,6 +353,17 @@ final class IpcCoreTransport implements DesktopCoreTransport {
         .timeout(timeout);
   }
 
+  /// Writes [frame] only while [generation] is still the peer, so a frame for
+  /// a replaced connection is dropped instead of reaching the next one.
+  bool sendTo(List<int> frame, int generation) {
+    final connection = _connection;
+    if (connection == null || connection.generation != generation) {
+      return false;
+    }
+    send(frame);
+    return true;
+  }
+
   @override
   void send(List<int> frame) {
     final server = _listener?.server;

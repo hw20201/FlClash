@@ -200,16 +200,6 @@ class _FakeProcess implements Process {
 
   bool get stdinClosed => _stdin.closed;
 
-  // ignore: close_sinks
-  final _stdin = _RecordingSink();
-
-  @override
-  IOSink get stdin => _stdin;
-
-  String get stdinText => _stdin.text;
-
-  bool get stdinClosed => _stdin.closed;
-
   _FakeProcess({required this.pid, required this.exitCode});
 
   @override

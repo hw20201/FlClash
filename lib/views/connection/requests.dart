@@ -308,6 +308,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
           ? searched
           : (trackerInfo) => searched(trackerInfo) && filtered(trackerInfo),
       repeatKeyOf: _filters.mergesRepeats ? trackerRepeatKeyOf : null,
+      order: _filters.shownOrder,
     );
   }
 
@@ -868,11 +869,19 @@ class _RequestsViewState extends ConsumerState<RequestsView>
           illustration: NullStatusIllustration.connections,
         ),
         controller: scrollController,
-        timeAt: (fraction) => _rows.atFraction(fraction)?.start,
+        hintAt: (fraction) => switch (_rows.atFraction(fraction)) {
+          null => '',
+          final trackerInfo => switch (_filters.shownOrder) {
+            ConnectionOrder.time => trackerInfo.start.showFull,
+            ConnectionOrder.total => trackerTotalText(trackerInfo),
+            ConnectionOrder.speed => trackerSpeedText(trackerInfo),
+          },
+        },
         following: _rows.following,
-        onStopFollowing: () => _rows.following = false,
+        onStopFollowing: _rows.stopFollowing,
         onFollow: _follow,
         onHover: (hovered) => _rows.hovered = hovered,
+        onPress: (pressed) => _rows.pressed = pressed,
         itemBuilder: trackerInfoRows(
           _rows,
           detailTitle: _detailTitleOf(context),

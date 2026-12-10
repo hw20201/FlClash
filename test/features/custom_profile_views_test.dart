@@ -25,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/custom_profile_fakes.dart';
 import '../helpers/core_mocks.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
@@ -84,15 +85,6 @@ class _RecordingProxyDialers extends ProxyDialers {
 
   @override
   void set(int proxyId, String? target) => calls.add((proxyId, target));
-}
-
-class _RecordingClashProvidersAction extends ClashProvidersAction {
-  final applied = <Set<String>>[];
-
-  @override
-  Future<void> applyIfProxiesNamed(Set<String> names) async {
-    applied.add(names);
-  }
 }
 
 class _TestCustomData extends Notifier<CustomProfileData> {
@@ -1268,7 +1260,7 @@ void main() {
   ) async {
     _setViewport(tester);
     final validated = Completer<Map<int, String>>();
-    final proxies = _RecordingCustomProxies();
+    final proxies = RecordingCustomProxies();
     final mocks = coreMocks();
     registerFallbackValue(<Map<String, dynamic>>[]);
     when(
@@ -1320,7 +1312,7 @@ void main() {
   testWidgets('a saved new proxy closes without flagging its own copy or an '
       'outdated core verdict', (tester) async {
     _setViewport(tester);
-    final proxies = _RecordingCustomProxies();
+    final proxies = RecordingCustomProxies();
     final mocks = coreMocks();
     registerFallbackValue(<Map<String, dynamic>>[]);
     when(() => mocks.api.validateProxies(any())).thenAnswer((invocation) async {
@@ -1596,7 +1588,7 @@ void main() {
     tester,
   ) async {
     _setViewport(tester);
-    final proxies = _RecordingCustomProxies(const [
+    final proxies = RecordingCustomProxies(const [
       CustomProxy(id: 1, definition: {'name': 'Home', 'type': 'ss'}),
     ]);
     final mocks = coreMocks();
@@ -1612,7 +1604,7 @@ void main() {
         ),
         customProxiesProvider.overrideWith(() => proxies),
         clashProvidersActionProvider.overrideWith(
-          _RecordingClashProvidersAction.new,
+          RecordingClashProvidersAction.new,
         ),
       ],
     );
@@ -1858,8 +1850,8 @@ void main() {
   testWidgets('an app-level proxy saves outside a profile and reapplies on '
       'leaving', (tester) async {
     _setViewport(tester);
-    final proxies = _RecordingCustomProxies();
-    final action = _RecordingClashProvidersAction();
+    final proxies = RecordingCustomProxies();
+    final action = RecordingClashProvidersAction();
     final mocks = coreMocks();
     registerFallbackValue(<Map<String, dynamic>>[]);
     when(
@@ -1910,7 +1902,7 @@ void main() {
   testWidgets('app-level proxies left as they were, or changed only in the '
       'options they list empty, do not reapply', (tester) async {
     _setViewport(tester);
-    final action = _RecordingClashProvidersAction();
+    final action = RecordingClashProvidersAction();
     final mocks = coreMocks();
     registerFallbackValue(<Map<String, dynamic>>[]);
     when(

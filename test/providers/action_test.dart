@@ -1116,7 +1116,6 @@ class _TestSetupAction extends SetupAction {
   Future<bool> setRunning(bool running, {bool initialize = false}) async =>
       true;
 
-  @override
   Future<SetupResult> runSetup({
     bool silence = false,
     bool force = false,
@@ -1171,17 +1170,16 @@ class _AuthorizationSetupAction extends SetupAction {
 class _HandoffSetupAction extends _AuthorizationSetupAction {
   _HandoffSetupAction(super.authorizationResults);
 
-  @override
   Future<SetupResult> runSetup({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
     CoreRestart? restart,
   }) async {
-    final grant = await requestAdmin(
+    final granted = await requestAdmin(
       ref.read(patchClashConfigProvider).tun.enable,
     );
-    return grant == null ? SetupResult.applied : SetupResult.failed;
+    return granted ? SetupResult.applied : SetupResult.failed;
   }
 }
 
@@ -1197,7 +1195,6 @@ class _RaceSetupAction extends SetupAction {
     applyProfileDebounceCount++;
   }
 
-  @override
   Future<ServiceRun?> sendServiceCommand(ServiceCommand command) async {
     switch (command) {
       case RunServiceCommand(:final options):
@@ -1224,7 +1221,6 @@ class _InitializingSetupAction extends _RaceSetupAction {
     _initializationCompleter.complete();
   }
 
-  @override
   Future<SetupResult> runSetup({
     bool silence = false,
     bool force = false,

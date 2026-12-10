@@ -5,6 +5,7 @@ import 'package:prism_ui/color.dart';
 
 import 'app.dart';
 import 'clash_config.dart';
+import 'config.dart';
 import 'common.dart';
 import 'core.dart';
 import 'profile.dart';
@@ -45,11 +46,32 @@ abstract class TrayState with _$TrayState {
 }
 
 @freezed
-abstract class TrayTitleState with _$TrayTitleState {
-  const factory TrayTitleState({
-    required Traffic traffic,
-    required bool showTrayTitle,
-  }) = _TrayTitleState;
+abstract class TrayDelays with _$TrayDelays {
+  const factory TrayDelays({
+    @Default({}) Map<String, String> urlOf,
+    @Default({}) Map<String, Map<String, int>> byUrl,
+  }) = _TrayDelays;
+
+  const TrayDelays._();
+
+  Map<String, int> of(String groupName) => byUrl[urlOf[groupName]] ?? const {};
+}
+
+class TrayTitleState {
+  const TrayTitleState({required this.traffic, required this.showTrayTitle});
+
+  final Traffic traffic;
+  final bool showTrayTitle;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrayTitleState &&
+          other.traffic == traffic &&
+          other.showTrayTitle == showTrayTitle;
+
+  @override
+  int get hashCode => Object.hash(traffic, showTrayTitle);
 }
 
 @freezed
@@ -226,6 +248,7 @@ abstract class MakeRealProfileState with _$MakeRealProfileState {
     String? defaultExitTarget,
     @Default(false) bool safeMode,
     @Default([]) List<MitmModuleSource> mitmModules,
+    @Default(defaultTailscale) Tailscale tailscale,
   }) = _MakeRealProfileState;
 }
 

@@ -166,6 +166,8 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   Future<void> setupConfig({
     required SetupParams params,
     Future<void> Function()? preloadInvoke,
+    void Function()? onApplied,
+    int? generation,
   }) async {
     final base = params.base;
     final apply = api.applyConfig(
@@ -174,15 +176,24 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       selection: params.selectedMap,
       options: coreOptionsArgOf(params.options),
       host: params.host,
+      generation: generation,
     );
     if (preloadInvoke == null) {
       await apply;
+      onApplied?.call();
       return;
     }
-    await (apply, preloadInvoke()).wait;
+    try {
+      await (apply, preloadInvoke()).wait;
+      onApplied?.call();
+    } catch (error) {
+      onApplied?.call();
+      rethrow;
+    }
   }
 
-  Future<int> updateConfig(ConfigPatch patch) => api.patchConfig(patch);
+  Future<int> updateConfig(ConfigPatch patch, {int? generation}) =>
+      api.patchConfig(patch, generation: generation);
 
   Future<List<Group>> getProxiesGroups({
     required ProxiesSortType sortType,

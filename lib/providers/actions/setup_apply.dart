@@ -1,5 +1,7 @@
 part of '../action.dart';
 
+enum ApplyOutcome { applied, rejected, failed }
+
 sealed class SetupResult {
   const SetupResult();
 
@@ -48,6 +50,7 @@ typedef _BuildProfileFn =
       required PatchClashConfig patchConfig,
     });
 
+// ignore: unused_element
 class _SetupConfigApplier {
   _SetupConfigApplier({
     required Ref Function() ref,
@@ -131,7 +134,7 @@ class _SetupConfigApplier {
           setupState,
           effectivePatchConfig(
             _ref.read(patchClashConfigProvider),
-            _core().session,
+            null,
           ),
           _ref.read(networkSettingProvider),
           _appliedParams,
@@ -245,7 +248,7 @@ class _SetupConfigApplier {
       await globalState.safeRun(() => onUpdated?.call());
       throw MessageException(error.message);
     } finally {
-      sync.applyEnded(profileId, outcome: outcome);
+      sync.applyEnded(profileId);
       if (realProfile == null && outcome == ApplyOutcome.rejected) {
         try {
           await preferences.saveAppliedConfigMark(

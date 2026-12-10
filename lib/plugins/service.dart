@@ -13,8 +13,39 @@ import 'package:flutter/services.dart';
 
 typedef SpooledUsage = ({String file, String batch});
 
+/// The run a run command settled to: the options it uses, and since when it runs.
+typedef ServiceRun = ({VpnOptions options, DateTime startedAt});
+
+/// One command to the Android service; a run command carries the options it is
+/// established with.
+sealed class ServiceCommand {
+  const ServiceCommand(this.method);
+
+  final String method;
+}
+
+sealed class RunServiceCommand extends ServiceCommand {
+  const RunServiceCommand(super.method, this.options);
+
+  final VpnOptions options;
+}
+
+final class StartService extends RunServiceCommand {
+  const StartService(VpnOptions options) : super('start', options);
+}
+
+final class RestartService extends RunServiceCommand {
+  const RestartService(VpnOptions options) : super('restart', options);
+}
+
+final class StopService extends ServiceCommand {
+  const StopService() : super('stop');
+}
+
 abstract mixin class ServiceListener {
-  void onServiceStopped([ServiceStartFailure? failure]) {}
+  /// [revision] is the command the stop answers; whether it still matters is
+  /// the listener's call.
+  void onServiceStopped(int revision, [ServiceStartFailure? failure]) {}
 
   void onRootTunFallback(String reason) {}
 }
@@ -41,7 +72,9 @@ class Service {
       ObserverList<ServiceListener>();
 
   int _commandRevision = 0;
-  bool _startRequested = false;
+
+  /// The newest command sent, read right after a send to learn its number.
+  int get commandRevision => _commandRevision;
 
   @visibleForTesting
   static void resetInstance() {
@@ -65,15 +98,14 @@ class Service {
           break;
         case 'stopped':
           final report = call.arguments as Map<Object?, Object?>;
-          // A report stamped before the newest command no longer describes it.
-          if (report['revision'] != _commandRevision || !_startRequested) {
+          final revision = report['revision'];
+          if (revision is! int) {
             break;
           }
-          _startRequested = false;
           final failure = ServiceStartFailure.fromCode(report['failure']);
           _dispatch(
             'stop report',
-            (listener) => listener.onServiceStopped(failure),
+            (listener) => listener.onServiceStopped(revision, failure),
           );
           break;
         case 'rootFallback':
@@ -102,19 +134,22 @@ class Service {
     }
   }
 
-  Future<bool> start() async {
-    _startRequested = true;
-    return await methodChannel.invokeMethod<bool>(
-          'start',
-          ++_commandRevision,
-        ) ??
-        false;
-  }
-
-  Future<bool> stop() async {
-    _startRequested = false;
-    return await methodChannel.invokeMethod<bool>('stop', ++_commandRevision) ??
-        false;
+  /// A run settles to the run the service adopted for it, null when it did
+  /// not start.
+  Future<ServiceRun?> send(ServiceCommand command) async {
+    final adopted = await methodChannel.invokeMethod<String>(command.method, {
+      'revision': ++_commandRevision,
+      if (command case RunServiceCommand(:final options))
+        'options': json.encode(options),
+    });
+    if (adopted == null) {
+      return null;
+    }
+    final run = json.decode(adopted) as Map<String, Object?>;
+    return (
+      options: VpnOptions.fromJson(run['options'] as Map<String, Object?>),
+      startedAt: DateTime.fromMillisecondsSinceEpoch(run['startedAt'] as int),
+    );
   }
 
   Future<String> init() async {

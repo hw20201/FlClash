@@ -112,7 +112,7 @@ TrayState trayState(Ref ref) {
     isStart: isStart,
     suspended: isStart && suspended,
     groups: groups,
-    selectedNames: {
+    selectedMap: {
       for (final group in groups)
         group.name: ?ref.watch(selectedProxyNameProvider(group.name)),
     },

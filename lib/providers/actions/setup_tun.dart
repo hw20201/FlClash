@@ -15,6 +15,7 @@ mixin _SetupTunAuthorization on _$SetupAction {
   static final _unauthorizedHelper = Object();
 
   /// Claims a grant as it is published: by [restart], or by a fresh restart.
+  // ignore: unused_element
   Future<_Admission> _admit(CoreRestart? restart) async {
     Future<bool>? restarted;
     await requestAdmin(
@@ -85,7 +86,8 @@ mixin _SetupTunAuthorization on _$SetupAction {
 
   /// A launch that needed the Helper and ran without it fails the TUN
   /// authorization, unless what it needed it for has changed since.
-  void _refuseUnprivilegedTun(DesktopCoreSession? session) {
+  // ignore: unused_element
+void _refuseUnprivilegedTun(DesktopCoreSession? session) {
     final demand = session?.helperDemand;
     if (demand == null ||
         session!.owner == CoreProcessOwner.helper ||

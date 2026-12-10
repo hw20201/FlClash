@@ -8,48 +8,6 @@ part of '../core.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-
-@ProviderFor(coreHandler)
-final coreHandlerProvider = CoreHandlerProvider._();
-
-final class CoreHandlerProvider
-    extends $FunctionalProvider<CoreController, CoreController, CoreController>
-    with $Provider<CoreController> {
-  CoreHandlerProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'coreHandlerProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$coreHandlerHash();
-
-  @$internal
-  @override
-  $ProviderElement<CoreController> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  CoreController create(Ref ref) {
-    return coreHandler(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(CoreController value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<CoreController>(value),
-    );
-  }
-}
-
-String _$coreHandlerHash() => r'c26c73c4332f83048a4a57b8c2e98da27edce88f';
-
 /// Whether the Core runs in its own process rather than inside the app.
 
 @ProviderFor(separateCore)
@@ -94,6 +52,47 @@ final class SeparateCoreProvider extends $FunctionalProvider<bool, bool, bool>
 }
 
 String _$separateCoreHash() => r'7565115dec1ccdb657fe2dc7e25bb28b9ff9631f';
+
+@ProviderFor(coreHandler)
+final coreHandlerProvider = CoreHandlerProvider._();
+
+final class CoreHandlerProvider
+    extends $FunctionalProvider<CoreController, CoreController, CoreController>
+    with $Provider<CoreController> {
+  CoreHandlerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'coreHandlerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$coreHandlerHash();
+
+  @$internal
+  @override
+  $ProviderElement<CoreController> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CoreController create(Ref ref) {
+    return coreHandler(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CoreController value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CoreController>(value),
+    );
+  }
+}
+
+String _$coreHandlerHash() => r'b00cbd733d546e4edd1a0b9b98e9ace46da1eff2';
 
 /// Kept apart from the state it feeds: the Core's stream moves it, and the
 /// pages that show connections read it on their own cadence.
@@ -184,44 +183,3 @@ final class CoreStateSyncProvider
 }
 
 String _$coreStateSyncHash() => r'30a64c8adb4793928b90822af2fdde0bf69b631d';
-
-@ProviderFor(proxyWorker)
-final proxyWorkerProvider = ProxyWorkerProvider._();
-
-final class ProxyWorkerProvider
-    extends $FunctionalProvider<ProxyWorker, ProxyWorker, ProxyWorker>
-    with $Provider<ProxyWorker> {
-  ProxyWorkerProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'proxyWorkerProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$proxyWorkerHash();
-
-  @$internal
-  @override
-  $ProviderElement<ProxyWorker> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  ProxyWorker create(Ref ref) {
-    return proxyWorker(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ProxyWorker value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ProxyWorker>(value),
-    );
-  }
-}
-
-String _$proxyWorkerHash() => r'd791c475eb390d704b962f5f58638a5a9a412015';

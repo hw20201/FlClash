@@ -6,6 +6,14 @@ const releaseFilePrefix = 'FlClash';
 
 enum ReleaseLine { dev, rs }
 
+/// The line a build belongs to, as `build_config.yaml` names its identity:
+/// the rs line carries `.rs.` in its bundle id.
+ReleaseLine releaseLineOf(String buildConfig) {
+  final identity =
+      RegExp(r'core_bundle_id:\s*(\S+)').firstMatch(buildConfig)?[1] ?? '';
+  return identity.split('.').contains('rs') ? ReleaseLine.rs : ReleaseLine.dev;
+}
+
 /// The Core executable beside the app, without the platform's extension.
 const coreFileName = 'FlClashCore';
 

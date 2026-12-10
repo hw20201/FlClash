@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/models/models.dart';
@@ -7,15 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'connection_filters.dart';
-
-final class _Held {
-  /// As last seen, which is all a row the log trimmed still has.
-  TrackerInfo info;
-  final int start;
-  final int seq;
-
-  _Held(this.info, this.seq) : start = info.start.microsecondsSinceEpoch;
-}
 
 /// Past this many changes, placing every row again costs less than each.
 const _placedOneByOne = 128;
@@ -30,8 +22,8 @@ final class _Minute {
 int _minuteOf(int micros) => micros ~/ Duration.microsecondsPerMinute;
 
 /// The connections a list holds and shows, kept up with the log change by
-/// change, so a poll costs what it changed and the rows on screen rather than
-/// a pass over every connection.
+/// change, so in time order a poll costs what it changed and the rows on
+/// screen rather than a pass over every connection.
 ///
 /// Following the log's end, the list holds what the log holds. Off the end,
 /// it keeps the rows it has, trimmed or not, and takes new ones up to
@@ -44,8 +36,10 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
   ConnectionLog? _log;
   final _traffic = StaggeredNotifier();
   var _revision = 0;
+  var _order = ConnectionOrder.time;
   var _following = true;
   var _hovered = false;
+  var _pressed = false;
   var _staggersDetails = false;
   final _waiting = <int>[];
   var _refollowWhenFree = false;
@@ -56,20 +50,41 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
   bool Function(TrackerInfo trackerInfo)? _shows;
   Object Function(TrackerInfo trackerInfo)? _repeatKeyOf;
 
-  /// Oldest first.
-  final _shown = <_Held>[];
+  /// Lowest first: the oldest, or the least traffic.
+  var _shown = <_Held>[];
+  final _presentation = _Presentation();
+
+  /// Where each row sat in the last ranking by speed of this log's lineage.
+  final _speedPlaces = HashMap<int, int>();
+  var _presenting = false;
   final _shownIds = HashSet<int>();
   final _minutes = <_Minute>[];
   Int32List? _minuteRows;
   final _runs = HashMap<Object, List<int>>();
   final _repeats = <int, int>{};
   Map<int, int>? _repeatsView;
+  var _shownEdits = 0;
+  var _shownShifts = 0;
+
+  @visibleForTesting
+  int get shownEdits => _shownEdits;
+
+  @visibleForTesting
+  int get shownShifts => _shownShifts;
+
+  @visibleForTesting
+  void resetShownCounters() {
+    _shownEdits = 0;
+    _shownShifts = 0;
+  }
 
   bool get following => _following;
 
-  /// Whether new rows wait to go in: while the pointer rests on a list that
-  /// follows the log's end, so a row does not move out from under it.
-  bool get holdsNew => _hovered && _following;
+  bool get _ranked => _order != ConnectionOrder.time;
+
+  /// Whether new rows wait and ranked rows keep still, so a row does not move
+  /// out from under the pointer, a finger, or a list scrolled off its end.
+  bool get holdsNew => _following ? _hovered || _ranked && _pressed : _ranked;
 
   set hovered(bool hovered) {
     if (hovered == _hovered) {
@@ -79,7 +94,20 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
     _release();
   }
 
+  set pressed(bool pressed) {
+    if (pressed == _pressed) {
+      return;
+    }
+    _pressed = pressed;
+    _release();
+  }
+
   bool get staggersDetails => _staggersDetails;
+
+  /// Tells which rows the list has built, which a ranking moves for free.
+  void rowBuilt(int id) => _presentation.built(id);
+
+  void rowDropped(int id) => _presentation.dropped(id);
 
   void later(VoidCallback callback) => _traffic.schedule(callback);
 
@@ -115,11 +143,24 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
 
   Listenable get traffic => _traffic;
 
-  /// The row at [fraction] of the way from the oldest.
-  TrackerInfo? atFraction(double fraction) => _shown.isEmpty
-      ? null
-      : infoOf(_shown[(fraction * (_shown.length - 1)).round()].info.id);
+  /// The row at [fraction] of the way from the bottom of the list.
+  TrackerInfo? atFraction(double fraction) {
+    final rows = _presentation.rows ?? _shown;
+    return rows.isEmpty
+        ? null
+        : infoOf(rows[(fraction * (rows.length - 1)).round()].info.id);
+  }
 
+  void stopFollowing() {
+    if (!_following) {
+      return;
+    }
+    _following = false;
+    _release();
+    notifyListeners();
+  }
+
+  /// Resumes or stops following, as [follow] and [stopFollowing] do.
   set following(bool following) {
     if (following == _following) {
       return;
@@ -129,21 +170,39 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
     notifyListeners();
   }
 
-  /// Holds what [log] holds and follows it from here.
+  /// Follows [log] from here, holding what it holds; while the pointer or a
+  /// finger still holds the list, the rows it has stay until it is free.
   void follow(ConnectionLog log) {
     _following = true;
+    final previous = _log;
+    if (holdsNew &&
+        previous != null &&
+        identical(previous.lineage, log.lineage)) {
+      _refollowWhenFree = true;
+      update(log);
+      notifyListeners();
+      return;
+    }
+    if (previous == null || !identical(previous.lineage, log.lineage)) {
+      _speedPlaces.clear();
+    }
     _log = log;
     _revision = log.revision;
     _waiting.clear();
     _refollowWhenFree = false;
+    _holdAll(log);
+    _reshow();
+    _present(all: true);
+    notifyListeners();
+  }
+
+  void _holdAll(ConnectionLog log) {
     _held.clear();
     _active = 0;
     _failed = 0;
     for (final trackerInfo in log.list) {
       _hold(trackerInfo, log.seqOf(trackerInfo.id)!);
     }
-    _reshow();
-    notifyListeners();
   }
 
   void update(ConnectionLog log) {
@@ -160,10 +219,31 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
       _rehold(log);
       return;
     }
-    if (changes.isEmpty) {
-      return;
+    _admit(
+      log,
+      changes.length,
+      (placing) => _take(log, changes, placing: placing),
+    );
+    if (_present() || changes.isNotEmpty) {
+      notifyListeners();
     }
-    final placing = changes.length <= _placedOneByOne;
+  }
+
+  void _admit(ConnectionLog log, int count, void Function(bool placing) take) {
+    final placing = count <= _placedOneByOne;
+    take(placing);
+    if (placing) {
+      _rank(log);
+    } else {
+      _reshow();
+    }
+  }
+
+  void _take(
+    ConnectionLog log,
+    List<ConnectionChange> changes, {
+    required bool placing,
+  }) {
     for (final (:kind, :id) in changes) {
       switch (kind) {
         case ConnectionChangeKind.opened when holdsNew:
@@ -191,10 +271,6 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
           }
       }
     }
-    if (!placing) {
-      _reshow();
-    }
-    notifyListeners();
   }
 
   /// Brings the list up to [log] after a time hidden, the rows whose details
@@ -208,17 +284,24 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
   }
 
   void _open(ConnectionLog log, int id, {required bool placing}) {
-    final trackerInfo = log[id];
-    if (trackerInfo == null || _held.containsKey(id)) {
-      return;
-    }
-    if (_following || _held.length < rowLimit) {
-      _hold(trackerInfo, log.seqOf(id)!);
-      final shows = _shows;
-      if (placing && (shows == null || shows(trackerInfo))) {
-        _show(_held[id]!);
+    final held = _takeOpened(log, id);
+    final shows = _shows;
+    if (held != null && placing && (shows == null || shows(held.info))) {
+      if (_ranked) {
+        _rekey(log, held);
       }
+      _show(held);
     }
+  }
+
+  _Held? _takeOpened(ConnectionLog log, int id) {
+    final trackerInfo = log[id];
+    if (trackerInfo == null ||
+        _held.containsKey(id) ||
+        !_following && _held.length >= rowLimit) {
+      return null;
+    }
+    return _hold(trackerInfo, log.seqOf(id)!);
   }
 
   void _release() {
@@ -227,19 +310,21 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
       return;
     }
     if (_refollowWhenFree) {
-      _refollowWhenFree = false;
-      _waiting.clear();
-      _rehold(log);
+      _takeFreed(log);
+      _reshow();
+      _present(all: true);
+      notifyListeners();
       return;
     }
-    if (_waiting.isEmpty) {
-      return;
+    final opens = _waiting.isNotEmpty;
+    _admit(
+      log,
+      _waiting.length,
+      (placing) => _takeWaiting(log, placing: placing),
+    );
+    if (_present(all: true) || opens) {
+      notifyListeners();
     }
-    for (final id in _waiting) {
-      _open(log, id, placing: true);
-    }
-    _waiting.clear();
-    notifyListeners();
   }
 
   /// The search and filters chosen; [repeatKeyOf] merges the rows that share
@@ -247,20 +332,53 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
   void showWhere(
     bool Function(TrackerInfo trackerInfo)? shows, {
     Object Function(TrackerInfo trackerInfo)? repeatKeyOf,
+    ConnectionOrder order = ConnectionOrder.time,
   }) {
     _shows = shows;
     _repeatKeyOf = repeatKeyOf;
+    _order = order;
+    if (_log case final log? when !holdsNew) {
+      _takeFreed(log);
+    }
     _reshow();
+    _present(all: true);
     notifyListeners();
   }
 
   void _rehold(ConnectionLog log) {
+    _refollowWhenFree = true;
     if (holdsNew) {
-      _refollowWhenFree = true;
-    } else if (_following) {
-      follow(log);
+      _retakeHeld(log);
+    } else {
+      _takeFreed(log);
+    }
+    _reshow();
+    _present(all: !holdsNew);
+    notifyListeners();
+  }
+
+  void _takeFreed(ConnectionLog log) {
+    if (_refollowWhenFree) {
+      _refollowWhenFree = false;
+      _waiting.clear();
+      if (_following) {
+        _holdAll(log);
+      } else {
+        _retakeHeld(log);
+      }
       return;
     }
+    _takeWaiting(log, placing: false);
+  }
+
+  void _takeWaiting(ConnectionLog log, {required bool placing}) {
+    for (final id in _waiting) {
+      _open(log, id, placing: placing);
+    }
+    _waiting.clear();
+  }
+
+  void _retakeHeld(ConnectionLog log) {
     for (final held in _held.values) {
       if (_lastOf(log, held) case final trackerInfo?) {
         _count(held.info, -1);
@@ -268,11 +386,9 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
         _count(trackerInfo, 1);
       }
     }
-    if (!_following) {
+    if (!holdsNew) {
       _takeMissed(log);
     }
-    _reshow();
-    notifyListeners();
   }
 
   /// A row still open here closed unseen if the log has forgotten it.
@@ -305,9 +421,9 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
     }
   }
 
-  void _hold(TrackerInfo trackerInfo, int seq) {
-    _held[trackerInfo.id] = _Held(trackerInfo, seq);
+  _Held _hold(TrackerInfo trackerInfo, int seq) {
     _count(trackerInfo, 1);
+    return _held[trackerInfo.id] = _Held(trackerInfo, seq);
   }
 
   void _unhold(_Held held) {
@@ -348,7 +464,6 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
   }
 
   void _reshow() {
-    _shown.clear();
     _shownIds.clear();
     _minutes.clear();
     _minuteRows = null;
@@ -356,17 +471,87 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
     _repeats.clear();
     _repeatsView = null;
     final shows = _shows;
-    final passing = [
-      for (final held in _held.values)
-        if (shows == null || shows(held.info)) held,
-    ]..sort(_compare);
-    for (final held in passing) {
-      _show(held);
+    final log = _log;
+    final passing = <_Held>[];
+    for (final held in _held.values) {
+      if (shows == null || shows(held.info)) {
+        if (_ranked) {
+          _rekey(log, held);
+        }
+        passing.add(held);
+      }
     }
+    passing.sort(_compare);
+    final repeatKeyOf = _repeatKeyOf;
+    if (repeatKeyOf != null) {
+      for (final held in passing) {
+        (_runs[repeatKeyOf(held.info)] ??= []).add(held.info.id);
+      }
+      final newest = HashSet<int>();
+      for (final run in _runs.values) {
+        newest.add(run.last);
+        _setRepeats(run);
+      }
+      passing.retainWhere((held) => newest.contains(held.info.id));
+    }
+    _shown = passing;
+    for (final held in passing) {
+      _shownIds.add(held.info.id);
+      if (_ranked) {
+        continue;
+      }
+      final minute = _minuteOf(held.start);
+      if (_minutes.lastOrNull?.minute != minute) {
+        _minutes.add(_Minute(minute));
+      }
+      _minutes.last.count++;
+    }
+    _keepSpeedPlaces();
   }
 
-  static int _compare(_Held a, _Held b) =>
+  static int _byTime(_Held a, _Held b) =>
       a.start != b.start ? a.start.compareTo(b.start) : a.seq - b.seq;
+
+  int _compare(_Held a, _Held b) {
+    switch (_order) {
+      case ConnectionOrder.time:
+        break;
+      case ConnectionOrder.total:
+        if (a.total != b.total) {
+          return a.total.compareTo(b.total);
+        }
+      case ConnectionOrder.speed:
+        if (a.bucket != b.bucket) {
+          return a.bucket - b.bucket;
+        }
+        if (a.bucket > 0) {
+          final before = _speedPlaces[a.info.id] ?? -1;
+          final after = _speedPlaces[b.info.id] ?? -1;
+          if (before != after) {
+            return before - after;
+          }
+        }
+        if (a.total != b.total) {
+          return a.total.compareTo(b.total);
+        }
+    }
+    return _byTime(a, b);
+  }
+
+  void _presentLater() {
+    if (_presenting) {
+      return;
+    }
+    _presenting = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        _presenting = false;
+        if (_log != null && _present()) {
+          notifyListeners();
+        }
+      })
+      ..ensureVisualUpdate();
+  }
 
   void _show(_Held held) {
     final repeatKeyOf = _repeatKeyOf;
@@ -377,7 +562,7 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
     final run = _runs[repeatKeyOf(held.info)] ??= [];
     final at = _lowerBound(
       run.length,
-      (index) => _compare(_held[run[index]]!, held),
+      (index) => _byTime(_held[run[index]]!, held),
     );
     run.insert(at, held.info.id);
     final newest = run.last;
@@ -437,8 +622,16 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
       _shown.length,
       (index) => _compare(_shown[index], held),
     );
+    assert(() {
+      _shownEdits++;
+      _shownShifts += _shown.length - at;
+      return true;
+    }());
     _shown.insert(at, held);
     _shownIds.add(held.info.id);
+    if (_ranked) {
+      return;
+    }
     final minute = _minuteOf(held.start);
     final index = _minuteIndexOf(minute);
     if (index < _minutes.length && _minutes[index].minute == minute) {
@@ -451,8 +644,16 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
 
   void _remove(_Held held) {
     final at = _shownIndexOf(held.info.id)!;
+    assert(() {
+      _shownEdits++;
+      _shownShifts += _shown.length - 1 - at;
+      return true;
+    }());
     _shown.removeAt(at);
     _shownIds.remove(held.info.id);
+    if (_ranked) {
+      return;
+    }
     final index = _minuteIndexOf(_minuteOf(held.start));
     if (--_minutes[index].count == 0) {
       _minutes.removeAt(index);
@@ -503,15 +704,24 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
 
   @override
   void dispose() {
+    _log = null;
     _traffic.dispose();
     super.dispose();
   }
 
   @override
-  int get length => _shown.length + _minutes.length;
+  int get length =>
+      _ranked ? _presentation.rows!.length : _shown.length + _minutes.length;
 
   @override
   MinuteRow<int> rowAt(int index) {
+    if (_ranked) {
+      final rows = _presentation.rows!;
+      return MinuteRecord(
+        rows[index].info.id,
+        ItemPosition.get(rows.length - 1 - index, rows.length),
+      );
+    }
     final rows = _rowsOfMinutes;
     final group = _lowerBound(rows.length, (at) => rows[at] - index - 1) - 1;
     final minute = _minutes[group];
@@ -539,6 +749,8 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
       return null;
     }
     switch (key.value) {
+      case final int id when _presentation.rows != null:
+        return _presentation.indexOf(id);
       case final int id:
         final at = _shownIndexOf(id);
         if (at == null) {
@@ -553,5 +765,240 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<int> {
         return _rowsOfMinutes[group] + _minutes[group].count;
     }
     return null;
+  }
+}
+
+final class _Held {
+  /// As last seen, which is all a row the log trimmed still has.
+  TrackerInfo info;
+  final int start;
+  final int seq;
+
+  var total = 0;
+  var bucket = 0;
+
+  _Held(this.info, this.seq) : start = info.start.microsecondsSinceEpoch;
+}
+
+// Building a row the list has not built costs most of a frame's budget on a
+// phone, so a ranking brings at most this many in a frame.
+const _unbuiltRowsPerFrame = 1;
+
+int _bucketOf(double speed) => speed < 1 ? 0 : (log(speed) / ln2).floor() + 1;
+
+final class _Presentation {
+  final _builds = HashMap<int, int>();
+
+  List<_Held>? _rows;
+  Map<int, int>? _indexes;
+
+  List<_Held>? get rows => _rows;
+
+  void built(int id) =>
+      _builds.update(id, (builds) => builds + 1, ifAbsent: () => 1);
+
+  void dropped(int id) {
+    final builds = _builds[id];
+    if (builds == null) {
+      return;
+    }
+    if (builds == 1) {
+      _builds.remove(id);
+    } else {
+      _builds[id] = builds - 1;
+    }
+  }
+
+  int? indexOf(int id) => (_indexes ??= {
+    for (final (index, held) in _rows!.indexed) held.info.id: index,
+  })[id];
+
+  void clear() {
+    _rows = null;
+    _indexes = null;
+  }
+
+  bool show(List<_Held> rows) => _publish(rows);
+
+  bool keep(List<_Held> shown, bool Function(_Held held) stillShown) =>
+      _publish(_kept(_rows!, shown, stillShown));
+
+  ({bool moved, bool settled}) step(List<_Held> shown) {
+    final next = _stepped(shown, _rows!);
+    return (moved: _publish(next), settled: _same(next, shown));
+  }
+
+  bool _publish(List<_Held> next) {
+    final moved = _rows == null || !_same(_rows!, next);
+    if (moved) {
+      _rows = List.of(next);
+      _indexes = null;
+    }
+    return moved;
+  }
+
+  static bool _same(List<_Held> a, List<_Held> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var index = 0; index < a.length; index++) {
+      if (!identical(a[index], b[index])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Kept rows in their order, the others each ahead of the first above it.
+  static List<_Held> _kept(
+    List<_Held> presented,
+    List<_Held> shown,
+    bool Function(_Held held) stillShown,
+  ) {
+    final placeOf = {
+      for (final (index, held) in shown.indexed) held.info.id: index,
+    };
+    final kept = presented.where(stillShown).toList();
+    final keptIds = {for (final held in kept) held.info.id};
+    final added = [
+      for (final held in shown)
+        if (!keptIds.contains(held.info.id)) held,
+    ];
+    final order = <_Held>[];
+    var next = 0;
+    for (final held in kept) {
+      final place = placeOf[held.info.id]!;
+      while (next < added.length && placeOf[added[next].info.id]! < place) {
+        order.add(added[next++]);
+      }
+      order.add(held);
+    }
+    return order..addAll(added.skip(next));
+  }
+
+  /// [shown], its top as many rows as the list built: built or new rows and
+  /// one it has not built, more where closed rows left room. Built rows left
+  /// over go right under them, as the list builds every row between two built.
+  List<_Held> _stepped(List<_Held> shown, List<_Held> presented) {
+    bool built(_Held held) => _builds.containsKey(held.info.id);
+    final room = presented.where(built).length;
+    final presentedIds = HashSet<int>()
+      ..addAll(presented.map((held) => held.info.id));
+    final top = HashSet<_Held>.identity();
+    final waiting = <_Held>[];
+    var unbuilt = _unbuiltRowsPerFrame;
+    for (final held in shown.reversed) {
+      if (top.length == room) {
+        break;
+      }
+      if (!presentedIds.contains(held.info.id) || built(held)) {
+        top.add(held);
+      } else if (unbuilt > 0) {
+        unbuilt--;
+        top.add(held);
+      } else {
+        waiting.add(held);
+      }
+    }
+    top.addAll(waiting.take(room - top.length));
+    bool pushedOut(_Held held) => built(held) && !top.contains(held);
+    return [
+      for (final held in shown)
+        if (!top.contains(held) && !pushedOut(held)) held,
+      ...shown.where(pushedOut),
+      ...shown.where(top.contains),
+    ];
+  }
+}
+
+extension _Ranking on ConnectionRows {
+  int _totalOf(ConnectionLog? log, _Held held) {
+    final info = log?[held.info.id] ?? held.info;
+    return info.upload + info.download;
+  }
+
+  double _speedOf(ConnectionLog? log, _Held held) {
+    final info = log?[held.info.id] ?? held.info;
+    return ((info.uploadSpeed ?? 0) + (info.downloadSpeed ?? 0)).toDouble();
+  }
+
+  void _rekey(ConnectionLog? log, _Held held) {
+    held.total = _totalOf(log, held);
+    if (_order == ConnectionOrder.speed) {
+      held.bucket = _bucketOf(_speedOf(log, held));
+    }
+  }
+
+  void _rank(ConnectionLog log) {
+    if (!_ranked) {
+      return;
+    }
+    final moving = <_Held>[];
+    for (final held in _shown) {
+      final (total, bucket) = (held.total, held.bucket);
+      _rekey(log, held);
+      if (held.total != total || held.bucket != bucket) {
+        moving.add(held);
+      }
+    }
+    if (moving.isNotEmpty) {
+      _shown = _mergedIn(moving);
+    }
+    _keepSpeedPlaces();
+  }
+
+  List<_Held> _mergedIn(List<_Held> moving) {
+    final moved = HashSet<_Held>.identity()..addAll(moving);
+    moving.sort(_compare);
+    final merged = <_Held>[];
+    var next = 0;
+    for (final held in _shown) {
+      if (moved.contains(held)) {
+        continue;
+      }
+      while (next < moving.length && _compare(moving[next], held) < 0) {
+        merged.add(moving[next++]);
+      }
+      merged.add(held);
+    }
+    for (; next < moving.length; next++) {
+      merged.add(moving[next]);
+    }
+    return merged;
+  }
+
+  void _keepSpeedPlaces() {
+    if (_order != ConnectionOrder.speed) {
+      return;
+    }
+    _speedPlaces
+      ..clear()
+      ..addAll({
+        for (final (index, held) in _shown.indexed) held.info.id: index,
+      });
+  }
+
+  /// Shows [_shown] at once with [all], else a step a frame, or held still.
+  bool _present({bool all = false}) {
+    if (!_ranked) {
+      _presentation.clear();
+      return false;
+    }
+    if (all) {
+      return _presentation.show(_shown);
+    }
+    if (holdsNew) {
+      return _presentation.keep(
+        _shown,
+        (held) =>
+            identical(_held[held.info.id], held) &&
+            _shownIds.contains(held.info.id),
+      );
+    }
+    final (:moved, :settled) = _presentation.step(_shown);
+    if (moved && !settled) {
+      _presentLater();
+    }
+    return moved;
   }
 }
