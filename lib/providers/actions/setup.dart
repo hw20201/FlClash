@@ -1013,10 +1013,10 @@ class SetupAction extends _$SetupAction {
       final appliedInputs = inputs;
       globalState.appliedConfig = appliedInputs == null
           ? AppliedRunning(yamlMd5)
-          : AppliedRunning(
-              yamlMd5,
-              (counts: realProfile.counts, inputs: appliedInputs),
-            );
+          : AppliedRunning(yamlMd5, (
+              counts: realProfile.counts,
+              inputs: appliedInputs,
+            ));
       await preloadInvoke?.call();
       await _loadConfigWarnings();
       await _patchHostSettings(realPatchConfig);
@@ -1029,9 +1029,7 @@ class SetupAction extends _$SetupAction {
     if (system.isAndroid) {
       await ref.read(vpnOptionsProvider.future);
       await preferences.saveShareState(ref.read(sharedStateProvider));
-      await preferences.saveAppliedConfigMark(
-        const AppliedConfigMark.none(),
-      );
+      await preferences.saveAppliedConfigMark(const AppliedConfigMark.none());
     }
     // Recaptured so _start's catch can roll back after safeRun swallows it.
     (Object, StackTrace)? handoffFailure;
@@ -1088,13 +1086,10 @@ class SetupAction extends _$SetupAction {
         final appliedInputs = inputs;
         globalState.appliedConfig = appliedInputs == null
             ? AppliedRunning(yamlMd5)
-            : AppliedRunning(
-                yamlMd5,
-                (
-                  counts: realProfile?.counts ?? configCountsOf(const {}),
-                  inputs: appliedInputs,
-                ),
-              );
+            : AppliedRunning(yamlMd5, (
+                counts: realProfile?.counts ?? configCountsOf(const {}),
+                inputs: appliedInputs,
+              ));
         _appliedInputs = inputs;
         if (system.isAndroid) {
           await preferences.saveAppliedConfigMark(

@@ -219,7 +219,9 @@ void main() {
   test('stop queued behind a start that leaks a lease releases it', () async {
     final transport = FakeDesktopCoreTransport();
     final launcher = FakeLauncher(owner: CoreProcessOwner.direct, pid: 42);
-    launcher.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false,);
+    launcher.lease.stopResult = const CoreProcessStopResult(
+      exitConfirmed: false,
+    );
     final lifecycle = _createLifecycle(
       transport: transport,
       resolver: MutableLauncherResolver(launcher),
@@ -234,7 +236,9 @@ void main() {
     final stop = lifecycle.stop();
 
     await expectLater(start, throwsA(isA<DesktopCoreFailure>()));
-    launcher.lease.stopResult = const CoreProcessStopResult(exitConfirmed: true,);
+    launcher.lease.stopResult = const CoreProcessStopResult(
+      exitConfirmed: true,
+    );
     final stopResult = await stop;
     expect(stopResult.outcome, CoreLifecycleOutcome.applied);
     expect(launcher.lease.stopCount, greaterThanOrEqualTo(2));
@@ -252,7 +256,7 @@ void main() {
       resolver: resolver,
     );
     await _startConnected(lifecycle, transport, direct, pid: 42);
-    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false,);
+    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false);
     direct.lease.stopGate = Completer<void>();
     resolver.launcher = helper;
 
@@ -279,7 +283,7 @@ void main() {
       resolver: resolver,
     );
     await _startConnected(lifecycle, transport, direct, pid: 42);
-    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false,);
+    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false);
     resolver.launcher = helper;
 
     await expectLater(
@@ -309,7 +313,9 @@ void main() {
         disconnection: const Duration(milliseconds: 10),
       );
       await _startConnected(lifecycle, transport, direct, pid: 42);
-      direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false,);
+      direct.lease.stopResult = const CoreProcessStopResult(
+        exitConfirmed: false,
+      );
 
       await expectLater(
         lifecycle.stop(),
@@ -317,7 +323,9 @@ void main() {
       );
       transport.disconnect(1);
       await pumpEventQueue();
-      direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: true,);
+      direct.lease.stopResult = const CoreProcessStopResult(
+        exitConfirmed: true,
+      );
       direct.lease.stopGate = Completer<void>();
       resolver.launcher = helper;
 
@@ -491,7 +499,7 @@ void main() {
       resolver: resolver,
     );
     await _startConnected(lifecycle, transport, direct, pid: 42);
-    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false,);
+    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false);
     final crash = lifecycle.crashEvents.first;
 
     transport.disconnect(1);
@@ -506,7 +514,7 @@ void main() {
     expect(direct.lease.stopCount, 2);
     expect(helper.startCount, 0);
 
-    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: true,);
+    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: true);
     final start = lifecycle.start();
     await helper.started;
     transport.connect(pid: 84, generation: 2);
@@ -522,7 +530,7 @@ void main() {
   test('unconfirmed process exit blocks replacement start', () async {
     final transport = FakeDesktopCoreTransport();
     final direct = FakeLauncher(owner: CoreProcessOwner.direct, pid: 42);
-    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false,);
+    direct.lease.stopResult = const CoreProcessStopResult(exitConfirmed: false);
     final helper = FakeLauncher(owner: CoreProcessOwner.helper, pid: 84);
     final resolver = MutableLauncherResolver(direct);
     final lifecycle = _createLifecycle(

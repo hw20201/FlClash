@@ -418,7 +418,6 @@ void main() {
 
       await lib.stopListener();
       expect(service.calls, ['stop']);
-
     });
 
     test('neither asks the Core', () async {

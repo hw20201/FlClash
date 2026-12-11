@@ -36,8 +36,9 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
 
   bool get isPrerelease => prerelease.isNotEmpty;
 
-  ReleaseLine get line =>
-      (prerelease.isEmpty ? null : prerelease.first) == 'rs' ? ReleaseLine.rs : ReleaseLine.dev;
+  ReleaseLine get line => (prerelease.isEmpty ? null : prerelease.first) == 'rs'
+      ? ReleaseLine.rs
+      : ReleaseLine.dev;
 
   /// The `-rs.N` tags of the Concord preview stay on GitHub, and semver ranks
   /// them above `-pre.N`, so only the forms the release workflow tags count.

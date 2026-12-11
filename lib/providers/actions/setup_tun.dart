@@ -87,7 +87,7 @@ mixin _SetupTunAuthorization on _$SetupAction {
   /// A launch that needed the Helper and ran without it fails the TUN
   /// authorization, unless what it needed it for has changed since.
   // ignore: unused_element
-void _refuseUnprivilegedTun(DesktopCoreSession? session) {
+  void _refuseUnprivilegedTun(DesktopCoreSession? session) {
     final demand = session?.helperDemand;
     if (demand == null ||
         session!.owner == CoreProcessOwner.helper ||

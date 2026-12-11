@@ -132,10 +132,7 @@ class _SetupConfigApplier {
     return applied ==
         (
           setupState,
-          effectivePatchConfig(
-            _ref.read(patchClashConfigProvider),
-            null,
-          ),
+          effectivePatchConfig(_ref.read(patchClashConfigProvider), null),
           _ref.read(networkSettingProvider),
           _appliedParams,
         );
