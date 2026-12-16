@@ -653,7 +653,7 @@ final class UsageRecentProvider
   }
 }
 
-String _$usageRecentHash() => r'4184608ba3c8f91988247cfb1450722355c8e56d';
+String _$usageRecentHash() => r'c145fe1f987beb6e6307a34f1e3ee78d15d5f90d';
 
 @ProviderFor(usageRecorded)
 final usageRecordedProvider = UsageRecordedProvider._();
