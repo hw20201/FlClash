@@ -264,10 +264,12 @@ typedef UsageRecent = ({DateTime today, List<UsageSum> days});
 Stream<UsageRecent> usageRecent(Ref ref) {
   final now = clock.now();
   final nextMidnight = DateTime(now.year, now.month, now.day + 1);
-  final midnight = Timer(nextMidnight.difference(now), ref.invalidateSelf);
-  ref.onCancel(midnight.cancel);
-  ref.onResume(ref.invalidateSelf);
-  ref.onDispose(midnight.cancel);
+  var midnight = Timer(nextMidnight.difference(now), ref.invalidateSelf);
+  ref.onCancel(() => midnight.cancel());
+  ref.onResume(() {
+    midnight = Timer(Duration.zero, ref.invalidateSelf);
+  });
+  ref.onDispose(() => midnight.cancel());
 
   return _watched(() async {
     final now = clock.now();
