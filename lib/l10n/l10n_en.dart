@@ -5333,4 +5333,136 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groupVisibilityTitle => 'Visible groups';
+
+  @override
+  String get groupVisibilityDescription =>
+      'Choose which proxy groups appear for this profile. This only changes the display, not routing. Save to apply your changes.';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return '$visible of $total groups visible';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => 'No proxy groups available';
+
+  @override
+  String get groupVisibilityAllHidden => 'All proxy groups are hidden';
+
+  @override
+  String get groupVisibilityRestore => 'Show all groups';
+
+  @override
+  String get groupVisibilityProfileChanged =>
+      'The active profile changed. Close this form and reopen it for the current profile.';
+
+  @override
+  String get ruleSetMixedTip =>
+      'The rule set mixes domains and IP ranges, so its type cannot be told';
+
+  @override
+  String get memoryCoreHeapInuse => 'Heap in use';
+
+  @override
+  String get memoryCoreHeapIdle => 'Heap idle';
+
+  @override
+  String get memoryCoreStack => 'Goroutine stacks';
+
+  @override
+  String get memoryCoreRuntime => 'Runtime overhead';
+
+  @override
+  String get memoryAppResident => 'Resident memory';
+
+  @override
+  String get memoryAppShared => 'App & shared';
+
+  @override
+  String get memoryEstimateSharedDesc =>
+      'The Core runs inside the app process. Its share is estimated from runtime stats, and the rest counts as app and shared memory.';
+
+  @override
+  String get sourceIp => 'Source IP';
+
+  @override
+  String get restartCoreTip => 'Are you sure you want to restart the core?';
+
+  @override
+  String get forceRestartCoreTip =>
+      'Are you sure you want to force restart the core?';
+
+  @override
+  String get ipQualityLevel => 'Level';
+
+  @override
+  String get ipFlags => 'Flags';
+
+  @override
+  String get ipQualitySource => 'Answered by';
+
+  @override
+  String get allowedIps => 'Allowed IPs';
+
+  @override
+  String get ipQualityShort => 'Quality';
+
+  @override
+  String get totalDownload => 'Downloaded';
+
+  @override
+  String get totalUpload => 'Uploaded';
+
+  @override
+  String get editDashboard => 'Edit dashboard';
+
+  @override
+  String customImportDroppedSubRules(num count, Object label) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
+      one:
+          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mitmExtendedMatchingNote(Object count) {
+    return '$count use extended matching';
+  }
+
+  @override
+  String get batchLineInputTip => 'One item per line';
+
+  @override
+  String get rootTun => 'Root mode';
+
+  @override
+  String get rootTunDesc => 'Uses root instead of the system VPN.';
+
+  @override
+  String get rootTunUnavailable => 'No root found on this device';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root is unavailable ($reason), so this run uses the system VPN.';
+  }
+
+  @override
+  String get localAddress => 'This device’s address';
+
+  @override
+  String get authKeyEmptyTip => 'Optional, empty signs in by browser';
+
+  @override
+  String get advancedOptions => 'Advanced';
+
+  @override
+  String get manage => 'Manage';
 }

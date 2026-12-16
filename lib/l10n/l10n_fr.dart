@@ -5389,4 +5389,137 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groupVisibilityTitle => 'Groupes visibles';
+
+  @override
+  String get groupVisibilityDescription =>
+      'Choisissez les groupes de proxys à afficher pour ce profil. Cela modifie uniquement l’affichage, pas le routage. Enregistrez pour appliquer les modifications.';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return '$visible groupes visibles sur $total';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => 'Aucun groupe de proxys disponible';
+
+  @override
+  String get groupVisibilityAllHidden =>
+      'Tous les groupes de proxys sont masqués';
+
+  @override
+  String get groupVisibilityRestore => 'Afficher tous les groupes';
+
+  @override
+  String get groupVisibilityProfileChanged =>
+      'Le profil actif a changé. Fermez ce formulaire et rouvrez-le pour le profil actuel.';
+
+  @override
+  String get ruleSetMixedTip =>
+      'Le jeu de règles mélange des domaines et des plages d’IP : son type est indéterminable';
+
+  @override
+  String get memoryCoreHeapInuse => 'Tas utilisé';
+
+  @override
+  String get memoryCoreHeapIdle => 'Tas inactif';
+
+  @override
+  String get memoryCoreStack => 'Piles de goroutines';
+
+  @override
+  String get memoryCoreRuntime => 'Surcharge du runtime';
+
+  @override
+  String get memoryAppResident => 'Mémoire résidente';
+
+  @override
+  String get memoryAppShared => 'App et partagée';
+
+  @override
+  String get memoryEstimateSharedDesc =>
+      'Le cœur s’exécute dans le processus de l’app. Sa part est estimée à partir des statistiques du runtime, et le reste compte comme mémoire de l’app et partagée.';
+
+  @override
+  String get sourceIp => 'IP source';
+
+  @override
+  String get restartCoreTip => 'Voulez-vous vraiment redémarrer le cœur ?';
+
+  @override
+  String get forceRestartCoreTip =>
+      'Voulez-vous vraiment forcer le redémarrage du cœur ?';
+
+  @override
+  String get ipQualityLevel => 'Niveau';
+
+  @override
+  String get ipFlags => 'Indicateurs';
+
+  @override
+  String get ipQualitySource => 'Réponse de';
+
+  @override
+  String get allowedIps => 'IP autorisées';
+
+  @override
+  String get ipQualityShort => 'Qualité';
+
+  @override
+  String get totalDownload => 'Reçu';
+
+  @override
+  String get totalUpload => 'Envoyé';
+
+  @override
+  String get editDashboard => 'Modifier le tableau de bord';
+
+  @override
+  String customImportDroppedSubRules(num count, Object label) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$label règles SUB-RULE ont été abandonnées, car les profils personnalisés ne prennent pas en charge les sous-règles',
+      one:
+          '1 règle SUB-RULE a été abandonnée, car les profils personnalisés ne prennent pas en charge les sous-règles',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mitmExtendedMatchingNote(Object count) {
+    return '$count utilisent la correspondance étendue';
+  }
+
+  @override
+  String get batchLineInputTip => 'Un élément par ligne';
+
+  @override
+  String get rootTun => 'Mode root';
+
+  @override
+  String get rootTunDesc => 'Utilise root au lieu du VPN système.';
+
+  @override
+  String get rootTunUnavailable => 'Aucun root détecté sur cet appareil';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root n\'est pas disponible ($reason) : cette session utilise le VPN système.';
+  }
+
+  @override
+  String get localAddress => 'Adresse de cet appareil';
+
+  @override
+  String get authKeyEmptyTip => 'Facultatif, sinon par navigateur';
+
+  @override
+  String get advancedOptions => 'Avancé';
+
+  @override
+  String get manage => 'Gérer';
 }

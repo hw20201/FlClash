@@ -5091,4 +5091,131 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groupVisibilityTitle => '表示するグループ';
+
+  @override
+  String get groupVisibilityDescription =>
+      'このプロファイルで表示するプロキシグループを選びます。表示のみが変わり、ルーティングには影響しません。保存すると適用されます。';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return '$total グループ中 $visible グループを表示';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => '利用できるプロキシグループがありません';
+
+  @override
+  String get groupVisibilityAllHidden => 'すべてのプロキシグループが非表示です';
+
+  @override
+  String get groupVisibilityRestore => 'すべてのグループを表示';
+
+  @override
+  String get groupVisibilityProfileChanged =>
+      '使用中のプロファイルが変更されました。このフォームを閉じ、現在のプロファイルで開き直してください。';
+
+  @override
+  String get ruleSetMixedTip => 'ルールセットにドメインと IP 範囲が混在しているため、種類を判別できません';
+
+  @override
+  String get memoryCoreHeapInuse => '使用中のヒープ';
+
+  @override
+  String get memoryCoreHeapIdle => '未使用のヒープ';
+
+  @override
+  String get memoryCoreStack => 'ゴルーチンスタック';
+
+  @override
+  String get memoryCoreRuntime => 'ランタイムのオーバーヘッド';
+
+  @override
+  String get memoryAppResident => '常駐メモリ';
+
+  @override
+  String get memoryAppShared => 'アプリと共有';
+
+  @override
+  String get memoryEstimateSharedDesc =>
+      'コアはアプリと同じプロセスで動作します。コア分はランタイム統計から推定し、残りはアプリと共有メモリとして計上します。';
+
+  @override
+  String get sourceIp => '送信元IP';
+
+  @override
+  String get restartCoreTip => 'コアを再起動してもよろしいですか？';
+
+  @override
+  String get forceRestartCoreTip => 'コアを強制再起動してもよろしいですか？';
+
+  @override
+  String get ipQualityLevel => 'レベル';
+
+  @override
+  String get ipFlags => '検出';
+
+  @override
+  String get ipQualitySource => '採用したソース';
+
+  @override
+  String get allowedIps => '許可する IP';
+
+  @override
+  String get ipQualityShort => '品質';
+
+  @override
+  String get totalDownload => 'ダウンロード量';
+
+  @override
+  String get totalUpload => 'アップロード量';
+
+  @override
+  String get editDashboard => 'ダッシュボードを編集';
+
+  @override
+  String customImportDroppedSubRules(num count, Object label) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'カスタム設定はサブルールに対応していないため、SUB-RULE ルール $label 件を破棄しました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mitmExtendedMatchingNote(Object count) {
+    return 'うち $count 件は拡張マッチング';
+  }
+
+  @override
+  String get batchLineInputTip => '1 行に 1 項目';
+
+  @override
+  String get rootTun => 'Root モード';
+
+  @override
+  String get rootTunDesc => 'システム VPN の代わりに root を使います。';
+
+  @override
+  String get rootTunUnavailable => 'この端末に root が見つかりません';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root が使えないため（$reason）、今回はシステム VPN を使います。';
+  }
+
+  @override
+  String get localAddress => 'このデバイスのアドレス';
+
+  @override
+  String get authKeyEmptyTip => '任意。空欄ならブラウザでログイン';
+
+  @override
+  String get advancedOptions => '詳細';
+
+  @override
+  String get manage => '管理';
 }

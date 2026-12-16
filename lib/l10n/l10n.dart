@@ -9359,6 +9359,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 inbound of this subscription was ignored. You can trust the subscription in its settings.} other{{count} inbounds of this subscription were ignored. You can trust the subscription in its settings.}}'**
   String ignoredInbounds(num count);
+
+  /// No description provided for @groupVisibilityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible groups'**
+  String get groupVisibilityTitle;
+
+  /// No description provided for @groupVisibilityDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which proxy groups appear for this profile. This only changes the display, not routing. Save to apply your changes.'**
+  String get groupVisibilityDescription;
+
+  /// Visible count and total count of eligible proxy groups in the current profile.
+  ///
+  /// In en, this message translates to:
+  /// **'{visible} of {total} groups visible'**
+  String groupVisibilityCount(int visible, int total);
+
+  /// No description provided for @groupVisibilityNoGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'No proxy groups available'**
+  String get groupVisibilityNoGroups;
+
+  /// No description provided for @groupVisibilityAllHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'All proxy groups are hidden'**
+  String get groupVisibilityAllHidden;
+
+  /// No description provided for @groupVisibilityRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all groups'**
+  String get groupVisibilityRestore;
+
+  /// No description provided for @groupVisibilityProfileChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The active profile changed. Close this form and reopen it for the current profile.'**
+  String get groupVisibilityProfileChanged;
+
+  /// No description provided for @ruleSetMixedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The rule set mixes domains and IP ranges, so its type cannot be told'**
+  String get ruleSetMixedTip;
+
+  /// No description provided for @memoryCoreHeapInuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Heap in use'**
+  String get memoryCoreHeapInuse;
+
+  /// No description provided for @memoryCoreHeapIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heap idle'**
+  String get memoryCoreHeapIdle;
+
+  /// No description provided for @memoryCoreStack.
+  ///
+  /// In en, this message translates to:
+  /// **'Goroutine stacks'**
+  String get memoryCoreStack;
+
+  /// No description provided for @memoryCoreRuntime.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime overhead'**
+  String get memoryCoreRuntime;
+
+  /// No description provided for @memoryAppResident.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident memory'**
+  String get memoryAppResident;
+
+  /// No description provided for @memoryAppShared.
+  ///
+  /// In en, this message translates to:
+  /// **'App & shared'**
+  String get memoryAppShared;
+
+  /// No description provided for @memoryEstimateSharedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The Core runs inside the app process. Its share is estimated from runtime stats, and the rest counts as app and shared memory.'**
+  String get memoryEstimateSharedDesc;
+
+  /// No description provided for @sourceIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Source IP'**
+  String get sourceIp;
+
+  /// No description provided for @restartCoreTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to restart the core?'**
+  String get restartCoreTip;
+
+  /// No description provided for @forceRestartCoreTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to force restart the core?'**
+  String get forceRestartCoreTip;
+
+  /// No description provided for @ipQualityLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get ipQualityLevel;
+
+  /// No description provided for @ipFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Flags'**
+  String get ipFlags;
+
+  /// No description provided for @ipQualitySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by'**
+  String get ipQualitySource;
+
+  /// No description provided for @allowedIps.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed IPs'**
+  String get allowedIps;
+
+  /// No description provided for @ipQualityShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get ipQualityShort;
+
+  /// No description provided for @totalDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get totalDownload;
+
+  /// No description provided for @totalUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get totalUpload;
+
+  /// No description provided for @editDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit dashboard'**
+  String get editDashboard;
+
+  /// No description provided for @customImportDroppedSubRules.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules} other{{label} SUB-RULE rules were dropped, since custom profiles do not support sub-rules}}'**
+  String customImportDroppedSubRules(num count, Object label);
+
+  /// No description provided for @mitmExtendedMatchingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} use extended matching'**
+  String mitmExtendedMatchingNote(Object count);
+
+  /// No description provided for @batchLineInputTip.
+  ///
+  /// In en, this message translates to:
+  /// **'One item per line'**
+  String get batchLineInputTip;
+
+  /// No description provided for @rootTun.
+  ///
+  /// In en, this message translates to:
+  /// **'Root mode'**
+  String get rootTun;
+
+  /// No description provided for @rootTunDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses root instead of the system VPN.'**
+  String get rootTunDesc;
+
+  /// No description provided for @rootTunUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No root found on this device'**
+  String get rootTunUnavailable;
+
+  /// No description provided for @rootTunFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Root is unavailable ({reason}), so this run uses the system VPN.'**
+  String rootTunFallback(Object reason);
+
+  /// No description provided for @localAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s address'**
+  String get localAddress;
+
+  /// No description provided for @authKeyEmptyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, empty signs in by browser'**
+  String get authKeyEmptyTip;
+
+  /// No description provided for @advancedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get advancedOptions;
+
+  /// No description provided for @manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get manage;
 }
 
 class _AppLocalizationsDelegate

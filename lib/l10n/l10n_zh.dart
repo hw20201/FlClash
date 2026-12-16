@@ -5045,4 +5045,130 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groupVisibilityTitle => '可见策略组';
+
+  @override
+  String get groupVisibilityDescription =>
+      '选择此配置中显示的策略组。仅影响界面显示，不改变流量路由。保存后生效。';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return '已显示 $visible / $total 个策略组';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => '暂无可用策略组';
+
+  @override
+  String get groupVisibilityAllHidden => '所有策略组均已隐藏';
+
+  @override
+  String get groupVisibilityRestore => '显示全部策略组';
+
+  @override
+  String get groupVisibilityProfileChanged => '当前配置已切换，请关闭此面板后为当前配置重新打开。';
+
+  @override
+  String get ruleSetMixedTip => '规则集同时包含域名和 IP 段，无法判断类型';
+
+  @override
+  String get memoryCoreHeapInuse => '堆内存使用中';
+
+  @override
+  String get memoryCoreHeapIdle => '堆内存空闲';
+
+  @override
+  String get memoryCoreStack => '协程栈';
+
+  @override
+  String get memoryCoreRuntime => '运行时开销';
+
+  @override
+  String get memoryAppResident => '常驻内存';
+
+  @override
+  String get memoryAppShared => '应用及共享';
+
+  @override
+  String get memoryEstimateSharedDesc =>
+      '内核与应用运行在同一进程，内核部分按运行时统计估算，其余计入应用及共享内存。';
+
+  @override
+  String get sourceIp => '源IP';
+
+  @override
+  String get restartCoreTip => '您确定要重启核心吗？';
+
+  @override
+  String get forceRestartCoreTip => '您确定要强制重启核心吗？';
+
+  @override
+  String get ipQualityLevel => '等级';
+
+  @override
+  String get ipFlags => '命中标记';
+
+  @override
+  String get ipQualitySource => '采用来源';
+
+  @override
+  String get allowedIps => '允许的 IP';
+
+  @override
+  String get ipQualityShort => '质量';
+
+  @override
+  String get totalDownload => '下载总量';
+
+  @override
+  String get totalUpload => '上传总量';
+
+  @override
+  String get editDashboard => '编辑仪表盘';
+
+  @override
+  String customImportDroppedSubRules(num count, Object label) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '自定义配置不支持子规则，已丢弃 $label 条 SUB-RULE 规则',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mitmExtendedMatchingNote(Object count) {
+    return '其中 $count 条使用扩展匹配';
+  }
+
+  @override
+  String get batchLineInputTip => '每行一项';
+
+  @override
+  String get rootTun => 'Root 模式';
+
+  @override
+  String get rootTunDesc => '不占用系统 VPN，需要 root 权限。';
+
+  @override
+  String get rootTunUnavailable => '未检测到 root';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root 不可用（$reason），本次使用系统 VPN。';
+  }
+
+  @override
+  String get localAddress => '本机地址';
+
+  @override
+  String get authKeyEmptyTip => '可选，留空用浏览器登录';
+
+  @override
+  String get advancedOptions => '高级';
+
+  @override
+  String get manage => '管理';
 }

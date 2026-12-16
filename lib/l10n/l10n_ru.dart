@@ -5337,4 +5337,140 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groupVisibilityTitle => 'Видимые группы';
+
+  @override
+  String get groupVisibilityDescription =>
+      'Выберите группы прокси для отображения в этом профиле. Это влияет только на отображение, а не на маршрутизацию. Сохраните изменения, чтобы применить их.';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return 'Видимых групп: $visible из $total';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => 'Нет доступных групп прокси';
+
+  @override
+  String get groupVisibilityAllHidden => 'Все группы прокси скрыты';
+
+  @override
+  String get groupVisibilityRestore => 'Показать все группы';
+
+  @override
+  String get groupVisibilityProfileChanged =>
+      'Активный профиль изменился. Закройте эту форму и откройте её снова для текущего профиля.';
+
+  @override
+  String get ruleSetMixedTip =>
+      'Набор правил смешивает домены и диапазоны IP, поэтому его тип не определить';
+
+  @override
+  String get memoryCoreHeapInuse => 'Используемая куча';
+
+  @override
+  String get memoryCoreHeapIdle => 'Свободная куча';
+
+  @override
+  String get memoryCoreStack => 'Стеки горутин';
+
+  @override
+  String get memoryCoreRuntime => 'Накладные расходы среды';
+
+  @override
+  String get memoryAppResident => 'Резидентная память';
+
+  @override
+  String get memoryAppShared => 'Приложение и общая';
+
+  @override
+  String get memoryEstimateSharedDesc =>
+      'Ядро работает в процессе приложения. Его доля оценивается по статистике среды выполнения, остальное относится к приложению и общей памяти.';
+
+  @override
+  String get sourceIp => 'IP источника';
+
+  @override
+  String get restartCoreTip => 'Вы уверены, что хотите перезапустить ядро?';
+
+  @override
+  String get forceRestartCoreTip =>
+      'Вы уверены, что хотите принудительно перезапустить ядро?';
+
+  @override
+  String get ipQualityLevel => 'Уровень';
+
+  @override
+  String get ipFlags => 'Метки';
+
+  @override
+  String get ipQualitySource => 'Источник ответа';
+
+  @override
+  String get allowedIps => 'Разрешённые IP';
+
+  @override
+  String get ipQualityShort => 'Качество';
+
+  @override
+  String get totalDownload => 'Загружено';
+
+  @override
+  String get totalUpload => 'Отдано';
+
+  @override
+  String get editDashboard => 'Изменить панель';
+
+  @override
+  String customImportDroppedSubRules(num count, Object label) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Пользовательские профили не поддерживают подправила, поэтому отброшено $label правила SUB-RULE',
+      many:
+          'Пользовательские профили не поддерживают подправила, поэтому отброшено $label правил SUB-RULE',
+      few:
+          'Пользовательские профили не поддерживают подправила, поэтому отброшено $label правила SUB-RULE',
+      one:
+          'Пользовательские профили не поддерживают подправила, поэтому отброшено $label правило SUB-RULE',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mitmExtendedMatchingNote(Object count) {
+    return '$count используют расширенное сопоставление';
+  }
+
+  @override
+  String get batchLineInputTip => 'По одному элементу в строке';
+
+  @override
+  String get rootTun => 'Режим root';
+
+  @override
+  String get rootTunDesc => 'Использует root вместо системного VPN.';
+
+  @override
+  String get rootTunUnavailable => 'Root на устройстве не найден';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root недоступен ($reason), поэтому сейчас используется системный VPN.';
+  }
+
+  @override
+  String get localAddress => 'Адрес этого устройства';
+
+  @override
+  String get authKeyEmptyTip => 'Необязательно: вход через браузер';
+
+  @override
+  String get advancedOptions => 'Дополнительно';
+
+  @override
+  String get manage => 'Управление';
 }

@@ -5177,4 +5177,131 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groupVisibilityTitle => '표시할 그룹';
+
+  @override
+  String get groupVisibilityDescription =>
+      '이 프로필에 표시할 프록시 그룹을 선택하세요. 화면 표시에만 영향을 주며 라우팅은 바뀌지 않습니다. 저장하면 적용됩니다.';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return '전체 $total개 그룹 중 $visible개 표시';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => '사용 가능한 프록시 그룹이 없습니다';
+
+  @override
+  String get groupVisibilityAllHidden => '모든 프록시 그룹이 숨겨져 있습니다';
+
+  @override
+  String get groupVisibilityRestore => '모든 그룹 표시';
+
+  @override
+  String get groupVisibilityProfileChanged =>
+      '활성 프로필이 변경되었습니다. 이 양식을 닫고 현재 프로필에서 다시 열어 주세요.';
+
+  @override
+  String get ruleSetMixedTip => '규칙 세트에 도메인과 IP 범위가 섞여 있어 유형을 판별할 수 없습니다';
+
+  @override
+  String get memoryCoreHeapInuse => '사용 중인 힙';
+
+  @override
+  String get memoryCoreHeapIdle => '유휴 힙';
+
+  @override
+  String get memoryCoreStack => '고루틴 스택';
+
+  @override
+  String get memoryCoreRuntime => '런타임 오버헤드';
+
+  @override
+  String get memoryAppResident => '상주 메모리';
+
+  @override
+  String get memoryAppShared => '앱 및 공유';
+
+  @override
+  String get memoryEstimateSharedDesc =>
+      '코어는 앱 프로세스 안에서 실행됩니다. 코어의 점유량은 런타임 통계로 추정하며, 나머지는 앱 및 공유 메모리로 집계합니다.';
+
+  @override
+  String get sourceIp => '출발지 IP';
+
+  @override
+  String get restartCoreTip => '코어를 다시 시작하시겠습니까?';
+
+  @override
+  String get forceRestartCoreTip => '코어를 강제로 다시 시작하시겠습니까?';
+
+  @override
+  String get ipQualityLevel => '등급';
+
+  @override
+  String get ipFlags => '플래그';
+
+  @override
+  String get ipQualitySource => '응답 출처';
+
+  @override
+  String get allowedIps => '허용 IP';
+
+  @override
+  String get ipQualityShort => '품질';
+
+  @override
+  String get totalDownload => '다운로드량';
+
+  @override
+  String get totalUpload => '업로드량';
+
+  @override
+  String get editDashboard => '대시보드 편집';
+
+  @override
+  String customImportDroppedSubRules(num count, Object label) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '사용자 지정 프로필은 하위 규칙을 지원하지 않아 SUB-RULE 규칙 $label개를 제외했습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mitmExtendedMatchingNote(Object count) {
+    return '이 중 $count개는 확장 매칭 사용';
+  }
+
+  @override
+  String get batchLineInputTip => '한 줄에 한 항목';
+
+  @override
+  String get rootTun => 'Root 모드';
+
+  @override
+  String get rootTunDesc => '시스템 VPN 대신 root를 사용합니다.';
+
+  @override
+  String get rootTunUnavailable => '이 기기에서 root를 찾지 못했습니다';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root를 사용할 수 없어($reason) 이번에는 시스템 VPN을 사용합니다.';
+  }
+
+  @override
+  String get localAddress => '이 기기의 주소';
+
+  @override
+  String get authKeyEmptyTip => '선택 사항, 비우면 브라우저 로그인';
+
+  @override
+  String get advancedOptions => '고급';
+
+  @override
+  String get manage => '관리';
 }
