@@ -80,11 +80,26 @@ Future<void> main() async {
       ),
     );
 
-    _writePlate('$_res/drawable/ic_launcher_plate.xml', icon);
-    await out.webp(
-      '$_res/drawable-xxxhdpi/ic_launcher_art.webp',
-      icon.artDocument(_artPx),
-    );
+    // FlowCat fork: the adaptive icon art and plate are the fork's cat
+    // artwork, kept as pre-rendered webp layers instead of the upstream
+    // glyph. When the fork plate exists, never regenerate either layer
+    // from app.svg (that would overwrite the cat and re-add the upstream
+    // plate vector, clashing with the webp plate resource name).
+    final forkPlate = File('$_res/drawable-xxxhdpi/ic_launcher_plate.webp');
+    if (forkPlate.existsSync()) {
+      final upstreamPlate = File('$_res/drawable/ic_launcher_plate.xml');
+      if (upstreamPlate.existsSync()) {
+        upstreamPlate.deleteSync();
+        stdout.writeln('Removed ${upstreamPlate.path} (fork plate kept)');
+      }
+      stdout.writeln('Kept fork ic_launcher_art/plate webp layers');
+    } else {
+      _writePlate('$_res/drawable/ic_launcher_plate.xml', icon);
+      await out.webp(
+        '$_res/drawable-xxxhdpi/ic_launcher_art.webp',
+        icon.artDocument(_artPx),
+      );
+    }
     _writeInset(
       '$_res/drawable/ic_launcher_foreground.xml',
       icon,
