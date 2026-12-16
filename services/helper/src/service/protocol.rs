@@ -8,7 +8,7 @@ const CORE_SOCKET_SUFFIX: &str = ".sock";
 
 pub(super) const PROTOCOL_VERSION_HEADER: &str = "x-flclash-helper-protocol";
 #[cfg(windows)]
-pub(super) const PROTOCOL_VERSION: &str = "10";
+pub(super) const PROTOCOL_VERSION: &str = "9";
 #[cfg(not(windows))]
 pub(super) const PROTOCOL_VERSION: &str = "7";
 pub(super) const MAX_REQUEST_BODY_BYTES: u64 = 4096;
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn protocol_uses_lowercase_session_ownership() {
-        assert_eq!(PROTOCOL_VERSION, if cfg!(windows) { "10" } else { "7" });
+        assert_eq!(PROTOCOL_VERSION, if cfg!(windows) { "9" } else { "7" });
         assert!(is_valid_session_id("0123456789abcdef0123456789abcdef"));
         assert!(!is_valid_session_id("ABCDEF0123456789abcdef0123456789"));
         assert!(!is_valid_session_id("0123456789abcdef"));

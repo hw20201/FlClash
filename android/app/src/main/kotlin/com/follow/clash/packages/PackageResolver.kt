@@ -40,6 +40,10 @@ internal class PackageResolver(
         .map { it.packageName }
         .filter(::isChinaPackage)
 
+    fun getPackageLabel(packageName: String): String? = runCatching {
+        getPackageInfo(packageName).applicationInfo?.loadLabel(packageManager)?.toString()
+    }.getOrNull()
+
     private fun loadPackages(): List<InstalledPackage> {
         val flags = PackageManager.GET_PERMISSIONS
         val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
