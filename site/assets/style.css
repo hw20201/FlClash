@@ -134,24 +134,6 @@
    flutter test --update-goldens test/tool/site_palette_test.dart */
 
 :root {
-  --page: #f6ece9;
-  --card: #fff8f6;
-  --block: #f6ece9;
-  --inset: #ebe0de;
-  --on-surface: #271813;
-  --on-surface-variant: #5b4039;
-  --primary: #f04d13;
-  --on-primary: #ffffff;
-  --primary-container: #ffdbd1;
-  --on-primary-container: #7c2d14;
-  --success: #006e1c;
-  --warning: #8b5000;
-  --error: #ba1a1a;
-  --error-container: #ffdad6;
-  --on-error-container: #93000a;
-}
-
-:root[data-accent="blue"] {
   --page: #efedf0;
   --card: #fcf8f9;
   --block: #efedf0;
@@ -162,9 +144,14 @@
   --on-primary: #ffffff;
   --primary-container: #d8e2ff;
   --on-primary-container: #0e448e;
+  --success: #006e1c;
+  --warning: #8b5000;
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
 }
 
-:root[data-accent="purple"] {
+:root[data-accent="blue"] {
   --page: #f3ecef;
   --card: #fef8f9;
   --block: #f3ecef;
@@ -177,7 +164,7 @@
   --on-primary-container: #6b2d72;
 }
 
-:root[data-accent="pink"] {
+:root[data-accent="purple"] {
   --page: #f6ebeb;
   --card: #fff8f7;
   --block: #f6ebeb;
@@ -190,7 +177,7 @@
   --on-primary-container: #7d2933;
 }
 
-:root[data-accent="red"] {
+:root[data-accent="pink"] {
   --page: #f6ebea;
   --card: #fff8f7;
   --block: #f6ebea;
@@ -203,7 +190,7 @@
   --on-primary-container: #7e2a27;
 }
 
-:root[data-accent="orange"] {
+:root[data-accent="red"] {
   --page: #f6ece7;
   --card: #fff8f5;
   --block: #f6ece7;
@@ -216,7 +203,7 @@
   --on-primary-container: #703700;
 }
 
-:root[data-accent="yellow"] {
+:root[data-accent="orange"] {
   --page: #f3ede6;
   --card: #fef8f5;
   --block: #f3ede6;
@@ -229,7 +216,7 @@
   --on-primary-container: #584400;
 }
 
-:root[data-accent="green"] {
+:root[data-accent="yellow"] {
   --page: #eeeee9;
   --card: #fbf9f6;
   --block: #eeeee9;
@@ -242,26 +229,21 @@
   --on-primary-container: #00531c;
 }
 
+:root[data-accent="green"] {
+  --page: #f1eded;
+  --card: #fcf8f8;
+  --block: #f1eded;
+  --inset: #e5e2e1;
+  --on-surface: #1c1b1c;
+  --on-surface-variant: #46464b;
+  --primary: #8e8e93;
+  --on-primary: #ffffff;
+  --primary-container: #e3e2e7;
+  --on-primary-container: #46464b;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #171211;
-    --card: #2a2523;
-    --block: #373130;
-    --inset: #453f3d;
-    --on-surface: #fff4f2;
-    --on-surface-variant: #e4beb3;
-    --primary: #fb551c;
-    --on-primary: #ffffff;
-    --primary-container: #7c2d14;
-    --on-primary-container: #ffdbd1;
-    --success: #78dc77;
-    --warning: #ffb870;
-    --error: #ffb4ab;
-    --error-container: #93000a;
-    --on-error-container: #ffdad6;
-  }
-
-  :root[data-accent="blue"] {
     --page: #131315;
     --card: #252628;
     --block: #323235;
@@ -272,9 +254,14 @@
     --on-primary: #ffffff;
     --primary-container: #0e448e;
     --on-primary-container: #d8e2ff;
+    --success: #78dc77;
+    --warning: #ffb870;
+    --error: #ffb4ab;
+    --error-container: #93000a;
+    --on-error-container: #ffdad6;
   }
 
-  :root[data-accent="purple"] {
+  :root[data-accent="blue"] {
     --page: #151315;
     --card: #282527;
     --block: #353234;
@@ -287,7 +274,7 @@
     --on-primary-container: #ffd6fc;
   }
 
-  :root[data-accent="pink"] {
+  :root[data-accent="purple"] {
     --page: #171212;
     --card: #2a2525;
     --block: #373131;
@@ -300,7 +287,7 @@
     --on-primary-container: #ffdada;
   }
 
-  :root[data-accent="red"] {
+  :root[data-accent="pink"] {
     --page: #171212;
     --card: #2a2524;
     --block: #373131;
@@ -313,7 +300,7 @@
     --on-primary-container: #ffdad7;
   }
 
-  :root[data-accent="orange"] {
+  :root[data-accent="red"] {
     --page: #171310;
     --card: #292522;
     --block: #37322f;
@@ -326,7 +313,7 @@
     --on-primary-container: #ffdcc5;
   }
 
-  :root[data-accent="yellow"] {
+  :root[data-accent="orange"] {
     --page: #15130f;
     --card: #282521;
     --block: #35322e;
@@ -339,7 +326,7 @@
     --on-primary-container: #ffe08b;
   }
 
-  :root[data-accent="green"] {
+  :root[data-accent="yellow"] {
     --page: #121411;
     --card: #252624;
     --block: #313330;
@@ -350,6 +337,19 @@
     --on-primary: #002107;
     --primary-container: #00531c;
     --on-primary-container: #a5f5a8;
+  }
+
+  :root[data-accent="green"] {
+    --page: #141313;
+    --card: #262626;
+    --block: #333233;
+    --inset: #414040;
+    --on-surface: #f9f5f5;
+    --on-surface-variant: #c7c6cb;
+    --primary: #96969b;
+    --on-primary: #1a1b1f;
+    --primary-container: #46464b;
+    --on-primary-container: #e3e2e7;
   }
 }
 

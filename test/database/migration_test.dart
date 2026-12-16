@@ -282,7 +282,6 @@ void main() {
         expect(moved.primaryColor, 0xFFFF8D28);
         expect(moved.primaryColors, [
           defaultPrimaryColor,
-          0xFF007AFF,
           0xFFCB30E0,
           0xFFFF8D28,
           0xFF123456,
@@ -331,7 +330,6 @@ void main() {
         expect(own.primaryColor, 0xFF007AFF);
         expect(own.primaryColors, [
           defaultPrimaryColor,
-          0xFF007AFF,
           0xFF123456,
         ]);
 
