@@ -68,6 +68,25 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Regenerate and format Dart sources
+        run: |
+          yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
+          dart run build_runner build --delete-conflicting-outputs
+          dart run tool/generate_concord_tiers.dart
+          dart format lib test tool plugins
+          git diff --binary -- lib test tool plugins > generated-dart.patch
+
+      - name: Upload generated source changes
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-dart-${{ github.sha }}
+          path: generated-dart.patch
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check generated sources
+        run: git diff --exit-code -- lib test tool plugins
+
       - name: Check format
         run: dart format --output=none --set-exit-if-changed lib test tool plugins
 

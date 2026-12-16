@@ -77,6 +77,7 @@ abstract class Profile with _$Profile {
     @Default(false) bool trustInbounds,
     @Default({}) Map<String, String> selectedMap,
     @Default({}) Set<String> unfoldSet,
+    @Default({}) Set<String> hiddenGroupNames,
     int? scriptId,
     @Default({}) Map<String, String> exitTargets,
     int? order,

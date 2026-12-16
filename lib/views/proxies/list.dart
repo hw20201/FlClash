@@ -19,13 +19,18 @@ const _liftDistance = 16.0;
 const _lastRowGrowth = _headerInset - proxyGridSpacing;
 
 class ProxiesListView extends ConsumerWidget {
-  const ProxiesListView({super.key});
+  const ProxiesListView({super.key, this.applyGroupVisibility = false});
+
+  final bool applyGroupVisibility;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final groups = ref.watch(
-      proxiesListStateProvider.select((state) => state.groups),
+      (applyGroupVisibility
+              ? proxyPageListStateProvider
+              : proxiesListStateProvider)
+          .select((state) => state.groups),
     );
     final isSearching = ref.watch(
       queryProvider(

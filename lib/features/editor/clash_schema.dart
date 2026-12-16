@@ -399,6 +399,7 @@ const _proxyTypes = [
   'vless',
   'trojan',
   'anytls',
+  'nowhere',
   'hysteria2',
   'hysteria',
   'tuic',
@@ -822,6 +823,14 @@ const _proxyVariants = <String, Map<String, YamlSchema>>{
     ..._tlsLayers,
     ..._reality,
     ..._trojanTransport,
+  },
+  'nowhere': {
+    ..._server,
+    ..._dial,
+    'password': _str,
+    'cipher': YamlSchema.scalar(['chacha', 'aes']),
+    'network': YamlSchema.scalar(['tcp', 'udp']),
+    'sni': _str,
   },
   'anytls': {
     ..._server,

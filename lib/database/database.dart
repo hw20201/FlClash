@@ -70,7 +70,7 @@ class Database extends _$Database {
   static Future<String> _appDatabasePath() => appPath.databasePath;
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   static QueryExecutor _openFile(File file) {
     return NativeDatabase.createInBackground(
@@ -247,6 +247,10 @@ class Database extends _$Database {
         }
         if (from < 27) {
           await _addColumnIfMissing(m, profiles, profiles.trustInbounds);
+        }
+        if (from < 28) {
+          await _addColumnIfMissing(m, profiles, profiles.trustInbounds);
+          await _addColumnIfMissing(m, profiles, profiles.hiddenGroupNames);
         }
       }),
       beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

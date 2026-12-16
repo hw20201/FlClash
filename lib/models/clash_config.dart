@@ -260,11 +260,13 @@ const customProxyTypes = [
   'ssh',
   'mieru',
   'anytls',
+  'nowhere',
   'naive',
   'sudoku',
   'masque',
   'trusttunnel',
   'openvpn',
+  'tailscale',
   'zerotier',
   'easytier',
 ];
@@ -518,7 +520,7 @@ extension CustomProxyExt on CustomProxy {
     'vmess' => const {'server', 'port', 'uuid', 'alterId', 'cipher'},
     'vless' => const {'server', 'port', 'uuid'},
     'snell' => const {'server', 'port', 'psk'},
-    'trojan' || 'anytls' => const {'server', 'port', 'password'},
+    'trojan' || 'anytls' || 'nowhere' => const {'server', 'port', 'password'},
     'hysteria' => const {'server', 'up', 'down'},
     'hysteria2' => const {'server'},
     'wireguard' => const {'private-key'},
@@ -553,6 +555,7 @@ extension CustomProxyExt on CustomProxy {
         ),
         'trojan' ||
         'anytls' ||
+        'nowhere' ||
         'hysteria2' => const (fields: [.password], account: [.password]),
         'hysteria' => const (
           fields: [.up, .down, .authStr],
@@ -621,7 +624,7 @@ extension CustomProxyExt on CustomProxy {
       false;
 
   bool? _offersProtocolKey(ProxyField field) => switch (field) {
-    ProxyField.cipher ||
+    ProxyField.cipher => type == 'nowhere' || type == 'openvpn',
     ProxyField.openVpnProto ||
     ProxyField.openVpnAuth ||
     ProxyField.keyDirection ||
@@ -753,6 +756,7 @@ extension CustomProxyExt on CustomProxy {
       'shadowquic',
       'gost-relay',
       'anytls',
+      'nowhere',
       'masque',
       'trusttunnel',
     }.contains(type),
@@ -961,6 +965,7 @@ extension CustomProxyExt on CustomProxy {
       'wireguard',
       'shadowquic',
       'masque',
+      'tailscale',
       'zerotier',
       'easytier',
     }.contains(type),
@@ -1019,6 +1024,7 @@ extension CustomProxyExt on CustomProxy {
     ProxyField.cipher => switch (type) {
       'ss' => _ssCiphers,
       'ssr' => _ssrCiphers,
+      'nowhere' => const ['chacha', 'aes'],
       'vmess' => const [
         'auto',
         'aes-128-gcm',
@@ -1059,6 +1065,7 @@ extension CustomProxyExt on CustomProxy {
       'vmess' => const ['tcp', 'ws', 'http', 'h2', 'grpc', 'mekya', 'mkcp'],
       'vless' => const ['tcp', 'ws', 'http', 'h2', 'grpc', 'xhttp'],
       'trojan' => const ['tcp', 'ws', 'grpc'],
+      'nowhere' => const ['tcp', 'udp'],
       _ => const [],
     },
     ProxyField.flow => const ['xtls-rprx-vision'],
