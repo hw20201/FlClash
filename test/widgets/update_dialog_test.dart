@@ -155,6 +155,12 @@ Future<void> tapCancel(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() {
+    final previous = request.releaseChecksEnabled;
+    request.releaseChecksEnabled = true;
+    addTearDown(() => request.releaseChecksEnabled = previous);
+  });
+
   setUpAll(() {
     globalState.packageInfo = PackageInfo(
       appName: 'FlClash',

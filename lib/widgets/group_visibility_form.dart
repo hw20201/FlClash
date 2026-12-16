@@ -124,14 +124,13 @@ class _GroupVisibilityFormState extends State<GroupVisibilityForm> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> _buildFields(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final matches = _matches;
     final visibleCount = _groupNames
         .where((name) => !_hiddenGroupNames.contains(name))
         .length;
-    final children = <Widget>[
+    return <Widget>[
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(
@@ -208,6 +207,12 @@ class _GroupVisibilityFormState extends State<GroupVisibilityForm> {
         ],
       ),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final children = _buildFields(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420, maxHeight: 640),
       child: Surface(

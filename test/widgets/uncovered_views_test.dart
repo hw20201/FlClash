@@ -441,6 +441,9 @@ void main() {
     tester,
   ) async {
     final container = _containerFor(tester);
+    final previousChecksEnabled = request.releaseChecksEnabled;
+    request.releaseChecksEnabled = true;
+    addTearDown(() => request.releaseChecksEnabled = previousChecksEnabled);
     final originalAdapter = request.dio.httpClientAdapter;
     addTearDown(() => request.dio.httpClientAdapter = originalAdapter);
     final adapter = _PendingAdapter();

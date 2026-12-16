@@ -1149,6 +1149,7 @@ void main() {
       'openvpn': ['openvpn'],
       'rematch': ['rematch'],
       'direct': <String>[],
+      'nowhere': ['parse_nowhere'],
       'dns': <String>[],
       'reject': <String>[],
     };

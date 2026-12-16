@@ -25,6 +25,9 @@ class Request {
   late final Dio dio;
   late final Dio _clashDio;
 
+  @visibleForTesting
+  bool releaseChecksEnabled = rsReleasesOnGitHub;
+
   /// Refuses an untrusted certificate even with the certificate check turned
   /// off, because what it fetches is installed, on Windows as administrator.
   @visibleForTesting
@@ -112,7 +115,7 @@ class Request {
     UpdateChannel channel, {
     required String installedVersion,
   }) async {
-    if (!rsReleasesOnGitHub) return null;
+    if (!releaseChecksEnabled) return null;
     final release = await newestRelease(channel);
     final remote = ReleaseVersion.tryParse(release['tag_name'] as String);
     final installed = installedReleaseVersion(installedVersion);
