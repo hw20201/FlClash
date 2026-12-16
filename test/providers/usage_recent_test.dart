@@ -99,4 +99,46 @@ void main() {
       (usageDay(DateTime(2026, 12, 4)), usageDay(tomorrow)),
     ]);
   });
+
+  testWidgets('reopening statistics keeps the next midnight refresh', (
+    tester,
+  ) async {
+    final database = _CountingUsageDatabase();
+    final previousDatabase = usageDatabase;
+    usageDatabase = database;
+    final container = ProviderContainer();
+    var now = DateTime(2026, 12, 9, 23, 59, 59);
+    final tomorrow = DateTime(2026, 12, 10);
+    AsyncValue<UsageRecent>? latest;
+
+    ProviderSubscription<AsyncValue<UsageRecent>> watch() =>
+        withClock(Clock(() => now), () {
+          return container.listen(
+            usageRecentProvider,
+            (_, next) => latest = next,
+            fireImmediately: true,
+          );
+        });
+
+    var subscription = watch();
+    addTearDown(() async {
+      subscription.close();
+      container.dispose();
+      await database.close();
+      usageDatabase = previousDatabase;
+    });
+    await _until(tester, () => latest?.hasValue ?? false);
+
+    subscription.close();
+    subscription = watch();
+    await tester.pump();
+    now = tomorrow;
+    await tester.pump(const Duration(seconds: 1));
+    await _until(
+      tester,
+      () => latest?.hasValue == true && latest!.requireValue.today == tomorrow,
+    );
+
+    expect(latest!.requireValue.days, everyElement(const UsageSum()));
+  });
 }

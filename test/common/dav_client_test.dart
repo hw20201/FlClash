@@ -293,7 +293,8 @@ void main() {
 
     test('download writes the remote archive to the given path', () async {
       final payload = List<int>.generate(64, (index) => index);
-      server.files['/${Uri.encodeComponent(sideBySideName)}/backup.zip'] = payload;
+      server.files['/${Uri.encodeComponent(sideBySideName)}/backup.zip'] =
+          payload;
       final target = join(root.path, 'download.zip');
 
       await buildClient().download(target);
