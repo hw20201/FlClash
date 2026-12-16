@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart' show clock;
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/search.dart';
 import 'package:fl_clash/database/usage.dart';
@@ -259,11 +260,16 @@ AsyncValue<UsageAll> usageAll(
 
 typedef UsageRecent = ({DateTime today, List<UsageSum> days});
 
-/// Today is taken at each read, so a write after midnight starts a new day.
+/// Refreshes at midnight even when no new usage sample arrives.
 @riverpod
 Stream<UsageRecent> usageRecent(Ref ref) {
+  final now = clock.now();
+  final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+  final midnight = Timer(nextMidnight.difference(now), ref.invalidateSelf);
+  ref.onDispose(midnight.cancel);
+
   return _watched(() async {
-    final now = DateTime.now();
+    final now = clock.now();
     final dates = [
       for (var back = 6; back >= 0; back--)
         DateTime(now.year, now.month, now.day - back),
