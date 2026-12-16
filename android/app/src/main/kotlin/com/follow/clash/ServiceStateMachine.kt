@@ -239,7 +239,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     fun handleBroadcast(action: BroadcastAction, extra: (String) -> Long?) = when (action) {
         BroadcastAction.VPN_START_REQUESTED -> handleStartAction()
         BroadcastAction.VPN_REVOKED -> runIdOf(extra)?.let { handleRevoke(it) } ?: CompletableDeferred(Unit)
-        BroadcastAction.ROOT_TUN_LOST -> synchronized(runLock) { runtime?.run }?.let { handleRevoke(it) } ?: CompletableDeferred(Unit)
+        BroadcastAction.ROOT_TUN_LOST -> runIdOf(extra)?.let { handleRevoke(it) } ?: CompletableDeferred(Unit)
     }
 
     private fun handleRevoke(run: RunId): Deferred<Unit> {
@@ -444,7 +444,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     private suspend fun boot(
         request: RunRequest, options: VpnOptions, kind: StartKind, state: SharedState?,
     ) {
-        if (options.enable && !host.isVpnPermissionGranted()) return abandon(request)
+        if (ServiceMode.of(options) == ServiceMode.VPN && !host.isVpnPermissionGranted()) return abandon(request)
         if (state != null && !setupCore(request, state)) return abandon(request)
         runStart(request, options, kind)
     }
@@ -530,25 +530,43 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     }
 
     private suspend fun runStart(request: RunRequest, options: VpnOptions, kind: StartKind) {
-        val started = transitionLock.withLock {
-            isCurrent(request) && transitioning(RunState.STARTING) {
-                if (runner.bindingIdentity != null && (kind == StartKind.RESTART || runtime?.satisfiedBy == null)) {
-                    stopService()
+        when (val result = startLocked(request, options, kind)) {
+            StartResult.Started -> return
+            is StartResult.RootUnavailable -> {
+                if (!isCurrent(request)) return
+                host.log("Root TUN unavailable: ${result.reason}")
+                host.notifyRootFallback(result.reason)
+                if (!prepareVpn(request, ServiceMode.VPN)) {
+                    if (host.app() == null && isCurrent(request)) host.showToast(VPN_PERMISSION_MESSAGE)
+                    return abandon(request, StartFailure.VPN_PERMISSION)
                 }
-                startRun(request, options) && isCurrent(request)
+                if (startLocked(request, options.copy(rootTun = false), kind) == StartResult.Started) return
             }
+            StartResult.Failed -> Unit
         }
-        if (!started) abandon(request, StartFailure.SERVICE)
+        abandon(request, StartFailure.SERVICE)
     }
 
-    private suspend fun startRun(request: RunRequest, options: VpnOptions): Boolean {
-        if (!isCurrent(request)) return false
+    private suspend fun startLocked(
+        request: RunRequest, options: VpnOptions, kind: StartKind,
+    ): StartResult = transitionLock.withLock {
+        if (!isCurrent(request)) return@withLock StartResult.Failed
+        transitioning(RunState.STARTING) {
+            if (runner.bindingIdentity != null && (kind == StartKind.RESTART || runtime?.satisfiedBy == null)) {
+                stopService()
+            }
+            startRun(request, options)
+        }
+    }
+
+    private suspend fun startRun(request: RunRequest, options: VpnOptions): StartResult {
+        if (!isCurrent(request)) return StartResult.Failed
         val startedAt = System.currentTimeMillis()
-        val started = runner.start(options, admitted = { isCurrent(request) }) { run ->
+        val result = runner.start(options, admitted = { isCurrent(request) }) { run ->
             commit(ServiceRuntime(run, options, startedAt, request))
         }
-        if (!started) dropRuntime()
-        return started
+        if (result != StartResult.Started) dropRuntime()
+        return result
     }
 
     private fun dropRuntime() = synchronized(runLock) {
@@ -665,7 +683,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     }
 
     private suspend fun prepareVpn(request: RunRequest, mode: ServiceMode): Boolean {
-        if (mode == ServiceMode.PROXY) {
+        if (mode != ServiceMode.VPN) {
             return true
         }
         val app = host.app() ?: return host.isVpnPermissionGranted()

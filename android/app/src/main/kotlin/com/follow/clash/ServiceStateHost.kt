@@ -40,6 +40,8 @@ internal interface ServiceStateHost {
 
     fun notifyStopped(stillCurrent: () -> Boolean)
 
+    fun notifyRootFallback(reason: String)
+
     suspend fun quickSetup(initParams: String, setupParams: String): Result<String>
 }
 
@@ -131,6 +133,11 @@ internal object AndroidServiceStateHost : ServiceStateHost {
 
     override fun notifyStopped(stillCurrent: () -> Boolean) {
         channel()?.notifyStopped(stillCurrent)
+    }
+
+    override fun notifyRootFallback(reason: String) {
+        val channel = channel()
+        if (channel == null) showToast("Root TUN unavailable: $reason") else channel.notifyRootFallback(reason)
     }
 
     override suspend fun quickSetup(initParams: String, setupParams: String): Result<String> =

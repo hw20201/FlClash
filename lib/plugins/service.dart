@@ -63,6 +63,8 @@ abstract mixin class ServiceListener {
   Future<bool> onServiceStart() async => false;
 
   void onUsageKept() {}
+
+  void onRootTunFallback(String reason) {}
 }
 
 class Service {
@@ -166,6 +168,13 @@ class Service {
             'stop report',
             (listener) =>
                 listener.onServiceStopped(revision, report['control'] as int?),
+          );
+          break;
+        case 'rootFallback':
+          final reason = call.arguments as String;
+          _dispatch(
+            'root fallback',
+            (listener) => listener.onRootTunFallback(reason),
           );
           break;
         case 'usageKept':

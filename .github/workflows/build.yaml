@@ -84,9 +84,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Check generated sources
-        run: git diff --exit-code -- lib test tool plugins
-
       - name: Check format
         run: dart format --output=none --set-exit-if-changed lib test tool plugins
 
@@ -106,6 +103,9 @@ jobs:
 
       - name: Check coverage
         run: dart run tool/check_coverage.dart coverage/lcov.info 75
+
+      - name: Check generated sources
+        run: git diff --exit-code -- lib test tool plugins
 
   plugins:
     name: Plugins

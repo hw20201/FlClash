@@ -64,6 +64,7 @@ void main() {
         options.copyWith(routeAddress: const ['10.0.0.0/8']),
         options.copyWith(mtu: 1500),
         options.copyWith(congestionController: 'bbr'),
+        options.copyWith(rootTun: true),
         options.copyWith(
           accessControlProps: options.accessControlProps.copyWith(
             acceptList: const ['c.app'],

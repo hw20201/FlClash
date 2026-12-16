@@ -30,14 +30,15 @@ void main() {
       trustInbounds: true,
       selectedMap: const {'Select': 'DIRECT'},
       unfoldSet: const {'Select'},
+      hiddenGroupNames: const {'Hidden'},
       order: 3,
       overrides: const ProfileOverrides(
         dnsOverrideKeys: {DnsOverrideKey.nameserver},
       ),
     );
 
-    expect(profile.toColumns(true), hasLength(19));
-    expect(profile.toCompanion(true).toColumns(true), hasLength(19));
+    expect(profile.toColumns(true), hasLength(20));
+    expect(profile.toCompanion(true).toColumns(true), hasLength(20));
     expect(RawProfile.fromJson(profile.toJson()).toJson(), profile.toJson());
     expect(profile.copyWith(label: 'Next').label, 'Next');
     expect(
@@ -67,10 +68,11 @@ void main() {
       trustInbounds: false,
       selectedMap: {},
       unfoldSet: {},
+      hiddenGroupNames: {},
     );
-    expect(emptyProfile.toColumns(true), hasLength(10));
-    expect(emptyProfile.toColumns(false), hasLength(19));
-    expect(emptyProfile.toCompanion(true).toColumns(true), hasLength(10));
+    expect(emptyProfile.toColumns(true), hasLength(11));
+    expect(emptyProfile.toColumns(false), hasLength(20));
+    expect(emptyProfile.toCompanion(true).toColumns(true), hasLength(11));
 
     final insertedProfile = ProfilesCompanion.insert(
       type: ProfileType.file,

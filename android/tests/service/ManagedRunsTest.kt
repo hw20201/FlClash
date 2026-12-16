@@ -118,4 +118,29 @@ class ManagedRunsTest {
         assertTrue(error is IllegalStateException)
         assertEquals(listOf("modules up", "modules down", "discard"), resources.events)
     }
+
+    @Test
+    fun `a delayed loss releases only the run it names`() {
+        start(1)
+        start(2)
+        val beforeLoss = resources.events.toList()
+
+        assertNull(runs.end(RunId(1, 1)))
+        assertTrue(runs.holds(RunId(1, 2)))
+        assertEquals(beforeLoss, resources.events)
+        assertEquals(RunId(1, 2), runs.end(RunId(1, 2)))
+        assertFalse(runs.holds(RunId(1, 2)))
+        assertNull(runs.end(RunId(1, 2)))
+    }
+
+    @Test
+    fun `a named loss while opening prevents attachment`() {
+        resources.duringOpen = { runs.end(RunId(1, 1)) }
+
+        val error = runCatching { start(1) }.exceptionOrNull()
+
+        assertTrue(error is IllegalStateException)
+        assertEquals(listOf("modules up", "modules down", "discard"), resources.events)
+        assertFalse(runs.holds(RunId(1, 1)))
+    }
 }

@@ -68,6 +68,13 @@ class ManagedRuns(private val resources: RunResources) {
         return run.id
     }
 
+    fun end(id: RunId): RunId? {
+        val run = current.get()?.takeIf { it.id == id } ?: return null
+        if (!current.compareAndSet(run, null)) return null
+        synchronized(lock) { release(run) }
+        return run.id
+    }
+
     private fun release(run: Run) {
         if (opened === run) {
             opened = null

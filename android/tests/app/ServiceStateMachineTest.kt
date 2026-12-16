@@ -11,6 +11,7 @@ import com.follow.clash.plugins.VpnConsent
 import com.follow.clash.plugins.VpnPreparation
 import com.follow.clash.service.ManagedRuns
 import com.follow.clash.service.ManagedService
+import com.follow.clash.service.RootTunUnavailable
 import com.follow.clash.service.RunResources
 import com.follow.clash.service.Tunnel
 import com.follow.clash.service.models.AccessControlProps
@@ -69,8 +70,8 @@ private fun vpnOptions(enable: Boolean = true) = VpnOptions(
     routeAddress = emptyList(),
 )
 
-private fun configuredState(enable: Boolean = true) = SharedState(
-    vpnOptions = vpnOptions(enable),
+private fun configuredState(enable: Boolean = true, rootTun: Boolean = false) = SharedState(
+    vpnOptions = vpnOptions(enable).copy(rootTun = rootTun),
     setupParams = JsonParser.parseString(
         """{"selected-map":{},"options":{"test-url":"https://example.com"}}""",
     ).asJsonObject,
@@ -135,6 +136,7 @@ private class FakeService : ManagedService, RunResources {
     var starts = 0
     var stops = 0
     var failStart = false
+    var rootUnavailable: String? = null
     var lastOptions: VpnOptions? = null
     var beforeStart: (() -> Unit)? = null
     var beforeStop: (() -> Unit)? = null
@@ -151,6 +153,7 @@ private class FakeService : ManagedService, RunResources {
         starts++
         lastOptions = options
         beforeStart?.invoke()
+        if (options.rootTun) rootUnavailable?.let { throw RootTunUnavailable(it) }
         check(!failStart) { "The service refused to start" }
         runs.start(run, options, admitted)
     }
@@ -196,6 +199,7 @@ private class FakeService : ManagedService, RunResources {
 /** Binding and the Core's listener, the only part of [ServiceRunner] that needs Android. */
 private class FakeSystem(private val service: FakeService) : ServiceSystem {
     var binds = 0
+    val modes = mutableListOf<ServiceMode>()
     var unbinds = 0
     var stopServicesCalls = 0
     var listenerStarts = 0
@@ -208,6 +212,7 @@ private class FakeSystem(private val service: FakeService) : ServiceSystem {
 
     override suspend fun bind(mode: ServiceMode, onLost: (String) -> Unit): ServiceBinding {
         binds++
+        modes += mode
         return FakeBinding(onLost).also { bindings += it }
     }
 
@@ -347,6 +352,7 @@ private class FakeHost(
     private var appCalls = 0
 
     val toasts = mutableListOf<String>()
+    val rootFallbacks = mutableListOf<String>()
     val logs = mutableListOf<String>()
     val notificationParams = mutableListOf<NotificationParams>()
     val mitm = mutableListOf<Boolean>()
@@ -390,6 +396,10 @@ private class FakeHost(
 
     override fun log(message: String) {
         logs += message
+    }
+
+    override fun notifyRootFallback(reason: String) {
+        rootFallbacks += reason
     }
 
     override fun showToast(message: String) {
@@ -3396,5 +3406,85 @@ class ServiceStateMachineTest {
             assertNull(result)
             host.assertDown()
         }
+    }
+
+    @Test
+    fun `root mode starts without VPN consent`() = runTest {
+        val host = FakeHost(backgroundScope)
+        host.vpnPermissionGranted = false
+        host.machine.sync(configuredState(rootTun = true))
+
+        host.machine.startAsFlutter().await()
+
+        assertEquals(RunState.STARTED, host.machine.runState.value)
+        assertEquals(listOf(ServiceMode.ROOT_TUN), host.system.modes)
+        assertEquals(true, host.runtime?.options?.rootTun)
+        assertTrue(host.rootFallbacks.isEmpty())
+    }
+
+    @Test
+    fun `unavailable root falls back for this run and is retried next time`() = runTest {
+        val host = FakeHost(backgroundScope)
+        host.service.rootUnavailable = "permission denied"
+        host.machine.sync(configuredState(rootTun = true))
+
+        host.machine.startAsFlutter().await()
+
+        assertEquals(RunState.STARTED, host.machine.runState.value)
+        assertEquals(listOf(ServiceMode.ROOT_TUN, ServiceMode.VPN), host.system.modes)
+        assertEquals(listOf("permission denied"), host.rootFallbacks)
+        assertEquals(false, host.runtime?.options?.rootTun)
+        host.machine.requestStop().await()
+        host.service.rootUnavailable = null
+        host.machine.startAsFlutter().await()
+        assertEquals(true, host.runtime?.options?.rootTun)
+    }
+
+    @Test
+    fun `root fallback is refused without VPN permission`() = runTest {
+        val host = FakeHost(backgroundScope)
+        host.service.rootUnavailable = "no su"
+        host.vpnPermissionGranted = false
+        host.machine.sync(configuredState(rootTun = true))
+
+        host.machine.startAsFlutter().await()
+
+        assertEquals(RunState.STOPPED, host.machine.runState.value)
+        assertEquals(StartFailure.VPN_PERMISSION.code, host.machine.changes.value!!.failure)
+        assertEquals(listOf(ServiceMode.ROOT_TUN), host.system.modes)
+        assertNull(host.runtime)
+    }
+
+    @Test
+    fun `a stop overtaking root failure prevents fallback`() = runTest {
+        val host = FakeHost(backgroundScope)
+        host.service.rootUnavailable = "no su"
+        host.machine.sync(configuredState(rootTun = true))
+        host.service.beforeStart = { eagerly { host.machine.requestStop().await() } }
+
+        host.machine.startAsFlutter().await()
+
+        assertEquals(RunState.STOPPED, host.machine.runState.value)
+        assertEquals(listOf(ServiceMode.ROOT_TUN), host.system.modes)
+        assertTrue(host.rootFallbacks.isEmpty())
+        assertNull(host.runtime)
+    }
+
+    @Test
+    fun `root loss identifies its run and cannot stop its replacement`() = runTest {
+        val host = FakeHost(backgroundScope)
+        host.machine.sync(configuredState(rootTun = true))
+        host.machine.startAsFlutter().await()
+        val old = requireNotNull(host.runtime).run
+        host.machine.requestStop().await()
+        host.machine.startAsFlutter().await()
+        val current = requireNotNull(host.runtime).run
+
+        host.machine.handleBroadcast(BroadcastAction.ROOT_TUN_LOST, old.extras()::get).await()
+        host.machine.handleBroadcast(BroadcastAction.ROOT_TUN_LOST) { null }.await()
+        assertEquals(current, host.runtime?.run)
+        host.machine.handleBroadcast(BroadcastAction.ROOT_TUN_LOST, current.extras()::get).await()
+        assertEquals(RunState.STOPPED, host.machine.runState.value)
+        assertNull(host.runtime)
     }
 }

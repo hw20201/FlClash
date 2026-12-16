@@ -194,6 +194,12 @@ internal class ServiceChannel(
         }
     }
 
+    internal fun notifyRootFallback(reason: String) {
+        scope.launch(Dispatchers.Main) {
+            if (machine.attached(this@ServiceChannel)) channel.invokeMethod("rootFallback", reason)
+        }
+    }
+
     internal fun notifyStopped(stillCurrent: () -> Boolean) {
         scope.launch(Dispatchers.Main) {
             val (operation, control) = machine.stopReport(this@ServiceChannel, stillCurrent) ?: return@launch
