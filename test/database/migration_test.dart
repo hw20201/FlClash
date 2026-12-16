@@ -328,10 +328,7 @@ void main() {
 
         final own = await upgrade(5, colors: const [0xFF007AFF, 0xFF123456]);
         expect(own.primaryColor, 0xFF007AFF);
-        expect(own.primaryColors, [
-          defaultPrimaryColor,
-          0xFF123456,
-        ]);
+        expect(own.primaryColors, [defaultPrimaryColor, 0xFF123456]);
 
         final system = await upgrade(5, color: null);
         expect(system.primaryColor, isNull);
