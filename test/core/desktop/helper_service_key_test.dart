@@ -73,7 +73,6 @@ void main() {
           'set(core_manifest_file \\"\\\${core_set_dir}/$manifest\\")',
         ],
         'windows/packaging/exe/inno_setup.iss': [
-          '-Name FlClash,$coreFileName,$appHelperService -ErrorAction',
           "ExpandConstant('{app}\\\\$exe')",
         ],
       }.entries) {
@@ -81,6 +80,14 @@ void main() {
         for (final fragment in fragments) {
           expect(script, contains(fragment), reason: path);
         }
+      }
+      // The installer ends every process of this run, whichever name an
+      // earlier installation gave it.
+      final installer = File(
+        'windows/packaging/exe/inno_setup.iss',
+      ).readAsStringSync();
+      for (final name in [appName, coreFileName, appHelperService]) {
+        expect(installer, contains(name), reason: name);
       }
     });
 

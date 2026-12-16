@@ -9,6 +9,9 @@ String _read(String path) => File(path).readAsStringSync();
 YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 void main() {
+  // The side-by-side FlowCat identity is covered by side_by_side_identity_test.
+  const skip = rsSideBySide ? 'the fork ships side by side' : null;
+
   test('the app keeps its name', () {
     expect(appName, 'FlClash');
     final installer = _yaml('windows/packaging/exe/make_config.yaml');
@@ -17,7 +20,7 @@ void main() {
       appName,
       reason: 'the installer repoints the autostart Run value by this name',
     );
-  });
+  }, skip: skip);
 
   test('macOS names and labels the bundle as the package', () {
     expect(
@@ -41,7 +44,7 @@ void main() {
       (dmg['contents'] as YamlList).map((item) => item['path']),
       contains('$appName.app'),
     );
-  });
+  }, skip: skip);
 
   test('Windows names the installer, folders and data directory', () {
     const productDirectory = 'clash';
@@ -73,7 +76,7 @@ void main() {
         '$productDirectory',
       ),
     );
-  });
+  }, skip: skip);
 
   test('Linux installs under the app binary and package names', () {
     expect(
@@ -101,7 +104,7 @@ void main() {
       _yaml('linux/packaging/rpm/make_config.yaml')['package_name'],
       isNull,
     );
-  });
+  }, skip: skip);
 
   test('Android installs and labels the launcher as the app', () {
     expect(
@@ -112,5 +115,5 @@ void main() {
       _read('android/app/build.gradle.kts'),
       contains('applicationId = "$packageName"'),
     );
-  });
+  }, skip: skip);
 }
