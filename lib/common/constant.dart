@@ -4,22 +4,37 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 
-import 'layout.dart';
-import 'system.dart';
-
-/// Subscription servers match it in the User-Agent and the Helper accepts a
-/// Core socket only under a directory of this name.
 const appName = 'FlClash';
+
+/// What the system shows for the installed package, as the packaging files
+/// name it.
+const packageDisplayName = rsSideBySide ? 'FlowCat RS' : appName;
+
+/// Keeps registrations and backups apart from a FlClash install beside it:
+/// the autostart entry, whose Windows Run value the installer reads under
+/// [packageDisplayName] (value names ignore case), and the WebDAV backup root.
+const sideBySideName = rsSideBySide ? 'FlowCat rs' : appName;
+const _appSlug = rsSideBySide ? 'flowcat-rs' : 'flclash';
+
+/// Root mode stays out of the network page until its TUN start is fixed.
+const rootTunOffered = false;
 
 /// The status card's glow while su is granted stays off until the card shows
 /// something that needs root again.
 const suAccessGlowShown = false;
 
-const appHelperService = 'FlClashHelperService';
+/// Kept on every line: subscription servers match it in the User-Agent and
+/// the Helper accepts a Core socket only under a directory of this name.
+const productName = 'FlClash';
+const helperServiceName = rsSideBySide
+    ? 'FlowCatRsHelperService'
+    : 'FlClashHelperService';
+const appHelperService = helperServiceName;
 const coreManifestName = 'manifest.json';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -28,19 +43,32 @@ final unixSocketPath = _privateSocketPath();
 final windowsPipeName = '\\\\.\\pipe\\FlClashCore_${_randomId()}';
 const helperPort = 47890;
 const helperServiceKey =
-    'SYSTEM\\CurrentControlSet\\Services\\$appHelperService';
-const helperPortKey = '$helperServiceKey\\Runtime';
+    'SYSTEM\\CurrentControlSet\\Services\\$helperServiceName';
+const helperPortKey =
+    'SYSTEM\\CurrentControlSet\\Services\\$helperServiceName\\Runtime';
 const helperPortValue = 'Port';
-const helperSocketPath = '/run/flclash/helper.sock';
-const helperUnitName = 'flclash-helper.service';
+const helperSocketPath = '/run/$_appSlug/helper.sock';
+const coreTempDirectoryName = 'temp';
+const helperUnitName = '$_appSlug-helper.service';
 const helperUnitPath = '/etc/systemd/system/$helperUnitName';
-const linuxUrlHandlerDesktopId = 'flclash-url-handler.desktop';
+const linuxUrlHandlerDesktopId = '$_appSlug-url-handler.desktop';
 const helperProtocolVersionHeader = 'x-flclash-helper-protocol';
-final helperProtocolVersion = Platform.isWindows ? '10' : '7';
+final helperProtocolVersion = Platform.isWindows ? '9' : '7';
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
 
+const watchExecution = false;
+
 const safeModeBuild = bool.fromEnvironment('SAFE_MODE');
+
+/// Gates what only the Concord core of the rs line can serve, such as MITM.
+/// The rs line strips each check with `tool/strip_rs_feature.dart` instead of
+/// turning it on, so a check must take a form that tool reads.
+const rsFeature = false;
+
+/// Native and packaging files cannot read this;
+/// `test/tool/side_by_side_identity_test.dart` lists each and both its values.
+const rsSideBySide = true;
 
 const disclaimerVersion = 1;
 
@@ -56,7 +84,7 @@ String _privateSocketPath() {
         ? Directory.systemTemp.path
         : runtime;
   }
-  return '$base/$appName/${_randomId()}.sock';
+  return '$base/$productName/${_randomId()}.sock';
 }
 
 String _randomId() {
@@ -74,9 +102,9 @@ double systemTextScaleOf(BuildContext context) {
   return WidgetsBinding.instance.platformDispatcher.textScaleFactor;
 }
 
-/// Milliseconds one manual delay test may take. The Core uses the longest
-/// health-check timeout the config declares for the address instead, so a probe
-/// can outlast the guard below.
+/// How long, in milliseconds, the Core may spend on one manual delay test. It
+/// spends this twice in the worst case - once queueing for a slot, once on the
+/// probe itself - so the guard below has to outlast twice the longest option.
 const delayTestTimeoutOptions = [500, 1000, 2000, 5000, 8000];
 
 const defaultDelayTestTimeout = 8000;
@@ -87,13 +115,17 @@ const delayTimedOutValue = -1;
 
 const probeTimeoutDuration = Duration(seconds: 10);
 
+/// The window a checked move opens, whose later moves are checked together
+/// when it ends. Outlasts the Core's one-second pick poll, so groups
+/// re-picking on neighbouring polls cost one route check more.
+const probeSettleDuration = Duration(milliseconds: 1500);
+
 /// Spans a config load, whose providers, rule sets and url-test picks land
-/// over a few seconds, so a route moving with each costs one probe more.
+/// over a few seconds, so an exit moving with each costs one probe more.
 const probeThrottleDuration = Duration(seconds: 5);
 
-/// Covers a burst of route changes: a network switch reports more than once,
-/// a launch applies the config and starts the listeners back to back, and
-/// groups re-pick one after another.
+/// Covers a burst of resets: a network switch reports more than once, and a
+/// launch applies the config and starts the listeners back to back.
 const probeMoveSettleDuration = Duration(milliseconds: 300);
 
 /// How long after a failure that came back early a watched probe target is
@@ -105,7 +137,16 @@ const downloadTimeoutDuration = Duration(seconds: 20);
 /// A healthy source answers within a second; past this the outbound is down.
 const outboundIpTimeoutDuration = Duration(seconds: 6);
 
-/// Each test in flight holds one of the 200 requests the Core admits at once.
+/// The Core may spend a method's own timeout twice, once queueing for a probe
+/// slot and once on the request, before the transport is considered
+/// unresponsive. [budgetFactor] covers methods that spend it more than once.
+Duration coreGuardFor(int timeout, {int budgetFactor = 2}) =>
+    Duration(milliseconds: timeout * budgetFactor) + const Duration(seconds: 5);
+
+/// Kept in step with the Core's service sweep budget.
+const serviceSweepBudgetFactor = 6;
+
+/// The width of one `delay.run`.
 const maxConcurrentDelayTests = 32;
 const maxConcurrentImports = 4;
 const maxConcurrentIconLoads = 8;
@@ -124,7 +165,6 @@ final double kHeaderHeight = getWindowHeaderHeight(
   isMacOS: system.isMacOS,
 );
 const profilesDirectoryName = 'profiles';
-const coreTempDirectoryName = 'temp';
 const providersDirectoryName = 'providers';
 const proxiesProviderDirectoryName = 'proxies';
 const rulesProviderDirectoryName = 'rules';
@@ -141,7 +181,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
 const hostCredentialKey = 'host_credential';
-const repository = 'concord-net/FlClash';
+const repository = 'chen08209/FlClash';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
 const defaultTestUrl = 'https://www.gstatic.com/generate_204';
@@ -162,6 +202,7 @@ const shareLinkSchemes = {
   'socks5',
   'socks5h',
   'anytls',
+  'nowhere',
   'mierus',
 };
 
@@ -184,7 +225,7 @@ const proxiesListStoreKey = PageStorageKey<String>('proxies_list');
 const toolsStoreKey = PageStorageKey<String>('tools');
 const profilesStoreKey = PageStorageKey<String>('profiles');
 
-const defaultPrimaryColor = 0xFFF04D13;
+const defaultPrimaryColor = 0xFF007AFF;
 
 const maxLogsLength = 1024;
 const maxRequestsLength = 2000;
@@ -194,11 +235,10 @@ const pausedMaxDnsQueriesLength = maxDnsQueriesLength * 2;
 
 const trafficSampleLength = 30;
 
-// The app's own orange-red, then iOS 27's system colors but the deeper blue of
-// earlier iOS, in the order of the macOS accent colors.
+// iOS 27's system colors but the deeper blue of earlier iOS, in the order of the
+// macOS accent colors.
 const defaultPrimaryColors = [
   defaultPrimaryColor,
-  0xFF007AFF,
   0xFFCB30E0,
   0xFFFF2D55,
   0xFFFF383C,
