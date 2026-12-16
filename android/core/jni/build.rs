@@ -4,5 +4,4 @@ fn main() {
         println!("cargo:rustc-link-search=native={dir}");
     }
     // The root helper runs from the app's native library directory, next to libconcord.so.
-    println!("cargo:rustc-link-arg-bins=-Wl,-rpath,$ORIGIN");
 }
