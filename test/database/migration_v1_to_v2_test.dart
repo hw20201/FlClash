@@ -1016,6 +1016,31 @@ void main() {
     );
   });
 
+  test('the v27 upgrade leaves every subscription there untrusted', () async {
+    raw.execute('ALTER TABLE profiles DROP COLUMN trust_inbounds');
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+      "VALUES (1, 'url', 'Sub', 'https://example.com/sub', 'standard', 0, 1, "
+      "'{}', '[]')",
+    );
+    raw.execute('PRAGMA user_version = 26');
+
+    final database = await openAndMigrate();
+
+    expect(_userVersion(raw), 27);
+    final profile = (await database.profilesDao.query().get()).single;
+    expect(profile.trustInbounds, isFalse);
+
+    await database.profilesDao.putAll([
+      profile.copyWith(trustInbounds: true).toCompanion(),
+    ]);
+    expect(
+      (await database.profilesDao.query().get()).single.trustInbounds,
+      isTrue,
+    );
+  });
+
   test('the v26 upgrade keeps an enabled module agreed to and asks before '
       'turning another on', () async {
     raw.execute('ALTER TABLE mitm_modules DROP COLUMN accepted');
@@ -1156,7 +1181,7 @@ void main() {
       "(1, 'file', 'Kept', '', 'standard', 0, 1, '{}', '[]', ?)",
       ['["Select","Stale"]'],
     );
-    raw.execute('PRAGMA user_version = 26');
+    expect(_userVersion(raw), 27);
 
     final database = await openAndMigrate();
 

@@ -13,6 +13,7 @@ import 'api/errors.dart';
 import 'api/rpc_core_api.dart';
 import 'backend.dart';
 import 'desktop/model.dart';
+import 'error_message.dart';
 
 class CoreLib extends CoreBackend {
   static CoreLib? _instance;
@@ -74,8 +75,8 @@ class CoreLib extends CoreBackend {
     return _instance!;
   }
 
-  /// Runs one transition at a time, so a stop or close waits for a start in
-  /// flight to give back what it had already opened.
+  /// Runs one transition at a time, so a close waits for a start in flight to
+  /// give back what it had already opened.
   Future<CoreLifecycleResult> _enqueue(
     Future<CoreLifecycleResult> Function(int revision) transition,
   ) {
@@ -101,7 +102,7 @@ class CoreLib extends CoreBackend {
         outcome: CoreLifecycleOutcome.coalesced,
       );
     }
-    if (!_wantsSession) {
+    if (_closed) {
       return _superseded(revision);
     }
     final initializationError = await _service?.init() ?? '';
@@ -128,14 +129,14 @@ class CoreLib extends CoreBackend {
           ) ??
           '';
     } catch (_) {
-      await _disconnect();
+      _disconnect();
       rethrow;
     }
     if (syncError.isNotEmpty) {
-      await _disconnect();
+      _disconnect();
       throw StateError(syncError);
     }
-    if (!_wantsSession) {
+    if (_closed) {
       return _superseded(revision);
     }
     return CoreLifecycleResult(

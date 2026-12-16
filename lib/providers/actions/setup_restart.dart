@@ -1,11 +1,41 @@
 part of '../action.dart';
 
+typedef VpnRestartTarget = ({ServiceRunId id, VpnOptions options});
+
+sealed class _Dispatch {}
+
+enum _DispatchPhase implements _Dispatch { stop, start, paused, sent, stopped }
+
+final class _VpnRestart implements _Dispatch {
+  const _VpnRestart(this.target, this.session);
+  final VpnRestartTarget target;
+  final int? session;
+}
+
+class _RunRequest {
+  _RunRequest({this.phase = _DispatchPhase.start, this.revision});
+
+  _Dispatch phase;
+  int? revision;
+  bool terminalConsumed = false;
+
+  bool get running =>
+      phase != _DispatchPhase.stop && phase != _DispatchPhase.stopped;
+}
+
+class _Preparation {
+  _Preparation(this.target);
+
+  _RunRequest? target;
+  final ended = Completer<void>();
+}
+
 enum _RestartStep { idle, reapply, fresh }
 
 final class CoreRestart {
   final _done = Completer<bool>();
   TunGrant? _grant;
-  _RunRequest? _run;
+  _Preparation? _run;
   _RestartStep _pending = _RestartStep.fresh;
 
   CoreRestart._();
@@ -27,8 +57,12 @@ final class CoreRestart {
 
 // ignore: unused_element
 mixin _SetupRestart on _$SetupAction, _SetupTunAuthorization {
-  Future<SetupResult> _applyAfterRestart(CoreRestart restart);
-  Future<bool> _endStart(_RunRequest request, bool applied);
+  Future<SetupResult> _applyAfterRestart(
+    CoreRestart restart,
+    _RestartStep step,
+  );
+  void _prepareRestart(CoreRestart restart);
+  Future<bool> _endStart(_Preparation task, bool applied);
 
   CoreRestart? _restart;
 
@@ -72,6 +106,7 @@ mixin _SetupRestart on _$SetupAction, _SetupTunAuthorization {
 
   Future<bool> _runRestart(CoreRestart request) {
     _restart = request;
+    _prepareRestart(request);
     request._done.complete(_work(request));
     return request._done.future;
   }
@@ -93,7 +128,7 @@ mixin _SetupRestart on _$SetupAction, _SetupTunAuthorization {
           succeeded = false;
           break;
         }
-        succeeded = await _applyAfterRestart(request) is _Applied;
+        succeeded = await _applyAfterRestart(request, step) is _Applied;
       }
     } catch (error) {
       await _finish(request, false);

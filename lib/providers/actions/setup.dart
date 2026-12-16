@@ -119,7 +119,6 @@ class SetupAction extends _$SetupAction {
       _setupParams.copyWith(selectedMap: const {}, host: null);
 
   Future<bool> fullSetup() async {
-    if (!ref.read(initProvider)) return true;
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
     ref.read(delayDataSourceProvider.notifier).value = {};
     final setupResult = applyProfile(force: true);
@@ -140,6 +139,8 @@ class SetupAction extends _$SetupAction {
     }
   }
 
+  RunClock get _clock => ref.read(runClockProvider.notifier);
+
   void _setLocalRunning(bool running) {
     _stopRuntimeTicker();
     if (!running) {
@@ -156,12 +157,12 @@ class SetupAction extends _$SetupAction {
     _syncRuntimeTicker();
   }
 
-  /// Exit closes the window before the Core; a hidden window would otherwise
-  /// open a fresh menu bar title watch on a Core that is about to go.
-  void endTrafficFeedForExit() {
-    _exiting = true;
-    _syncRuntimeTicker();
-  }
+  late final _RunDispatch _dispatch = switch (ref.read(safeModeProvider)
+      ? null
+      : _core.androidService) {
+    final service? => _AndroidRun(this, ref, service),
+    null => _DesktopRun(this, ref),
+  };
 
   void _syncRuntimeTicker() {
     final feed = _trafficFeed;
@@ -222,11 +223,52 @@ class SetupAction extends _$SetupAction {
   }
 
   @protected
-  Future<DateTime?> serviceStartTime() async => service?.getRunTime();
+  Future<void> setListening(bool on) =>
+      on ? _core.api.startEngine() : _core.api.stopEngine();
+
+  @override
+  _RunMark get _runMark {
+    final request = _latestRunRequest;
+    if (_dispatch case _AndroidRun(:final _service)) {
+      final view = ref.read(androidServiceViewProvider);
+      final value = view.last;
+      final ready =
+          view.known &&
+          value != null &&
+          value.seen >= _service.minimumSeen &&
+          request?.phase != _DispatchPhase.stop &&
+          value.settled;
+      return (
+        request: (
+          value?.intent,
+          value?.run,
+          _service.frames.generation,
+          ref.read(coreStatusProvider),
+          _service.minimumSeen,
+          view.known,
+        ),
+        confirmedStart: value?.actual?.startedAt,
+        settled: ready,
+        idle: ready && !value.wanted,
+      );
+    }
+    final start = _confirmedStart;
+    final stopped = request == null || request.phase == _DispatchPhase.stopped;
+    return (
+      request: request,
+      confirmedStart: start,
+      settled: request != null && request.running
+          ? request.phase == _DispatchPhase.sent && start != null
+          : stopped,
+      idle: !wantsRunning && start == null && stopped,
+    );
+  }
 
   Future<void> initStatus() async {
+    observeService();
+    if (_initialRun == null) await _restoreStatus();
     if (_initialRun == null) {
-      await _restoreStatus();
+      await globalState.safeRun(() => applyProfile(force: true));
     }
     Future<void>? joined;
     while (!identical(joined, _initialRun)) {
@@ -267,7 +309,6 @@ class SetupAction extends _$SetupAction {
     _resumeOnRestart = true;
     _latestRunRequest = null;
     _setLocalRunning(false);
-    ref.read(runningVpnOptionsProvider.notifier).value = null;
   }
 
   /// A stop the service reports is taken as the run's end, without sending a
@@ -287,11 +328,41 @@ class SetupAction extends _$SetupAction {
   }
 
   void resumeOnRestart() {
-    _resumeOnRestart = true;
+    if (_dispatch.endsWithCore) {
+      _resumeOnRestart = true;
+    } else {
+      final run = _beginRun(_RunRequest());
+      if (_preparing case final task?) task.target = run;
+    }
   }
 
+  Future<bool> takeServiceStart() => _listenerScheduler.run(() async {
+    if (!ref.read(initProvider) && _preparing == null) return false;
+    final previous = _latestRunRequest;
+    final take = _dispatch.take();
+    if (take == null || !await take.$2) return false;
+    final accepted = _RunRequest(revision: take.$1);
+    if (_latestRunRequest == previous) {
+      if (_observedStop(accepted)) {
+        accepted.phase = _DispatchPhase.stopped;
+        _latestRunRequest = accepted;
+        return true;
+      }
+      unawaited(globalState.safeRun(() => _run(accepted)));
+    } else {
+      if (_dispatch case _AndroidRun(:final _service)) {
+        unawaited(globalState.safeRun(() => _service.cancel(take.$1)));
+      }
+      return false;
+    }
+    return true;
+  });
+
   Future<bool> setRunning(bool running, {bool initialize = false}) {
-    if (running && !initialize && !ref.read(initProvider)) {
+    if (running &&
+        !initialize &&
+        !ref.read(initProvider) &&
+        _preparing == null) {
       return Future.value(true);
     }
     return _run(running, initialize: running && initialize);
@@ -316,7 +387,8 @@ class SetupAction extends _$SetupAction {
       // The caller reports the outcome. Bootstrap waits for the transition to settle.
       _initialRun = task.then<void>((_) {}, onError: (Object _) {});
     }
-    return task;
+    if (initialize) return _initialize(_prepare(request));
+    return _start(request);
   }
 
   Future<bool> _start(_RunRequest request) async {
@@ -374,6 +446,8 @@ class SetupAction extends _$SetupAction {
         rethrow;
       }
       unanswered = (error, stackTrace);
+    } finally {
+      if (!_dispatch.endsWithCore) request.phase = _DispatchPhase.stopped;
     }
     if (!_isCurrent(request)) {
       return true;
@@ -383,6 +457,7 @@ class SetupAction extends _$SetupAction {
     ref.read(totalTrafficProvider.notifier).value = const Traffic();
     // A silent Core is gone or hung; running again would proxy traffic to it.
     if (unanswered case (final error, final stackTrace)) {
+      if (_dispatch.endsWithCore) _confirm(null);
       Error.throwWithStackTrace(error, stackTrace);
     }
     return true;
@@ -418,7 +493,6 @@ class SetupAction extends _$SetupAction {
       isUnansweredCoreError(error) ||
       error is CoreMethodException && error.code == 'service_refused';
 
-  /// An excluded SSID parks the listener without ending the run.
   void syncSuspend() {
     debouncer.call(FunctionTag.suspend, () {
       return _listenerScheduler.run(() async {
@@ -501,6 +575,7 @@ class SetupAction extends _$SetupAction {
   @protected
   Duration get maxApplyDebounce => const Duration(seconds: 10);
 
+  @override
   void applyProfileDebounce({bool silence = false, bool force = false}) {
     _pendingForceApply |= force;
     debouncer.call(
@@ -610,6 +685,8 @@ class SetupAction extends _$SetupAction {
         );
   }
 
+  Future<void> loadConfigWarnings() => _applier.loadConfigWarnings();
+
   // False means building the profile, the config write, or the Core setup
   // step failed; a profile that fails to build is still pushed to the Core
   // as the empty config so it never keeps serving the previous one.
@@ -638,9 +715,11 @@ class SetupAction extends _$SetupAction {
         silence: silence,
         preloadInvoke: preloadInvoke,
         onUpdated: () async {
-          await ref.read(proxiesActionProvider.notifier).updateGroups();
+          await ref.read(proxiesActionProvider.notifier).reloadGroups();
           await ref.read(providersProvider.notifier).syncProviders();
         },
+        onUnchanged: () =>
+            ref.read(proxiesActionProvider.notifier).groupsListed(),
       );
     });
     if (result != _SetupTaskResult.handoffToCoreRestart) {
@@ -831,10 +910,9 @@ class SetupAction extends _$SetupAction {
   Future<String> getProfileWithId(int profileId) async {
     try {
       final setupState = await ref.read(setupStateProvider(profileId).future);
-      final patchClashConfig = ref.read(patchClashConfigProvider);
       final res = await getProfile(
         setupState: setupState,
-        patchConfig: patchClashConfig,
+        inputs: ref.read(configInputsProvider),
       );
       return switch (res.base) {
         final base? => await _core.buildProfile(base),

@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/connection/capture_overview.dart';
 import 'package:fl_clash/views/connection/requests.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
@@ -100,6 +101,23 @@ void main() {
 
   void addRequest(TrackerInfo request) {
     container.read(requestsProvider.notifier).addRequests([request]);
+  }
+
+  void rememberStatus(ConnectionStatus status) {
+    container.listen(appSettingProvider, (_, _) {});
+    container
+        .read(appSettingProvider.notifier)
+        .update(
+          (state) => state.copyWith(
+            requestsView: RequestsViewProps(
+              filters: {
+                RequestsSegment.connections: RecordFilterProps(
+                  status: status.name,
+                ),
+              },
+            ),
+          ),
+        );
   }
 
   Future<void> pumpRequests(
@@ -248,7 +266,7 @@ void main() {
     await pumpRequests(tester);
 
     expect(find.text('No Connections yet'), findsOneWidget);
-    expect(find.text('Select a connection'), findsOneWidget);
+    expect(find.text('Capture overview'), findsOneWidget);
     expect(tester.takeException(), null);
 
     await teardownView(tester);
@@ -496,7 +514,7 @@ void main() {
   });
 
   testWidgets('a wide page shows the row it selects in a pane beside the '
-      'list, and an empty state once the row again clears it', (tester) async {
+      'list, and the overview once the row again clears it', (tester) async {
     seedRequests([
       _tracker(id: 1, host: 'alpha.test'),
       _tracker(id: 2, host: 'beta.test'),
@@ -504,34 +522,19 @@ void main() {
 
     await pumpRequests(tester);
     final header = find.byType(TrackerInfoHeader);
-    final empty = find.text('Select a connection');
+    final empty = find.text('Capture overview');
     expect(header, findsNothing);
     expect(empty, findsOneWidget);
-    expect(
-      find.text(
-        'Its timeline, HTTP requests and connection details appear '
-        'here',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Top hosts'), findsOneWidget);
     final list = tester.getRect(find.byType(ScrollToEndBox));
     final segment = tester.getRect(
-      find.byType(ConnectedButtonBar<RequestsSegment>),
+      find.byType(SegmentedControl<RequestsSegment>),
     );
     expect(
       tester.getRect(find.byTooltip('Search')).left,
       greaterThan(list.right),
     );
-    expect(
-      tester
-          .getTopLeft(
-            find
-                .ancestor(of: empty, matching: find.byType(ClipRSuperellipse))
-                .first,
-          )
-          .dy,
-      segment.top,
-    );
+    expect(tester.getTopLeft(find.byType(CaptureOverview)).dy, segment.top);
 
     await tester.tap(targetOf('alpha.test'));
     await tester.pumpAndSettle();
@@ -858,6 +861,7 @@ void main() {
         _tracker(
           id: 20000 + i,
           download: round * 100 + i,
+          chains: ['Exit $round'],
         ).copyWith(start: start.add(Duration(seconds: 3000 + i))),
     ];
     container.read(requestsProvider.notifier).value = ConnectionLog(2000)
@@ -874,19 +878,19 @@ void main() {
       }
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
-    for (var frame = 0; frame < 90 && rows == 0; frame++) {
+    for (
+      var frame = 0;
+      frame < 90 && (rows == 0 || download() != 149);
+      frame++
+    ) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     debugOnRebuildDirtyWidget = null;
 
+    expect(download(), 149);
     expect(rows, greaterThan(0));
     expect(rows, lessThan(60));
-    expect(
-      rows,
-      lessThanOrEqualTo(
-        find.byType(TrackerInfoItem, skipOffstage: false).evaluate().length,
-      ),
-    );
+    expect(rows, lessThanOrEqualTo(mounted));
 
     await teardownView(tester);
   });
@@ -1284,7 +1288,7 @@ void main() {
       closeTo(_listSize.height * (1 - snapSheetDetents.first), 1),
     );
     expect(
-      tester.getBottomLeft(find.byType(SizedSegmentedControl<int>)).dy,
+      tester.getBottomLeft(find.byType(SegmentedControl<int>)).dy,
       lessThan(_listSize.height),
     );
 

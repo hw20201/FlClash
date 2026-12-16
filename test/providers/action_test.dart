@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -18,6 +19,7 @@ import 'package:riverpod/riverpod.dart';
 
 import '../helpers/app_paths.dart';
 import '../helpers/core_mocks.dart';
+import '../helpers/database.dart';
 import '../helpers/test_profiles.dart';
 
 void main() {
@@ -68,7 +70,7 @@ void main() {
       );
 
       await expectLater(
-        container.read(profilesActionProvider.notifier).updateProfile(edited),
+        container.read(profilesActionProvider.notifier).saveProfile(edited),
         throwsA(anything),
       );
 
@@ -124,8 +126,9 @@ void main() {
         );
         addTearDown(container.dispose);
         final action = container.read(profilesActionProvider.notifier);
+        useTestDatabase();
 
-        await action.autoUpdateProfiles();
+        await container.read(resourcesActionProvider.notifier).autoUpdate();
         await action.updateProfiles();
 
         expect(container.read(profilesProvider), profiles);
@@ -134,6 +137,13 @@ void main() {
   });
 
   group('ScriptsAction', () {
+    setUp(() async {
+      final root = await Directory.systemTemp.createTemp('scripts_action');
+      addTearDown(() => root.delete(recursive: true));
+      await useAppPaths(root);
+      useTestDatabase();
+    });
+
     ProviderContainer scriptsContainer(
       Profile profile,
       _ApplyRecordingSetupAction setupAction,
@@ -142,7 +152,6 @@ void main() {
         overrides: [
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
           profilesProvider.overrideWith(() => TestProfiles([profile])),
-          scriptsProvider.overrideWith(_MemoryScripts.new),
           setupActionProvider.overrideWith(() => setupAction),
         ],
       );
@@ -158,61 +167,67 @@ void main() {
       url: url,
     );
 
-    test('putScript re-applies only a current profile running that script', () {
-      final profile = Profile.normal().copyWith(scriptId: 1);
-      final setupAction = _ApplyRecordingSetupAction();
-      final container = scriptsContainer(profile, setupAction);
-      final action = container.read(scriptsActionProvider.notifier);
+    test(
+      'saving re-applies only a current profile running that script',
+      () async {
+        final profile = Profile.normal().copyWith(scriptId: 1);
+        final setupAction = _ApplyRecordingSetupAction();
+        final container = scriptsContainer(profile, setupAction);
+        final action = container.read(scriptsActionProvider.notifier);
 
-      action.putScript(script(2));
-      expect(setupAction.applyCount, 0);
+        await db.database.scriptsDao.setAll([script(2), script(1)]);
+        await action.save('Second', 'two', id: 2);
+        expect(setupAction.applyCount, 0);
 
-      action.putScript(script(1));
-      expect(setupAction.applyCount, 1);
-      expect(container.read(scriptsProvider).value?.map((item) => item.id), [
-        2,
-        1,
-      ]);
+        await action.save('First', 'one', id: 1);
+        expect(setupAction.applyCount, 1);
+        expect(
+          (await db.database.scriptsDao.query().get()).map(
+            (item) => item.label,
+          ),
+          ['First', 'Second'],
+        );
 
-      container
-          .read(profilesProvider.notifier)
-          .put(profile.copyWith(scriptId: null));
-      action.putScript(script(1));
-      expect(setupAction.applyCount, 1);
-    });
+        container
+            .read(profilesProvider.notifier)
+            .put(profile.copyWith(scriptId: null));
+        await action.save('First', 'one', id: 1);
+        expect(setupAction.applyCount, 1);
+      },
+    );
 
-    test('deleteScript takes the script off every profile running it', () {
-      final current = Profile.normal(label: 'current').copyWith(scriptId: 1);
-      final other = Profile.normal(label: 'other').copyWith(scriptId: 1);
-      final unrelated = Profile.normal(
-        label: 'unrelated',
-      ).copyWith(scriptId: 2);
-      final setupAction = _ApplyRecordingSetupAction();
-      final container = scriptsContainer(current, setupAction);
-      container.read(profilesProvider.notifier).put(other);
-      container.read(profilesProvider.notifier).put(unrelated);
-      final action = container.read(scriptsActionProvider.notifier);
-      action.putScript(script(1));
-      action.putScript(script(2));
-      final appliesBefore = setupAction.applyCount;
+    test(
+      'deleteScript takes the script off every profile running it',
+      () async {
+        final current = Profile.normal(label: 'current').copyWith(scriptId: 1);
+        final other = Profile.normal(label: 'other').copyWith(scriptId: 1);
+        final unrelated = Profile.normal(
+          label: 'unrelated',
+        ).copyWith(scriptId: 2);
+        final setupAction = _ApplyRecordingSetupAction();
+        final container = scriptsContainer(current, setupAction);
+        container.read(profilesProvider.notifier).put(other);
+        container.read(profilesProvider.notifier).put(unrelated);
+        final action = container.read(scriptsActionProvider.notifier);
+        await db.database.scriptsDao.setAll([script(1), script(2)]);
+        final appliesBefore = setupAction.applyCount;
 
-      action.deleteScript(1);
+        await action.deleteScript(1);
 
-      expect(container.read(scriptsProvider).value?.map((item) => item.id), [
-        2,
-      ]);
-      expect(
-        {
-          for (final profile in container.read(profilesProvider))
-            profile.label: profile.scriptId,
-        },
-        {'current': null, 'other': null, 'unrelated': 2},
-      );
-      expect(setupAction.applyCount, appliesBefore + 1);
+        expect(await db.database.scriptsDao.ids().get(), [2]);
+        expect(
+          {
+            for (final profile in container.read(profilesProvider))
+              profile.label: profile.scriptId,
+          },
+          {'current': null, 'other': null, 'unrelated': 2},
+        );
+        expect(setupAction.applyCount, appliesBefore + 1);
 
-      action.deleteScript(2);
-      expect(setupAction.applyCount, appliesBefore + 1);
-    });
+        await action.deleteScript(2);
+        expect(setupAction.applyCount, appliesBefore + 1);
+      },
+    );
 
     test(
       'updateScript releases the updating key when the download fails',
@@ -228,7 +243,7 @@ void main() {
         );
 
         expect(container.read(isUpdatingProvider(remote.updatingKey)), isFalse);
-        expect(container.read(scriptsProvider).value, isEmpty);
+        expect(await db.database.scriptsDao.ids().get(), isEmpty);
         expect(setupAction.applyCount, 0);
       },
     );
@@ -885,10 +900,7 @@ void main() {
         await setupAction.updateConfig();
 
         expect(setupAction.authorizationRequestCount, 1);
-        expect(
-          container.read(authorizedTunEnableProvider),
-          TunAuthorizationState.authorized,
-        );
+        expect(container.read(tunAuthorizationStateProvider), isA<TunGrant>());
         expect(coreAction.lifecycleRestartCount, 1);
       },
     );
@@ -958,10 +970,7 @@ void main() {
       expect(applied, isTrue);
       expect(setupAction.authorizationRequestCount, 1);
       expect(coreAction.lifecycleRestartCount, 1);
-      expect(
-        container.read(authorizedTunEnableProvider),
-        TunAuthorizationState.authorized,
-      );
+      expect(container.read(tunAuthorizationStateProvider), isA<TunGrant>());
     });
 
     test('reopens authorization and propagates a failed restart', () async {
@@ -989,10 +998,7 @@ void main() {
         throwsA(same(_restartFailure)),
       );
 
-      expect(
-        container.read(authorizedTunEnableProvider),
-        TunAuthorizationState.none,
-      );
+      expect(container.read(tunAuthorizationStateProvider), isA<TunUnasked>());
     });
 
     test('asks once while an authorization request is pending', () async {
@@ -1010,16 +1016,13 @@ void main() {
       container.read(setupActionProvider);
 
       final first = setupAction.requestAdmin(true);
-      expect(
-        container.read(authorizedTunEnableProvider),
-        TunAuthorizationState.unauthorized,
-      );
+      expect(container.read(tunAuthorizationStateProvider), isA<TunAsking>());
 
-      expect(await setupAction.requestAdmin(true), isTrue);
+      expect(await setupAction.requestAdmin(true), isNull);
       expect(setupAction.authorizationRequestCount, 1);
 
       pending.complete(AuthorizeCode.success);
-      expect(await first, isFalse);
+      expect(await first, isNotNull);
     });
 
     test('a failed authorization leaves system DNS off and the tun setting '
@@ -1041,14 +1044,14 @@ void main() {
           .update((state) => state.copyWith.tun(enable: true));
       container.read(setupActionProvider);
 
-      expect(await setupAction.requestAdmin(true), isTrue);
+      expect(await setupAction.requestAdmin(true), isNull);
 
       expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
       expect(
         await setupAction.requestAdmin(
           container.read(patchClashConfigProvider).tun.enable,
         ),
-        isTrue,
+        isNull,
       );
       expect(setupAction.authorizationRequestCount, 1);
     });
@@ -1089,21 +1092,6 @@ class _ApplyRecordingSetupAction extends SetupAction {
   }
 }
 
-class _MemoryScripts extends Scripts {
-  @override
-  Stream<List<Script>> build() => Stream.value(const []);
-
-  @override
-  void put(Script script) {
-    state = AsyncData([...value.where((item) => item.id != script.id), script]);
-  }
-
-  @override
-  void del(int id) {
-    state = AsyncData([...value.where((item) => item.id != id)]);
-  }
-}
-
 class _TestSetupAction extends SetupAction {
   int setRunningCount = 0;
   int applyProfileCount = 0;
@@ -1112,23 +1100,26 @@ class _TestSetupAction extends SetupAction {
   Completer<void>? firstApplyCompleter;
 
   @override
-  Future<bool> setRunning(bool running, {bool initialize = false}) async {
-    setRunningCount++;
-    return setRunningResult;
-  }
+  Future<bool> setRunning(bool running, {bool initialize = false}) async =>
+      true;
 
   @override
-  Future<bool> applyProfile({
+  Future<SetupResult> runSetup({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
+    CoreRestart? restart,
   }) async {
+    if (preloadInvoke != null) {
+      setRunningCount++;
+      return setRunningResult ? SetupResult.applied : SetupResult.failed;
+    }
     applyProfileCount++;
     if (applyProfileCount == 1) {
       firstApplyStarted?.complete();
       await firstApplyCompleter?.future;
     }
-    return true;
+    return SetupResult.applied;
   }
 }
 
@@ -1168,15 +1159,16 @@ class _HandoffSetupAction extends _AuthorizationSetupAction {
   _HandoffSetupAction(super.authorizationResults);
 
   @override
-  Future<bool> applyProfile({
+  Future<SetupResult> runSetup({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
+    CoreRestart? restart,
   }) async {
-    if (!await requestAdmin(ref.read(patchClashConfigProvider).tun.enable)) {
-      return ref.read(coreActionProvider.notifier).restartCore();
-    }
-    return true;
+    final grant = await requestAdmin(
+      ref.read(patchClashConfigProvider).tun.enable,
+    );
+    return grant == null ? SetupResult.applied : SetupResult.failed;
   }
 }
 
@@ -1193,13 +1185,9 @@ class _RaceSetupAction extends SetupAction {
   }
 
   @override
-  Future<void> setCoreRunning(bool running) async {
+  Future<void> setListening(bool running) async {
     transitions.add(running);
-    if (running) {
-      await startCompleter?.future;
-    } else {
-      await stopCompleter?.future;
-    }
+    await (running ? startCompleter : stopCompleter)?.future;
   }
 
   @override
@@ -1216,14 +1204,15 @@ class _InitializingSetupAction extends _RaceSetupAction {
   }
 
   @override
-  Future<bool> applyProfile({
+  Future<SetupResult> runSetup({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
+    CoreRestart? restart,
   }) async {
     await _initializationCompleter.future;
     await preloadInvoke?.call();
-    return true;
+    return SetupResult.applied;
   }
 }
 

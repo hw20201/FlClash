@@ -1,6 +1,8 @@
 import 'package:fl_clash/core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/core_mocks.dart';
+
 StateChangedEvent _selected(
   int seq,
   String group,
@@ -19,22 +21,22 @@ StateChangedEvent _mode(
 }) => StateChangedEvent(
   seq: seq,
   origin: origin,
-  change: GeneralChange(mode: mode),
+  change: generalState(seq, general: generalSettings(mode: mode)),
 );
 
 GeneralStateDto _state(
   int seq, {
   Map<String, String> selections = const {},
   String mode = 'rule',
-}) => GeneralStateDto(
-  seq: seq,
-  general: GeneralChange(mode: mode),
+}) => generalState(
+  seq,
+  general: generalSettings(mode: mode),
   selections: selections,
 );
 
 List<String?> _modes(List<StateWrite> writes) => [
   for (final write in writes)
-    if (write case GeneralWrite(:final change)) change.mode,
+    if (write case GeneralWrite(:final general)) general.mode,
 ];
 
 List<SelectionWrite> _picks(List<StateWrite> writes) =>

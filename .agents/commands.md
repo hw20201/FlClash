@@ -3,9 +3,9 @@
 `make` is the entry point on macOS and Linux: `make help` lists every target with its variables, generated from the
 `##` comments in the `Makefile`, and `test/tool/makefile_test.dart` keeps the two in step. Each target only calls the
 command this file documents, so the logic stays in `tool/` and `xtask`; `make doctor` names a missing toolchain,
-`make check` is CI's `dart` job, `make core-gate` the Concord gate (without the `check-go`,
-`test-h2`, `cargo doc` and `check-commits` steps of Concord's full gate), and `make run` starts the safe mode build, the only
-kind a shared host may run.
+`make check` is CI's `dart` job, `make core-gate` the Concord gate (without the `check-go`, `test-h2`, `test-vendor`,
+`check-vendor-advisories`, `cargo doc` and `check-commits` steps of Concord's full gate), and `make run` starts the safe
+mode build, the only kind a shared host may run.
 
 ## Building
 
@@ -23,6 +23,7 @@ every build hook for the host:
 ```bash
 dart tool/package.dart                     # this host: dmg, exe + zip, or deb + AppImage + rpm
 dart tool/package.dart android             # every ABI; --arch arm64 for one
+dart tool/package.dart macos --arch amd64  # the Intel package, on an Apple Silicon Mac too
 dart tool/package.dart linux --dry-run --arch arm64   # names and steps only, any platform
 ```
 
@@ -35,13 +36,13 @@ and the hook drives `CoreBuilder` from the `setup_hooks` package in
 `plugins/setup/setup_hooks/`, which runs Concord's `cargo run -p xtask -- dist` for the Core and the Tailscale
 library and `cargo build` for the Helper. Each build publishes one set of artifacts into `libclash/<target>/`: `macos`,
 or Flutter's target platform such as `linux-x64` or `windows-arm64`; `libclash/<target>/current` names the set the
-platform build copies. Android's Core is `libconcord.so` with the JNI glue `libcore_jni.so` and the root-TUN helper
-`libtun.so`, which the `:core` Gradle module builds with its `cargoCore` task (dist per ABI, then the glue and the
-helper) before anything compiles against it; that needs `cargo` and `go` on `PATH` and the NDK from AGP. Flutter reruns
-the hook only when a file or directory the last dist read, the Helper, `setup_hooks` or the published set changes, and
-Cargo then decides what to rebuild. A build never removes a set, so every Core you build stays under
-`libclash/<target>/`, 45 to 60 MB a set; `flutter clean` leaves `libclash/` alone. Delete `libclash/<target>/` while no
-build runs to free the space or to clear a set the hook reports as changed; the next build publishes again.
+platform build copies. Android's Core is `libconcord.so` with the JNI glue `libcore_jni.so`,
+which the `:core` Gradle module builds with its `cargoCore` task (dist per ABI, then the glue) before anything compiles
+against it; that needs `cargo` and `go` on `PATH` and the NDK from AGP. Flutter reruns the hook only when a file or
+directory the last dist read, the Helper, `setup_hooks` or the published set changes, and Cargo then decides what to
+rebuild. A build never removes a set, so every Core you build stays under `libclash/<target>/`, 45 to 60 MB a set;
+`flutter clean` leaves `libclash/` alone. Delete `libclash/<target>/` while no build runs to free the
+space or to clear a set the hook reports as changed; the next build publishes again.
 
 Flutter hides the hook's output on success, so to see why the Core was or was
 not rebuilt read `.dart_tool/setup_build_cache/hook.log`; each invocation starts
@@ -90,7 +91,6 @@ Use the default Flutter SDK directly:
 
 ```bash
 flutter pub get
-flutter run
 flutter test
 ```
 
@@ -99,7 +99,7 @@ Use `flutter test`, not `dart test`, because models pull in Flutter types.
 A development build takes over the host exactly like a release: it creates the TUN device, sets the system proxy, on
 macOS registers the TUN as the system resolver, registers itself as the login item, and on Windows and Linux starts its
 Core through the shared privileged Helper, which stops the Core an installed FlClash is running. Only the data directory
-is kept apart, and only for some builds: a macOS debug build is `com.follow.clash.rs.debug` and an Android debug build `com.follow.clash.rs.dev`,
+is kept apart, and only for some builds: a macOS debug build is `com.follow.clash.debug` and an Android debug build `com.follow.clash.dev`,
 while profile and release builds, and every build on Windows and Linux, share the directory and preferences of the
 installed app. Safe mode keeps all of the host changes off and never opens the Core's listeners or external
 controller, so it does not compete with the installed app for the mixed, DNS, RESTful API and other loopback ports:
@@ -160,16 +160,15 @@ dart run tool/generate_status_icons.dart  # tray icons only, after editing statu
 `app.svg` is the app icon: `#base` is the plate, an Apple continuous-corner square whose 234 units map to the
 824 px plate of the macOS template; `#plate-fill` is its color over the whole square; `#art` is the glyph with its
 shadows, scaled by the `#mask` factor so it stands 596/824 of the plate; `#body` is the glyph's own colors, the part
-of `#art` that needs no plate under it. `generate_app_icons.dart` renders every app icon from those layers and keeps
-each platform's glyph at the size it had on `main`:
+of `#art` that needs no plate under it. `generate_app_icons.dart` renders every app icon from those layers.
 
 | Output | Layout |
 | --- | --- |
 | `assets/images/icon.png`, `assets/images/icon.ico`, `windows/runner/resources/app_icon.ico` | `#body` alone on a clear canvas, 98.2% of its height: Windows and Linux icons carry no plate |
 | macOS `Runner/AppIcon.icon` | `#plate-fill` and `#art` as two full-bleed layers with glass, specular and shadow off |
 | `site/icon.png`, the site's apple-touch icon | the same two layers flattened at 180 px: iOS rounds the corners and fills nothing in, so the image is opaque and square |
-| Android adaptive layers | `ic_launcher_plate` full bleed, `ic_launcher_art` inset so the glyph is 45.69 of 108 dp |
-| Android monochrome layer | the glyph paths at the same 45.69 dp |
+| Android adaptive layers | `ic_launcher_plate` full bleed as a vector drawable of the `#plate-fill` gradients, `ic_launcher_art` inset to center a 45.69 dp tall glyph inside the 66 dp safe circle on a 108 dp canvas |
+| Android monochrome layer | the glyph paths at the same 45.69 dp height |
 | Android TV foreground and TV launcher rasters | full bleed, glyph 70.12 of 108 dp |
 | Play Store image | full bleed, glyph 336 of 512 px |
 | Pre-O `ic_launcher` and `ic_launcher_round` | Android Studio's legacy frames: square 152 of 192 px, round 176, both with a 2 px shadow, showing the adaptive icon's visible 72 dp |
@@ -236,8 +235,8 @@ directory, which is also what CI runs; `tool/check_plugins.sh` does not descend 
 `.github/ISSUE_TEMPLATE/`; no workflow runs it, so run it after changing the script or a form.
 
 Native plugin code under `plugins/*/{linux,macos,windows}` is compiled by the CI `desktop` job, which runs
-`flutter build <platform> --debug` on every branch push, and by the release matrix on a tag; `tool/check_plugins.sh`
-only analyzes and tests the Dart side.
+`flutter build <platform> --debug` on every branch push to the public repository, and by the release matrix on a tag;
+`tool/check_plugins.sh` only analyzes and tests the Dart side.
 
 Root `flutter test` only discovers the root package's `test/` directory by default. Include bundled plugin Dart tests by passing paths explicitly, or run `flutter test` from that plugin package directory, or run `bash tool/check_plugins.sh` to analyze and test every plugin package the way CI does. Native plugin tests under platform folders are not run by `flutter test`.
 
@@ -265,12 +264,13 @@ What those suites own:
 - `test/providers/system_action_test.dart`: ordered, idempotent exit cleanup and watchdog behavior.
 - `test/views/dashboard/live_status_test.dart`: 1,500-millisecond starting presentation hold
   (`HeldCoreStatus.minimumStart`), immediate failure display, the order of the live status deck, where it sits, a list
-  opening in place, config warnings, and the confirmation before a force restart.
+  opening in place, services that did not start, config warnings, and the confirmation before a force restart.
 
 ## Native Component Verification
 
-`plugins/rust_api/rust` is checked the same way as the Helper below; `make rust-check` runs both crates' format
-checks and tests as CI does. Tests under `cfg(target_os = "linux")` compile and run only on Linux:
+`plugins/rust_api/rust` is checked the same way as the Helper below; `make rust-check` runs the format checks and
+tests of both and of the Android JNI glue in `android/core/jni`, as CI does. Tests under `cfg(target_os = "linux")`
+compile and run only on Linux:
 
 ```bash
 cargo fmt --manifest-path plugins/rust_api/rust/Cargo.toml -- --check
@@ -299,10 +299,10 @@ export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
 ./gradlew :app:compileDebugKotlin
 ```
 
-Run the JVM unit tests of `:common`, `:service` and `:app` as the CI `android` job does. No test loads the Core or
-the Flutter build, but `:core` builds the Concord library, so `cargo`, the pinned toolchain and the NDK are needed and
-one ABI is built. `android/gradlew` and `android/local.properties` are ignored by git; CI copies the wrapper from
-Flutter's cache and writes the SDK paths, and a checkout without them needs the same:
+Run the JVM unit tests of `:common`, `:service`, `:app` and `:core` as the CI `android` job does. No test loads the
+Core or the Flutter build, but `:core` builds the Concord library, so `cargo`, the pinned toolchain and the NDK are
+needed and one ABI is built. `android/gradlew` and `android/local.properties` are ignored by git; CI copies the
+wrapper from Flutter's cache and writes the SDK paths, and a checkout without them needs the same:
 
 ```bash
 cd android
@@ -310,7 +310,7 @@ flutter_root="$(flutter --version --machine | jq -r .flutterRoot)"
 test -f gradlew || { cp -R "$flutter_root/bin/cache/artifacts/gradle_wrapper/." . && chmod +x gradlew; }
 test -f local.properties ||
   printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$flutter_root" "${ANDROID_HOME:?the Android SDK}" > local.properties
-./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest \
+./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest :core:testDebugUnitTest \
   -Ptarget-platform=android-arm64 -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug
 ```
 
@@ -350,8 +350,8 @@ do not `cargo clean` a tree someone else is building. Release uses fat LTO, so b
 the question. Run `cargo` with `CARGO_INCREMENTAL=0` and without a stale `all_proxy`.
 
 CI runs the `rust-core` job in `build.yaml`, and `concord/.github/workflows/ci.yaml` runs Concord's own gate inside the
-Concord repository, with its own `CORE_MAX_BYTES`. The first checks the public `hw20201/concord` submodule out into `concord/` without a token and
-is not a release gate: `upload` does not wait for it.
+Concord repository, with its own `CORE_MAX_BYTES`. The first checks the public `concord-net/concord` submodule out into
+`concord/` without a token, and `upload` waits for it before publishing a release.
 
 ## Changelog And Release
 
@@ -380,14 +380,14 @@ dart run tool/changelog.dart release --version X.Y.Z
 # edit changelog.json, then:
 dart run tool/changelog.dart markdown
 dart run tool/changelog.dart verify
-git commit -am "chore(release): vX.Y.Z"
+git add CHANGELOG.md changelog.json pubspec.yaml
+git commit -m "chore(release): vX.Y.Z"
 git tag vX.Y.Z
 git push origin main && git push origin vX.Y.Z
 ```
 
 The tag decides the version, not a commit. A release tag is `vX.Y.Z`, `vX.Y.Z-pre.N`, or `vX.Y.Z-pre.N+M`, where `+M`
-rebuilds prerelease N after a fix, or `vX.Y.Z-rs.N[+M]`, which releases the Concord build exactly as a pre tag does;
-the `version` job rejects any other `v*` tag. It writes `X.Y.Z` from the tag into
+rebuilds prerelease N after a fix; the `version` job rejects any other `v*` tag. It writes `X.Y.Z` from the tag into
 `pubspec.yaml` for the build and upload jobs, with a build number of the tag run's UTC `YYYYMMDDHH`, raised above the
 committed one when that is not already larger, because Android refuses an update with a lower versionCode. The app's
 version name stays `X.Y.Z` for a prerelease too, so the packager hands the build its tag as `RELEASE_TAG`, and the
@@ -406,7 +406,6 @@ the patch when pubspec still names an already tagged one), prints the notes the 
 tool/release.sh pre --dry-run            # plan and notes, changes nothing
 tool/release.sh pre --push               # tag vX.Y.Z-pre.N on HEAD, push; no commit
 tool/release.sh pre --rebuild --push     # tag vX.Y.Z-pre.N+M on HEAD after a fix
-tool/release.sh rs --push                # tag vX.Y.Z-rs.N on HEAD (the rs branch), push; no commit
 tool/release.sh stable --push            # changelog, pause for edits, chore(release) commit, tag, push
 ```
 
@@ -462,8 +461,8 @@ counting only releases whose checksum file is uploaded. Once the API's unauthent
 back to `releases.atom`, which is not counted but carries no notes and lists bare tags too, so a tag counts there only
 after a HEAD request finds its checksum file.
 
-The rs line publishes only `-rs.N` prereleases, so it hides the channel and always reads the list, where its line
-is the rs releases alone.
+The `-rs.N` releases the Concord preview published stay on GitHub. Semver ranks `rs` above `pre`, so the update check,
+the packager and the prerelease prune skip every prerelease that is not `pre.N` (`ReleaseVersion.isPublished`).
 
 ### Release File Names
 
@@ -592,14 +591,22 @@ Release builds run only for `v*` tag pushes; pull requests trigger nothing.
 Root analysis excludes `plugins/**`, and root tests do not discover nested
 plugin packages, so parallel jobs validate the rest from their own package
 directories: `plugins` (local Flutter packages and the setup build tool), `android` (JVM unit tests
-for `:common`, `:service` and `:app`, with the Flutter compile tasks excluded
-and the Core built for one ABI), `rust` (both crates), `rust-core` (the Concord
-workspace), and a
+for `:common`, `:service`, `:app` and `:core`, with the Flutter compile tasks
+excluded and the Core built for one ABI), `rust` (the Helper, `rust_api` and the
+JNI glue), `rust-core` (the Concord workspace), and a
 Windows runner for the helper's `windows-service` feature. On branch pushes a
 `desktop` job also compiles a debug build per desktop platform; a tag skips it,
 since its release matrix compiles the same native code. Release builds run only
 in the public repository and start alongside the checks; `upload` publishes
-only once every build and every check job passes.
+only once every build and every check job passes. Both macOS packages are built
+on the Apple Silicon runner, the Intel one cross-compiled, because an Intel
+runner takes about four times as long.
+
+A tag runs the checks again for a commit whose branch push already ran them, and
+builds from scratch: the push makes only debug desktop bundles, while a release
+package carries the tag's version, `RELEASE_TAG` and the signing keys. The
+release does not wait on that other run, which would add a way to fail and would
+not publish any sooner, since the checks finish before the slowest build.
 
 `bash tool/check_plugins.sh` is that plugin gate, and CI runs the same script.
 It discovers every `plugins/*/pubspec.yaml`, analyzes each package, and runs
@@ -613,9 +620,14 @@ repository holds 10 GB before evicting the least recently used entries. Every re
 reads from, so `BRANCH_CACHE` turns caching off in tag runs, whose entries would evict what `main` saved. Release
 builds therefore start cold; branch runs, chiefly `main`, keep the caches.
 
+The release matrix has no `Swatinem/rust-cache` even to restore: it could only read what `main` saved, which GitHub
+drops after seven days unused; no job on `main` saves a release build of most of its targets, among them all three ABIs
+of the Android job, which takes longest; entries for every target would not fit beside the others in the 10 GB; and the
+Core's fat LTO link runs again whatever is cached.
+
 - `Swatinem/rust-cache` keys each entry on its `workspaces` and `key`, and the branch jobs save only when
   `BRANCH_CACHE` is on; `desktop` adds a per-platform `key` to get an entry of its own.
-- setup-gradle writes only on the default branch unless told otherwise, so `android` lets `dev` write as well. Its
+- setup-gradle writes only on the default branch unless told otherwise, so `android` lets `pre` write as well. Its
   entries are keyed by job, which is one more reason the release build gains nothing from caching.
 - setup-go caches the Go build and module caches by default; its shared step passes `cache: BRANCH_CACHE`, so a
   release builds the Tailscale library from an empty cache.

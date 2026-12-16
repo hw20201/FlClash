@@ -31,10 +31,6 @@ object ServiceController {
         onLost = ServiceState.machine::handleBindingLost,
     )
 
-    fun sendFrame(data: ByteArray): Result<Unit> = runCatching {
-        Core.sendFrame(data)
-    }
-
     suspend fun quickSetup(
         initParams: String,
         setupParams: String,
@@ -45,12 +41,7 @@ object ServiceController {
                 continuation.resume(result)
             }
         }
-    }
-
-    fun setEventListener(callback: ((ByteArray) -> Unit)?): Result<Unit> = runCatching {
-        Core.updateEventListener(callback)
-    }
-}
+    }}
 
 private fun createAndroidServiceSystem(): ServiceSystem = object : ServiceSystem {
     override suspend fun bind(mode: ServiceMode, onLost: (String) -> Unit): ServiceBinding {

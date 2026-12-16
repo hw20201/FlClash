@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/core/api/mapping.dart';
@@ -11,6 +11,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+
+part 'task_mesh.dart';
 
 Future<T> decodeJSONTask<T>(String data) async {
   return compute<String, T>(_decodeJSON, data);
@@ -69,6 +71,7 @@ ClashConfig _buildClashConfig(Map<String, dynamic> configMap) {
 typedef ConfigCounts = ({int groups, int proxies, int rules});
 
 typedef RealProfile = ({
+  String? via,
   String yaml,
   String md5,
   ConfigCounts counts,
@@ -178,6 +181,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
       key.toMd5(),
     );
   }
+}
 
   void confineProviders(String section, String type) {
     final providers = rawConfig[section];
@@ -296,7 +300,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   rawConfig['mitm'] = {
     ...realPatchConfig.mitm.coreJson(
       MitmRules(hostname: realPatchConfig.mitm.hostname),
-      isAndroid: os == 'android',
     ),
     if (realPatchConfig.mitm.enable) ...{
       'modules': [
@@ -446,6 +449,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   return (
     yaml: yaml,
     md5: yaml.toMd5(),
+    via: via,
     counts: configCountsOf(rawConfig),
     overlay: data.keepOverlay ? Map<String, dynamic>.from(rawConfig) : null,
   );

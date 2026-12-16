@@ -97,7 +97,7 @@ class RouteState {
 }
 
 /// The route a probe answer was produced under: the Core's counters when it
-/// started, the host's when it was sent, and the connections it made.
+/// started and the host's when it was sent.
 @immutable
 class RouteStamp {
   const RouteStamp({
