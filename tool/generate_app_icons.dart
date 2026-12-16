@@ -13,12 +13,11 @@ const _runningGlyphs = [
   'assets_source/images/icon/glyph.svg',
   'assets_source/images/icon/status_2.svg',
 ];
-const _runningGradients = {'fill': 'face', 'sheen': 'sheen', 'pearl': 'pearl'};
+const _runningGradients = {'fill': 'face'};
 const _serviceIcon = 'android/service/src/main/res/drawable/ic_service.xml';
 
 // Phone and TV glyph heights use dp on a 108 dp canvas. The phone glyph must
 // fit inside the 66 dp safe circle. The Play Store height uses px on a 512 px canvas.
-const _bareGlyphHeightShare = 0.982;
 const _phoneGlyphDp = 45.69;
 const _tvGlyphDp = 70.12;
 const _playGlyphPx = 336.0;
@@ -51,14 +50,14 @@ Future<void> main() async {
   try {
     await out.png(
       'assets/images/icon.png',
-      icon.document(1024, 1024, icon.bare(1024)),
+      icon.document(1024, 1024, icon.plated(1024)),
     );
     final ico = buildIco([
       for (final size in icoSizes)
         IcoEntry(
           size: size,
           png: await out.render(
-            icon.document(size, size, icon.bare(size.toDouble())),
+            icon.document(size, size, icon.plated(size.toDouble())),
           ),
         ),
     ]);
@@ -533,8 +532,13 @@ final class _AppIcon {
   String art(double height, double centerX, double centerY) =>
       _placed('art', height, centerX, centerY);
 
-  String bare(double size) =>
-      _placed('body', size * _bareGlyphHeightShare, size / 2, size / 2);
+  String plated(double size) {
+    final k = size / 234;
+    return '<g transform="matrix($k 0 0 $k ${-3 * k} ${-3 * k})" '
+        'clip-path="url(#plate)"><use xlink:href="#plate-fill"/>'
+        '<use xlink:href="#base" fill="none" stroke="url(#rim)" '
+        'stroke-width="2"/><use xlink:href="#art"/></g>';
+  }
 
   String _placed(String id, double height, double centerX, double centerY) {
     final k = height / glyphHeight;
