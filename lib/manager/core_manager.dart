@@ -14,6 +14,7 @@ import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
+import 'package:fl_clash/providers/actions/setup_tun.dart';
 
 class CoreManager extends ConsumerStatefulWidget {
   final Widget child;

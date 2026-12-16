@@ -34,6 +34,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' show basename, basenameWithoutExtension, join;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:fl_clash/providers/actions/setup_runtime.dart';
+import 'package:fl_clash/providers/actions/setup.dart';
+import 'package:fl_clash/views/theme_color.dart';
+import 'package:fl_clash/providers/actions/setup_apply.dart';
+import 'package:fl_clash/providers/actions/setup_restart.dart';
 
 part 'actions/common.dart';
 part 'actions/setup.dart';

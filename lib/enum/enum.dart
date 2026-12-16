@@ -433,6 +433,8 @@ enum EditorFontSize {
 
 enum AuthorizeCode { none, success, error, insecureInstallDir }
 
+enum TunAuthorizationState { none, authorized, unauthorized }
+
 enum FunctionTag {
   scriptNotification,
   updateConfig,
@@ -440,10 +442,12 @@ enum FunctionTag {
   applyProfile,
   savePreferences,
   changeProxy,
+  updateDelay,
   autoLaunch,
   logs,
   requests,
   dnsQueries,
+  loadedProvider,
   saveSharedFile,
   suspend,
   coreErrorNotifier,

@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'icon.dart';
 import 'members.dart';
+import 'package:fl_clash/models/custom_profile_issues.dart';
 
 const _defaultEmptyFallback = 'COMPATIBLE';
 

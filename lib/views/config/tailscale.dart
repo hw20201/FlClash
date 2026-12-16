@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'tailscale_devices.dart';
+import 'package:fl_clash/providers/actions/setup_apply.dart';
 
 part 'tailscale_status.dart';
 

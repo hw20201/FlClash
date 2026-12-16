@@ -23,6 +23,8 @@ import 'core.dart';
 import 'database.dart';
 import 'mitm.dart';
 import 'package:fl_clash/providers/tailnet.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 
 part 'generated/state.g.dart';
 part 'state/proxies.dart';
@@ -31,3 +33,4 @@ part 'state/system.dart';
 part 'state/theme.dart';
 part 'state/profile.dart';
 part 'state/custom.dart';
+part 'state/custom_import.dart';

@@ -2,15 +2,22 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_clash/common/compute.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/common/mitm_network.dart';
+import 'package:fl_clash/common/string.dart';
 import 'package:fl_clash/core/api/mapping.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+import 'package:fl_clash/providers/actions/setup_apply.dart';
+import 'package:fl_clash/common/iterable.dart';
+import 'package:fl_clash/common/snowflake.dart';
+import 'package:fl_clash/common/file.dart';
+import 'package:fl_clash/common/path.dart';
 
 part 'task_mesh.dart';
 
@@ -181,7 +188,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
       key.toMd5(),
     );
   }
-}
 
   void confineProviders(String section, String type) {
     final providers = rawConfig[section];

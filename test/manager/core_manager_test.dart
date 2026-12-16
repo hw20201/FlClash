@@ -27,6 +27,8 @@ import '../helpers/core_mocks.dart';
 import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/test_app.dart';
+import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/bootstrap.dart';
 
 const _nullProfileSetupState = SetupState(
   profileId: null,

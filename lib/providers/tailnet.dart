@@ -17,6 +17,7 @@ import 'app.dart';
 import 'config.dart';
 import 'core.dart';
 import 'state.dart';
+import 'package:fl_clash/providers/actions/setup_apply.dart';
 
 part 'generated/tailnet.g.dart';
 

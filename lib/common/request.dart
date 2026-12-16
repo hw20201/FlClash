@@ -17,6 +17,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' show join;
+import 'package:fl_clash/state.dart';
 
 class Request {
   static const _releasesPerPage = 100;
