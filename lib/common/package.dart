@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'constant.dart';
+
 extension PackageInfoExtension on PackageInfo {
   String get ua => [
-    '$appName/v$version',
+    '$productName/v$version',
     'clash-verge',
     'Platform/${Platform.operatingSystem}',
   ].join(' ');

@@ -136,6 +136,13 @@ void main() {
     password: 'second-password',
   );
 
+  test('backups stay separate from a FlClash installation', () {
+    final client = DAVClient(firstProps);
+
+    expect(client.root, '/$sideBySideName');
+    expect(client.backupFile, '/$sideBySideName/${firstProps.fileName}');
+  });
+
   test('latest DAV connectivity check wins', () async {
     final firstResult = Completer<bool>();
     final secondResult = Completer<bool>();

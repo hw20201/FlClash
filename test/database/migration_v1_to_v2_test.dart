@@ -1111,7 +1111,10 @@ void main() {
       expect(_userVersion(raw), 28);
       final profile = (await database.profilesDao.get(1))!;
       expect(profile.label, 'Kept');
-      expect(profile.hiddenGroupNames, layout == 'upstream' ? <String>{} : {'Select', 'Stale'});
+      expect(
+        profile.hiddenGroupNames,
+        layout == 'upstream' ? <String>{} : {'Select', 'Stale'},
+      );
       expect(profile.trustInbounds, layout != 'fork');
     });
   }

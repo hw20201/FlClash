@@ -1,0 +1,315 @@
+name: android-apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Android package to build
+        type: choice
+        default: release
+        options:
+          - release
+          - debug
+          - both
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    if: inputs.build_type == 'debug' || inputs.build_type == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: false
+
+      - name: Set up Go for Concord
+        uses: ./.github/actions/setup-concord-go
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Set up Android NDK
+        uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+          link-to-sdk: true
+
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+
+      - name: Point Flutter at the r28c NDK
+        env:
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          {
+            echo "flutter.sdk=$FLUTTER_ROOT"
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "ndk.dir=$NDK_PATH"
+          } > android/local.properties
+
+      - name: Install host clang and libclang for Rust bindgen
+        run: |
+          set -euo pipefail
+          library=$(find /usr/lib/llvm-*/lib -maxdepth 1 -name 'libclang.so*' -print 2>/dev/null | sort -V | tail -n 1 || true)
+          packages=()
+          [[ -n "$library" ]] || packages+=(libclang-dev)
+          [[ -x /usr/bin/clang ]] || packages+=(clang)
+          if [[ ${#packages[@]} -gt 0 ]]; then
+            sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+            sudo apt-get install -y "${packages[@]}"
+            library=$(find /usr/lib/llvm-*/lib -maxdepth 1 -name 'libclang.so*' -print | sort -V | tail -n 1)
+          fi
+          test -n "$library" && test -f "$library"
+          echo "LIBCLANG_PATH=$(dirname "$library")" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned CA certificates
+        run: |
+          bundle=concord/assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/cacert-2026-09-25.pem"
+          echo "a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505  $bundle" | sha256sum -c -
+
+      - name: Install dependencies
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: flutter pub get
+
+      - name: Install stable debug keystore
+        env:
+          FLOWCAT_DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${FLOWCAT_DEBUG_KEYSTORE_B64:-}" ]]; then
+            echo "DEBUG_KEYSTORE secret is not set; refusing to build with a throwaway debug key" >&2
+            exit 1
+          fi
+          printf '%s' "$FLOWCAT_DEBUG_KEYSTORE_B64" | base64 --decode > android/app/debug.keystore
+          test -s android/app/debug.keystore
+          keytool -list -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey | grep -i 'SHA256'
+
+      - name: Build debug APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: Verify debug APK signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print -quit)"
+          test -x "$signer"
+          certs="$("$signer" verify --print-certs "$apk")"
+          echo "$certs"
+          fingerprint="$(echo "$certs" | tr -d ':' | tr '[:upper:]' '[:lower:]' | grep -o 'f920dad082df454664344137e8d134c4659f4dce1468c2ee896cf867a66b60e0' || true)"
+          if [[ -z "$fingerprint" ]]; then
+            echo "Debug APK is not signed with the stable debug key" >&2
+            exit 1
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowcat-baseline-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove debug signing material
+        if: always()
+        shell: bash
+        run: rm -f android/app/debug.keystore
+
+  android-release:
+    if: inputs.build_type == '' || inputs.build_type == 'release' || inputs.build_type == 'both'
+    runs-on: ubuntu-latest
+    environment: flowcat-signing
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: false
+
+      - name: Set up Go for Concord
+        uses: ./.github/actions/setup-concord-go
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Set up Android NDK
+        uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+          link-to-sdk: true
+
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+
+      - name: Point Flutter at the r28c NDK
+        env:
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          {
+            echo "flutter.sdk=$FLUTTER_ROOT"
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "ndk.dir=$NDK_PATH"
+          } > android/local.properties
+
+      - name: Install host clang and libclang for Rust bindgen
+        run: |
+          set -euo pipefail
+          library=$(find /usr/lib/llvm-*/lib -maxdepth 1 -name 'libclang.so*' -print 2>/dev/null | sort -V | tail -n 1 || true)
+          packages=()
+          [[ -n "$library" ]] || packages+=(libclang-dev)
+          [[ -x /usr/bin/clang ]] || packages+=(clang)
+          if [[ ${#packages[@]} -gt 0 ]]; then
+            sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+            sudo apt-get install -y "${packages[@]}"
+            library=$(find /usr/lib/llvm-*/lib -maxdepth 1 -name 'libclang.so*' -print | sort -V | tail -n 1)
+          fi
+          test -n "$library" && test -f "$library"
+          echo "LIBCLANG_PATH=$(dirname "$library")" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned CA certificates
+        run: |
+          bundle=concord/assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/cacert-2026-09-25.pem"
+          echo "a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505  $bundle" | sha256sum -c -
+
+      - name: Install dependencies
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: flutter pub get
+
+      - name: Configure Android release signing
+        env:
+          FLOWCAT_KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          FLOWCAT_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          FLOWCAT_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          FLOWCAT_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in FLOWCAT_KEYSTORE_B64 FLOWCAT_KEY_ALIAS FLOWCAT_STORE_PASSWORD FLOWCAT_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then echo "Missing signing secret: $name" >&2; exit 1; fi
+          done
+          install -d -m 700 "$RUNNER_TEMP/flowcat-signing"
+          printf '%s' "$FLOWCAT_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/flowcat-signing/flowcat-release.jks"
+          test -s "$RUNNER_TEMP/flowcat-signing/flowcat-release.jks"
+          install -m 600 "$RUNNER_TEMP/flowcat-signing/flowcat-release.jks" android/app/keystore.jks
+          {
+            printf 'storePassword=%s\n' "$FLOWCAT_STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$FLOWCAT_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$FLOWCAT_KEY_PASSWORD"
+          } >> android/local.properties
+          fingerprint=$(keytool -exportcert -keystore android/app/keystore.jks -storepass:env FLOWCAT_STORE_PASSWORD -alias "$FLOWCAT_KEY_ALIAS" | sha256sum | cut -d ' ' -f 1)
+          echo "FLOWCAT_RELEASE_CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=APP_ENV=stable
+
+      - name: Verify and stage release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, struct, subprocess, zipfile
+
+          apk = pathlib.Path('build/app/outputs/flutter-apk/app-arm64-v8a-release.apk')
+          mapping = pathlib.Path('build/app/outputs/mapping/release/mapping.txt')
+          tools = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0'
+          certs = subprocess.check_output([str(tools / 'apksigner'), 'verify', '--verbose', '--print-certs', str(apk)], text=True)
+          fingerprints = re.findall(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', certs)
+          expected = os.environ['FLOWCAT_RELEASE_CERT_SHA256'].lower()
+          assert fingerprints and {value.lower() for value in fingerprints} == {expected}, 'Release certificate mismatch'
+          badging = subprocess.check_output([str(tools / 'aapt'), 'dump', 'badging', str(apk)], text=True)
+          package = re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
+          assert package and package[1] == 'io.github.hw20201.flowcat', 'Unexpected application ID'
+          assert 'application-debuggable' not in badging, 'Release is debuggable'
+          version = re.search(r'^version:\s*([^+\s]+)\+(\d+)', pathlib.Path('pubspec.yaml').read_text(), re.M)
+          assert package[3] == version[1] and int(package[2]) == int(version[2]), 'Unexpected package version'
+          with zipfile.ZipFile(apk) as archive:
+              libraries = [name for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')]
+              abis = sorted({name.split('/')[1] for name in libraries})
+              assert abis == ['arm64-v8a'], f'Unexpected ABIs: {abis}'
+              packaged = {pathlib.PurePosixPath(name).name for name in libraries}
+              required = {'libapp.so', 'libflutter.so', 'libconcord.so', 'libconcord_tsnet.so', 'libcore_jni.so', 'libtun.so'}
+              assert required <= packaged, f'Missing native libraries: {sorted(required - packaged)}'
+              for name in libraries:
+                  header = archive.read(name)[:20]
+                  assert header[:5] == b'\x7fELF\x02' and struct.unpack('<H', header[18:20])[0] == 183, f'Unexpected ELF: {name}'
+          assert mapping.is_file() and mapping.stat().st_size > 0, 'Missing R8 mapping'
+          sha256 = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          dist = pathlib.Path('dist/release')
+          dist.mkdir(parents=True, exist_ok=True)
+          target = dist / f'FlowCat-{package[3]}-{package[2]}-android-arm64-r8.apk'
+          shutil.copy2(apk, target)
+          (dist / 'SHA256SUMS').write_text(f'{sha256(target)}  {target.name}\n')
+          info = {'commit': os.environ['GITHUB_SHA'], 'run_url': f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}", 'package': package[1], 'version_name': package[3], 'version_code': int(package[2]), 'abis': abis, 'native_libraries': libraries, 'apk_sha256': sha256(target), 'certificate_sha256': expected, 'mapping_sha256': sha256(mapping), 'r8': True, 'shrink_resources': True, 'submodules': subprocess.check_output(['git', 'submodule', 'status'], text=True).splitlines()}
+          (dist / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n')
+          print(json.dumps(info, indent=2))
+          PY
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowcat-release-arm64-r8
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowcat-release-r8-mapping
+          path: build/app/outputs/mapping/release/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Remove signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f android/app/keystore.jks "$RUNNER_TEMP/flowcat-signing/flowcat-release.jks"
+          if [[ -f android/local.properties ]]; then
+            sed -i '/^storePassword=/d;/^keyAlias=/d;/^keyPassword=/d' android/local.properties
+          fi

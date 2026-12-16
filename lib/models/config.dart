@@ -186,6 +186,7 @@ const _legacyDashboardWidgets = {
   'requests': DashboardWidget.connectionStats,
   'dnsQueries': DashboardWidget.connectionStats,
   'trafficUsage': DashboardWidget.networkSpeed,
+  'trafficHistory': DashboardWidget.usageToday,
 };
 
 const _retiredDashboardWidgets = {

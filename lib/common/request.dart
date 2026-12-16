@@ -112,6 +112,7 @@ class Request {
     UpdateChannel channel, {
     required String installedVersion,
   }) async {
+    if (!rsReleasesOnGitHub) return null;
     final release = await newestRelease(channel);
     final remote = ReleaseVersion.tryParse(release['tag_name'] as String);
     final installed = installedReleaseVersion(installedVersion);

@@ -1,0 +1,39 @@
+name: Set up Concord Go
+description: Install and verify Concord's pinned Go toolchain for Tailscale.
+inputs:
+  cache:
+    description: Cache Go modules and build output.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Read the Go toolchain pin
+      id: pin
+      shell: bash
+      run: |
+        set -euo pipefail
+        pin=$(awk '$1 == "toolchain" { sub(/\r$/, "", $2); print $2 }' concord/crates/tsnet/go/go.mod)
+        if [[ ! "$pin" =~ ^go[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          printf 'Expected one exact Go toolchain pin, found %q\n' "$pin" >&2
+          exit 1
+        fi
+        printf 'version=%s\n' "${pin#go}" >> "$GITHUB_OUTPUT"
+
+    - name: Install Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: ${{ steps.pin.outputs.version }}
+        cache: ${{ inputs.cache }}
+        cache-dependency-path: concord/crates/tsnet/go/go.sum
+
+    - name: Verify the installed Go compiler
+      shell: bash
+      env:
+        EXPECTED_GO: go${{ steps.pin.outputs.version }}
+      run: |
+        set -euo pipefail
+        actual=$(GOTOOLCHAIN=local go env GOVERSION)
+        if [[ "$actual" != "$EXPECTED_GO" ]]; then
+          printf 'Concord needs %s, but PATH resolves %s\n' "$EXPECTED_GO" "$actual" >&2
+          exit 1
+        fi

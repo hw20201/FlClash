@@ -228,6 +228,26 @@ void main() {
     });
   });
 
+  test('the RS build leaves automatic upstream updates disabled', () async {
+    var requested = false;
+    final request = Request()
+      ..dio.httpClientAdapter = _HostAdapter({
+        'api.github.com': () {
+          requested = true;
+          return ResponseBody.fromString('{}', 200);
+        },
+      });
+
+    expect(
+      await request.checkForUpdate(
+        UpdateChannel.stable,
+        installedVersion: '0.9.6',
+      ),
+      isNull,
+    );
+    expect(requested, isFalse);
+  });
+
   group('newestRelease', () {
     ResponseBody json(Object body, [int status = 200]) {
       return ResponseBody.fromString(

@@ -404,7 +404,7 @@ final class StoreActionProvider extends $NotifierProvider<StoreAction, void> {
   }
 }
 
-String _$storeActionHash() => r'9e6251e2ee175210da67e8a229aea06e7c4b5aaa';
+String _$storeActionHash() => r'd8e76508eb7082d7e8c080b41f4966510a95a293';
 
 abstract class _$StoreAction extends $Notifier<void> {
   void build();

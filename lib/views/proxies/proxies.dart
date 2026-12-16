@@ -131,7 +131,11 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   Widget _buildGroupVisibilityAction(IconButtonData data) =>
       _GroupVisibilityAnchor(
         targetBuilder: (open) => AppBarActionButton(
-          data: data.copyWith(
+          data: IconButtonData(
+            glyph: data.glyph,
+            tooltip: data.tooltip,
+            isLoading: data.isLoading,
+            isSelected: data.isSelected,
             onPressed: data.onPressed == null || data.isLoading ? null : open,
           ),
         ),
