@@ -37,13 +37,12 @@ class Profiles extends Table {
 
   BoolColumn get autoUpdate => boolean()();
 
+  BoolColumn get trustInbounds =>
+      boolean().withDefault(const Constant(false))();
+
   TextColumn get selectedMap => text().map(const StringMapConverter())();
 
   TextColumn get unfoldSet => text().map(const StringSetConverter())();
-
-  TextColumn get hiddenGroupNames => text()
-      .map(const StringSetConverter())
-      .withDefault(const Constant('[]'))();
 
   IntColumn get order => integer().nullable()();
 
@@ -155,15 +154,6 @@ class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
       .readable((row) => row.toProfile(), where: (t) => t.id.equals(id))
       .getSingleOrNull();
 
-  Future<void> updateHiddenGroupNames(
-    int profileId,
-    Set<String> hiddenGroupNames,
-  ) async {
-    await (update(profiles)..where((t) => t.id.equals(profileId))).write(
-      ProfilesCompanion(hiddenGroupNames: Value(hiddenGroupNames)),
-    );
-  }
-
   Selectable<String> fileNames() => ids().map((id) => '$id.yaml');
 
   void setAllWithBatch(Batch batch, Iterable<Profile> profiles) {
@@ -191,9 +181,9 @@ extension RawProfilExt on RawProfile {
       autoUpdateDuration: Duration(milliseconds: autoUpdateDurationMillis),
       subscriptionInfo: subscriptionInfo,
       autoUpdate: autoUpdate,
+      trustInbounds: trustInbounds,
       selectedMap: selectedMap,
       unfoldSet: unfoldSet,
-      hiddenGroupNames: hiddenGroupNames,
       scriptId: scriptId,
       exitTargets: exitTargets ?? const {},
       order: order,
@@ -215,9 +205,9 @@ extension ProfilesCompanionExt on Profile {
       autoUpdateDurationMillis: autoUpdateDuration.inMilliseconds,
       subscriptionInfo: Value(subscriptionInfo),
       autoUpdate: autoUpdate,
+      trustInbounds: Value(trustInbounds),
       selectedMap: selectedMap,
       unfoldSet: unfoldSet,
-      hiddenGroupNames: Value(hiddenGroupNames),
       extendType: scriptId == null ? 'standard' : 'script',
       scriptId: Value(scriptId),
       exitTargets: Value(exitTargets),

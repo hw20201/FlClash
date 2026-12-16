@@ -32,6 +32,7 @@ final class RpcCoreApi implements CoreApi {
     Object? params,
     Duration? timeout,
     int? generation,
+    Future<void>? abort,
   }) {
     return client.call<T>(
       method,
@@ -39,6 +40,7 @@ final class RpcCoreApi implements CoreApi {
       decode: decode,
       timeout: timeout,
       generation: generation,
+      abort: abort,
     );
   }
 
@@ -69,8 +71,11 @@ final class RpcCoreApi implements CoreApi {
   Future<void> releaseMemory() => _command('core.releaseMemory');
 
   @override
-  Future<CoreStats> stats() =>
-      _call('core.stats', (r) => CoreStats.fromJson(_object(r)));
+  Future<CoreStats> stats({StatsView? view}) => _call(
+    'core.stats',
+    (r) => CoreStats.fromJson(_object(r)),
+    params: view == null ? null : {'view': view.name},
+  );
 
   @override
   Future<CapabilitiesInfo> capabilities() =>
@@ -130,6 +135,9 @@ final class RpcCoreApi implements CoreApi {
   Future<void> logoutTailnet() => _command('mesh.logout', params: _tailnet);
 
   @override
+  Future<void> loginTailnet() => _command('mesh.login', params: _tailnet);
+
+  @override
   Future<MeshPingResult> pingPeer(String addr, {required Duration timeout}) =>
       _call(
         'mesh.ping',
@@ -159,6 +167,7 @@ final class RpcCoreApi implements CoreApi {
     return _call(
       'config.apply',
       (r) => warningsOf(_object(r)),
+      generation: generation,
       params: {
         if (profilePath != null) 'profile': _profile(profilePath),
         'overlay': ?overlay,
@@ -166,7 +175,6 @@ final class RpcCoreApi implements CoreApi {
         'options': options.toJson(),
         'host': ?host,
       },
-      generation: generation,
     );
   }
 
@@ -248,20 +256,16 @@ final class RpcCoreApi implements CoreApi {
       _command('profile.clearEffect', params: {'profileId': profileId});
 
   @override
-  Future<ProxyGroupsDto> proxyGroups() =>
-      _call('proxy.groups', (r) => ProxyGroupsDto.fromJson(_object(r)));
-
-  @override
   Stream<ProxyUpdate> watchProxies() {
     return client
-        .watch<ProxyGroupsDto, ProxyDelta>(
+        .watchEncoded<ProxyDelta>(
           'proxy.watch',
-          decodeSnapshot: (r) => ProxyGroupsDto.fromJson(_object(r)),
           decodeEvent: ProxyDelta.fromJson,
         )
         .expand(
           (frame) => [
-            if (frame.snapshot case final snapshot?) ProxiesReset(snapshot),
+            if (frame.snapshot case final snapshot?)
+              _EncodedProxiesReset(snapshot),
             for (final delta in frame.events) ProxiesChanged(delta),
           ],
         );
@@ -285,36 +289,18 @@ final class RpcCoreApi implements CoreApi {
   );
 
   @override
-  Future<DelayResult> testDelay(String proxy, {String? url, int? timeout}) =>
-      _call(
-        'delay.test',
-        (r) => DelayResult.fromJson(_object(r)),
-        params: {'proxy': proxy, 'url': ?url, 'timeout': ?timeout},
-        timeout: delayTestGuardDuration,
-      );
-
-  @override
-  Stream<DelayRunEvent> runDelays(
-    List<String> proxies, {
+  Future<DelayResult> testDelay(
+    String proxy, {
     String? url,
     int? timeout,
-    int? concurrency,
-  }) {
-    return client
-        .watch<Object?, DelayRunEvent>(
-          'delay.run',
-          params: {
-            'proxies': proxies,
-            'url': ?url,
-            'timeout': ?timeout,
-            'concurrency': ?concurrency,
-          },
-          decodeEvent: DelayRunEvent.fromJson,
-          isLast: (event) => event is DelayRunDone,
-          maxBatchMs: 100,
-        )
-        .expand((frame) => frame.events);
-  }
+    Future<void>? abort,
+  }) => _call(
+    'delay.test',
+    (r) => DelayResult.fromJson(_object(r)),
+    params: {'proxy': proxy, 'url': ?url, 'timeout': ?timeout},
+    timeout: delayTestGuardDuration,
+    abort: abort,
+  );
 
   @override
   Future<Map<int, String>> validateProxies(List<JsonMap> proxies) => _call(
@@ -390,8 +376,8 @@ final class RpcCoreApi implements CoreApi {
   Future<Object?> ruleList() => _call('rule.list', (r) => _object(r));
 
   @override
-  Future<RuleSetInfoDto> compileRuleSet(String name, {String? url}) => _call(
-    'ruleSet.compile',
+  Future<RuleSetInfoDto> inspectRuleSet(String name, {String? url}) => _call(
+    'ruleSet.inspect',
     (r) => RuleSetInfoDto.fromJson(_object(r)),
     params: {'name': name, 'url': ?url},
   );
@@ -531,21 +517,6 @@ final class RpcCoreApi implements CoreApi {
         )
         .where((events) => events.isNotEmpty);
   }
-
-  @override
-  Future<RouteCheckResult> checkRoutes(
-    List<List<RouteHitDto>> routes, {
-    Duration? timeout,
-  }) => _call(
-    'route.check',
-    (r) => RouteCheckResult.fromJson(_object(r)),
-    params: {
-      'routes': [
-        for (final route in routes) [for (final hit in route) hit.toJson()],
-      ],
-    },
-    timeout: timeout,
-  );
 
   @override
   Future<OutboundIp> outboundIp(
@@ -698,3 +669,14 @@ final class RpcCoreApi implements CoreApi {
 }
 
 Object? _resultOrNull(Object? result) => _object(result)['result'];
+
+final class _EncodedProxiesReset extends ProxiesReset {
+  final EncodedSnapshot _snapshot;
+
+  _EncodedProxiesReset(this._snapshot);
+
+  @override
+  late final ProxyGroupsDto groups = ProxyGroupsDto.fromJson(
+    _object(_snapshot.decode()),
+  );
+}

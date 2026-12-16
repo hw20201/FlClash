@@ -105,7 +105,7 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('the desktop grid bounces when its cards fit the viewport', (
+  testWidgets('the desktop grid bounces when it fits the window', (
     tester,
   ) async {
     final position = await pumpDashboard(

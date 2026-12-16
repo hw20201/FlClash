@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+part 'event_dto.dart';
 part 'mesh_dto.dart';
 part 'mitm_query_dto.dart';
 part 'module_dto.dart';
@@ -198,14 +199,194 @@ class HelloResult {
   }
 }
 
+enum StatsView { summary, detail }
+
 @immutable
 class CoreStats {
   final int rss;
+  final int? sharedIdleBytes;
+  final ({int used, int limit})? bodyBytes;
+  final ({int used, int limit})? captureBytes;
+  final ({int used, int limit})? quickJsBytes;
+  final ({int used, int limit})? quickJsSlots;
+  final ({int used, int limit})? jqTreeBytes;
+  final ({int used, int limit})? jqSlots;
+  final ({int? open, int? udpFlows, int? natSlots})? connections;
+  final ({int used, int limit})? mainCache;
+  final int? mainCount;
+  final int? mainTableBytes;
+  final int? programEstimatedBytes;
+  final int? providerCount;
+  final int? providerEstimatedBytes;
+  final int? cachedLeafCount;
+  final int? cachedLeafDerBytes;
+  final int? recordEstimatedBytes;
+  final int? udpStateEstimatedBytes;
+  final int? cacheEntries;
+  final int? cacheStorageEstimatedBytes;
+  final ({int used, int limit})? fakeIpV4;
+  final ({int used, int limit})? fakeIpV6;
+  final int? fakeIpStorageEstimatedBytes;
+  final int? ipSourceBytes;
+  final int? asnSourceBytes;
+  final int? siteEstimatedBytes;
+  final int? siteCount;
+  final int? rssAnonBytes;
+  final int? rssFileBytes;
+  final int? rssShmemBytes;
+  final int? physicalFootprintBytes;
+  final int? privateCommitBytes;
+  final int? nativeHeapInUseBytes;
+  final int? nativeHeapReservedBytes;
+  final int? goBytes;
+  final ({int? workers, int? aliveTasks, int? globalQueueDepth})? runtime;
+  final ({
+    int? rxPackets,
+    int? rxDropped,
+    int? txErrors,
+    int? tcpAccepted,
+    int? tcpRefused,
+    int? tcpActive,
+    int? udpPackets,
+    int? udpReplies,
+    int? udpOversize,
+    int? udpSessions,
+    int? dnsHijacked,
+    int? icmpEcho,
+  })?
+  tun;
 
-  const CoreStats({required this.rss});
+  const CoreStats({
+    required this.rss,
+    this.sharedIdleBytes,
+    this.bodyBytes,
+    this.captureBytes,
+    this.quickJsBytes,
+    this.quickJsSlots,
+    this.jqTreeBytes,
+    this.jqSlots,
+    this.connections,
+    this.mainCache,
+    this.mainCount,
+    this.mainTableBytes,
+    this.programEstimatedBytes,
+    this.providerCount,
+    this.providerEstimatedBytes,
+    this.cachedLeafCount,
+    this.cachedLeafDerBytes,
+    this.recordEstimatedBytes,
+    this.udpStateEstimatedBytes,
+    this.cacheEntries,
+    this.cacheStorageEstimatedBytes,
+    this.fakeIpV4,
+    this.fakeIpV6,
+    this.fakeIpStorageEstimatedBytes,
+    this.ipSourceBytes,
+    this.asnSourceBytes,
+    this.siteEstimatedBytes,
+    this.siteCount,
+    this.rssAnonBytes,
+    this.rssFileBytes,
+    this.rssShmemBytes,
+    this.physicalFootprintBytes,
+    this.privateCommitBytes,
+    this.nativeHeapInUseBytes,
+    this.nativeHeapReservedBytes,
+    this.goBytes,
+    this.runtime,
+    this.tun,
+  });
 
-  factory CoreStats.fromJson(JsonMap json) =>
-      CoreStats(rss: json['rss'] as int);
+  factory CoreStats.fromJson(JsonMap json) {
+    int? count(Object? n) => n is int && n >= 0 ? n : null;
+    ({int used, int limit})? budget(Object? pair) {
+      if (pair case {
+        'used': final int used,
+        'limit': final int limit,
+      } when used >= 0 && limit >= 0) {
+        return (used: used, limit: limit);
+      }
+      return null;
+    }
+
+    final mitm = _optionalMap(json['mitm']);
+    final scripts = _optionalMap(json['scripts']);
+    final connections = _optionalMap(json['connections']);
+    final dns = _optionalMap(json['dns']);
+    final rules = _optionalMap(json['rules']);
+    final process = _optionalMap(json['process']);
+    final geo = _optionalMap(json['geo']);
+    final tailscale = _optionalMap(json['tailscale']);
+    final runtime = _optionalMap(json['runtime']);
+    final tun = _optionalMap(json['tun']);
+    return CoreStats(
+      rss: count(json['rss']) ?? (throw const FormatException('Invalid rss')),
+      sharedIdleBytes: count(json['sharedIdleBytes']),
+      bodyBytes: budget(mitm?['bodyBytes']),
+      captureBytes: budget(mitm?['captureBytes']),
+      quickJsBytes: budget(scripts?['quickJsBytes']),
+      quickJsSlots: budget(scripts?['quickJsSlots']),
+      jqTreeBytes: budget(scripts?['jqTreeBytes']),
+      jqSlots: budget(scripts?['jqSlots']),
+      connections: connections == null
+          ? null
+          : (
+              open: count(connections['open']),
+              udpFlows: count(connections['udpFlows']),
+              natSlots: count(connections['natSlots']),
+            ),
+      mainCache: budget(dns?['mainCache']),
+      mainCount: count(rules?['mainCount']),
+      mainTableBytes: count(rules?['mainTableBytes']),
+      programEstimatedBytes: count(rules?['programEstimatedBytes']),
+      providerCount: count(rules?['providerCount']),
+      providerEstimatedBytes: count(rules?['providerEstimatedBytes']),
+      cachedLeafCount: count(mitm?['cachedLeafCount']),
+      cachedLeafDerBytes: count(mitm?['cachedLeafDerBytes']),
+      recordEstimatedBytes: count(connections?['recordEstimatedBytes']),
+      udpStateEstimatedBytes: count(connections?['udpStateEstimatedBytes']),
+      cacheEntries: count(dns?['cacheEntries']),
+      cacheStorageEstimatedBytes: count(dns?['cacheStorageEstimatedBytes']),
+      fakeIpV4: budget(dns?['fakeIpV4']),
+      fakeIpV6: budget(dns?['fakeIpV6']),
+      fakeIpStorageEstimatedBytes: count(dns?['fakeIpStorageEstimatedBytes']),
+      ipSourceBytes: count(geo?['ipSourceBytes']),
+      asnSourceBytes: count(geo?['asnSourceBytes']),
+      siteEstimatedBytes: count(geo?['siteEstimatedBytes']),
+      siteCount: count(geo?['siteCount']),
+      rssAnonBytes: count(process?['rssAnonBytes']),
+      rssFileBytes: count(process?['rssFileBytes']),
+      rssShmemBytes: count(process?['rssShmemBytes']),
+      physicalFootprintBytes: count(process?['physicalFootprintBytes']),
+      privateCommitBytes: count(process?['privateCommitBytes']),
+      nativeHeapInUseBytes: count(process?['nativeHeapInUseBytes']),
+      nativeHeapReservedBytes: count(process?['nativeHeapReservedBytes']),
+      goBytes: count(tailscale?['goBytes']),
+      runtime: runtime == null
+          ? null
+          : (
+              workers: count(runtime['workers']),
+              aliveTasks: count(runtime['aliveTasks']),
+              globalQueueDepth: count(runtime['globalQueueDepth']),
+            ),
+      tun: tun == null
+          ? null
+          : (
+              rxPackets: count(tun['rxPackets']),
+              rxDropped: count(tun['rxDropped']),
+              txErrors: count(tun['txErrors']),
+              tcpAccepted: count(tun['tcpAccepted']),
+              tcpRefused: count(tun['tcpRefused']),
+              tcpActive: count(tun['tcpActive']),
+              udpPackets: count(tun['udpPackets']),
+              udpReplies: count(tun['udpReplies']),
+              udpOversize: count(tun['udpOversize']),
+              udpSessions: count(tun['udpSessions']),
+              dnsHijacked: count(tun['dnsHijacked']),
+              icmpEcho: count(tun['icmpEcho']),
+            ),
+    );
+  }
 }
 
 @immutable
@@ -247,18 +428,32 @@ class WarningInfo {
   final String level;
   final String path;
   final String message;
+  final String? code;
+  final String? key;
+  final ({String kind, String name})? subject;
 
   const WarningInfo({
     required this.level,
     required this.path,
     required this.message,
+    this.code,
+    this.key,
+    this.subject,
   });
 
-  factory WarningInfo.fromJson(JsonMap json) => WarningInfo(
-    level: json['level'] as String,
-    path: json['path'] as String,
-    message: json['message'] as String,
-  );
+  factory WarningInfo.fromJson(JsonMap json) {
+    final subject = _optionalMap(json['subject']);
+    return WarningInfo(
+      level: json['level'] as String,
+      path: json['path'] as String,
+      message: json['message'] as String,
+      code: json['code'] as String?,
+      key: json['key'] as String?,
+      subject: subject == null
+          ? null
+          : (kind: subject['kind'] as String, name: subject['name'] as String),
+    );
+  }
 }
 
 List<WarningInfo> warningsOf(JsonMap json) =>
@@ -489,26 +684,6 @@ class DelayResult {
 }
 
 @immutable
-sealed class DelayRunEvent {
-  const DelayRunEvent();
-
-  factory DelayRunEvent.fromJson(JsonMap json) => switch (json['type']) {
-    'result' => DelayRunResult(DelayResult.fromJson(json)),
-    _ => const DelayRunDone(),
-  };
-}
-
-final class DelayRunResult extends DelayRunEvent {
-  final DelayResult result;
-
-  const DelayRunResult(this.result);
-}
-
-final class DelayRunDone extends DelayRunEvent {
-  const DelayRunDone();
-}
-
-@immutable
 class SubscriptionInfoDto {
   final int upload;
   final int download;
@@ -604,40 +779,6 @@ class RouteStampDto {
 }
 
 @immutable
-class RouteHitDto {
-  final String host;
-  final String proxy;
-  final String exit;
-
-  const RouteHitDto({required this.host, this.proxy = '', required this.exit});
-
-  factory RouteHitDto.fromJson(JsonMap json) => RouteHitDto(
-    host: json['host'] as String,
-    proxy: json['proxy'] as String? ?? '',
-    exit: json['exit'] as String,
-  );
-
-  JsonMap toJson() => {
-    'host': host,
-    if (proxy.isNotEmpty) 'proxy': proxy,
-    'exit': exit,
-  };
-}
-
-@immutable
-class RouteCheckResult {
-  final RouteStampDto stamp;
-  final List<bool> held;
-
-  const RouteCheckResult({required this.stamp, required this.held});
-
-  factory RouteCheckResult.fromJson(JsonMap json) => RouteCheckResult(
-    stamp: RouteStampDto.fromJson(json),
-    held: [for (final item in json['held'] as List) item as bool],
-  );
-}
-
-@immutable
 class OutboundIp {
   final String url;
   final String body;
@@ -645,8 +786,6 @@ class OutboundIp {
   final List<String> chains;
   final String? error;
   final RouteStampDto stamp;
-  final List<RouteHitDto> hits;
-  final List<RouteHitDto> nodeHits;
 
   const OutboundIp({
     required this.url,
@@ -655,8 +794,6 @@ class OutboundIp {
     required this.chains,
     this.error,
     required this.stamp,
-    required this.hits,
-    required this.nodeHits,
   });
 
   factory OutboundIp.fromJson(JsonMap json) => OutboundIp(
@@ -666,8 +803,6 @@ class OutboundIp {
     chains: _strings(json['chains']),
     error: json['error'] as String?,
     stamp: RouteStampDto.fromJson(json),
-    hits: _list(json['hits'], RouteHitDto.fromJson),
-    nodeHits: _list(json['nodeHits'], RouteHitDto.fromJson),
   );
 }
 
@@ -681,7 +816,6 @@ class ServiceItem {
   final List<String> chains;
   final int checkedAt;
   final RouteStampDto stamp;
-  final List<RouteHitDto> hits;
 
   const ServiceItem({
     required this.name,
@@ -692,7 +826,6 @@ class ServiceItem {
     required this.chains,
     required this.checkedAt,
     required this.stamp,
-    required this.hits,
   });
 
   factory ServiceItem.fromJson(JsonMap json) => ServiceItem(
@@ -704,7 +837,6 @@ class ServiceItem {
     chains: _strings(json['chains']),
     checkedAt: json['checkedAt'] as int,
     stamp: RouteStampDto.fromJson(json),
-    hits: _list(json['hits'], RouteHitDto.fromJson),
   );
 }
 
@@ -1089,214 +1221,4 @@ class DnsEntry {
     delay: json['delay'] as int,
     time: json['time'] as int,
   );
-}
-
-@immutable
-sealed class CoreEventDto {
-  const CoreEventDto();
-
-  factory CoreEventDto.fromJson(JsonMap json) => switch (json['type']) {
-    'resourceUpdate' => ResourceUpdateEvent.fromJson(json),
-    'stateChanged' => StateChangedEvent.fromJson(json),
-    'dialerLoop' => DialerLoopEvent(json['name'] as String),
-    'scriptNotification' => ScriptNotificationEvent.fromJson(json),
-    'delay' => DelayEvent(
-      DelayResult(
-        name: json['name'] as String,
-        url: json['url'] as String,
-        value: json['value'] as int,
-      ),
-    ),
-    _ => const UnknownCoreEvent(),
-  };
-}
-
-enum ResourceKind { proxyProvider, ruleProvider, geo, mitmModule }
-
-enum ResourcePhase { updating, updated, unchanged, failed }
-
-const resourceSuperseded = 'superseded';
-
-final class ResourceUpdateEvent extends CoreEventDto {
-  final ResourceKind kind;
-  final String name;
-  final ResourcePhase phase;
-  final String error;
-
-  const ResourceUpdateEvent({
-    required this.kind,
-    required this.name,
-    required this.phase,
-    this.error = '',
-  });
-
-  static CoreEventDto fromJson(JsonMap json) {
-    final kind = ResourceKind.values.asNameMap()[json['kind']];
-    final phase = ResourcePhase.values.asNameMap()[json['phase']];
-    if (kind == null || phase == null) {
-      return const UnknownCoreEvent();
-    }
-    return ResourceUpdateEvent(
-      kind: kind,
-      name: json['name'] as String,
-      phase: phase,
-      error: json['error'] as String? ?? '',
-    );
-  }
-}
-
-enum ChangeOrigin { host, controller, core }
-
-final class StateChangedEvent extends CoreEventDto {
-  final int seq;
-  final ChangeOrigin origin;
-  final StateChange change;
-
-  const StateChangedEvent({
-    required this.seq,
-    required this.origin,
-    required this.change,
-  });
-
-  static CoreEventDto fromJson(JsonMap json) {
-    final origin = ChangeOrigin.values.asNameMap()[json['origin']];
-    final change = _map(json['change']);
-    return StateChangedEvent(
-      seq: json['seq'] as int,
-      origin: origin ?? ChangeOrigin.controller,
-      change: switch (change['type']) {
-        'selected' => SelectedChange(
-          group: change['group'] as String,
-          proxy: change['proxy'] as String,
-        ),
-        'general' => GeneralChange.fromJson(change),
-        'applied' => const AppliedChange(),
-        _ => const UnknownStateChange(),
-      },
-    );
-  }
-}
-
-@immutable
-sealed class StateChange {
-  const StateChange();
-}
-
-final class SelectedChange extends StateChange {
-  final String group;
-  final String proxy;
-
-  const SelectedChange({required this.group, required this.proxy});
-}
-
-/// Only the settings a dashboard can change; the rest are the host's own.
-final class GeneralChange extends StateChange {
-  final String? mode;
-  final String? logLevel;
-  final bool? allowLan;
-  final bool? ipv6;
-  final int? mixedPort;
-  final bool? tcpConcurrent;
-  final String? findProcessMode;
-
-  const GeneralChange({
-    this.mode,
-    this.logLevel,
-    this.allowLan,
-    this.ipv6,
-    this.mixedPort,
-    this.tcpConcurrent,
-    this.findProcessMode,
-  });
-
-  factory GeneralChange.fromJson(JsonMap json) => GeneralChange(
-    mode: json['mode'] as String?,
-    logLevel: json['logLevel'] as String?,
-    allowLan: json['allowLan'] as bool?,
-    ipv6: json['ipv6'] as bool?,
-    mixedPort: json['mixedPort'] as int?,
-    tcpConcurrent: json['tcpConcurrent'] as bool?,
-    findProcessMode: json['findProcessMode'] as String?,
-  );
-}
-
-final class AppliedChange extends StateChange {
-  const AppliedChange();
-}
-
-final class UnknownStateChange extends StateChange {
-  const UnknownStateChange();
-}
-
-@immutable
-class GeneralStateDto {
-  final int seq;
-  final GeneralChange general;
-  final Map<String, String> selections;
-
-  const GeneralStateDto({
-    required this.seq,
-    required this.general,
-    required this.selections,
-  });
-
-  factory GeneralStateDto.fromJson(JsonMap json) => GeneralStateDto(
-    seq: json['seq'] as int,
-    general: GeneralChange.fromJson(json),
-    selections: {
-      for (final MapEntry(:key, :value) in _map(json['selections']).entries)
-        key: value as String,
-    },
-  );
-}
-
-final class DialerLoopEvent extends CoreEventDto {
-  final String name;
-
-  const DialerLoopEvent(this.name);
-}
-
-/// What a MITM script posted with `$notification.post`.
-final class ScriptNotificationEvent extends CoreEventDto {
-  final String script;
-  final String title;
-  final String subtitle;
-  final String body;
-  final String url;
-
-  const ScriptNotificationEvent({
-    required this.script,
-    required this.title,
-    this.subtitle = '',
-    this.body = '',
-    this.url = '',
-  });
-
-  factory ScriptNotificationEvent.fromJson(JsonMap json) =>
-      ScriptNotificationEvent(
-        script: json['script'] as String,
-        title: json['title'] as String,
-        subtitle: json['subtitle'] as String? ?? '',
-        body: json['body'] as String? ?? '',
-        url: json['url'] as String? ?? '',
-      );
-
-  String get text =>
-      [title, subtitle, body].where((part) => part.isNotEmpty).join('\n');
-}
-
-final class DelayEvent extends CoreEventDto {
-  final DelayResult result;
-
-  const DelayEvent(this.result);
-}
-
-final class UnknownCoreEvent extends CoreEventDto {
-  const UnknownCoreEvent();
-}
-
-/// Marks a gap in `events.watch`: events were lost and state derived from them
-/// must be read again.
-final class EventsResynced extends CoreEventDto {
-  const EventsResynced();
 }

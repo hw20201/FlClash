@@ -4,9 +4,6 @@ part of '../action.dart';
 class CoreAction extends _$CoreAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
-  int _requestedRestartRevision = 0;
-  Future<bool>? _restartOperation;
-
   @override
   void build() {}
 
@@ -19,7 +16,6 @@ class CoreAction extends _$CoreAction {
     if (!isInit) {
       await _core.init(version);
     } else {
-      await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
     }
   }
@@ -68,9 +64,7 @@ class CoreAction extends _$CoreAction {
     return _core.restart();
   }
 
-  // Nothing in lib/ calls CoreController.stop(); only close() (app exit)
-  // supersedes a start/restart. statusFirst lets _onCrash catch a crash
-  // during initCore itself (it early-returns unless status is connected).
+  // statusFirst lets _onCrash catch a crash during initCore itself.
   Future<bool> _applyLifecycleResult(
     CoreLifecycleResult result, {
     bool statusFirst = false,
@@ -78,6 +72,9 @@ class CoreAction extends _$CoreAction {
     if (result.outcome == CoreLifecycleOutcome.superseded) {
       return false;
     }
+    ref
+        .read(setupActionProvider.notifier)
+        ._refuseUnprivilegedTun(result.session);
     if (statusFirst) {
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
       await initCore();
@@ -89,14 +86,6 @@ class CoreAction extends _$CoreAction {
       unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
     }
     return true;
-  }
-
-  Future<void> closeConnection(int id) async {
-    await _core.api.closeConnections(ids: [id]);
-  }
-
-  Future<void> closeConnections() async {
-    await _core.api.closeConnections();
   }
 
   Future<void> reportNetworkChange() async {
@@ -113,25 +102,13 @@ class CoreAction extends _$CoreAction {
     }
   }
 
-  Future<void> forceGc() async {
-    await _core.api.releaseMemory();
-  }
-
   Future<void> crash() async {
     await _core.api.debugCrash();
   }
 
-  Future<bool> restartCore() {
-    _requestedRestartRevision++;
-    final activeOperation = _restartOperation;
-    if (activeOperation != null) {
-      return activeOperation;
-    }
-
-    final operation = _runRestartWorker();
-    _restartOperation = operation;
-    return operation;
-  }
+  /// Completes with the final outcome of the restart this call joined.
+  Future<bool> restartCore() =>
+      ref.read(setupActionProvider.notifier).restartCore();
 
   /// A restart's step that replaces the Core; false when a newer operation
   /// superseded it.
@@ -142,46 +119,5 @@ class CoreAction extends _$CoreAction {
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
     return _applyLifecycleResult(await restartLifecycle(), statusFirst: true);
-  }
-
-  Future<bool> _runRestartWorker() async {
-    final setup = ref.read(setupActionProvider.notifier);
-    var authorizedNow = false;
-    try {
-      if (ref.read(coreStatusProvider) == CoreStatus.connected) {
-        await ref.read(usageActionProvider.notifier).collectLast();
-      }
-      ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
-      authorizedNow = await setup._authorizeTunBeforeRestart();
-      final result = await restartLifecycle();
-      if (!await _applyLifecycleResult(result, statusFirst: true)) {
-        return false;
-      }
-
-      var appliedRevision = 0;
-      var applied = true;
-      while (appliedRevision < _requestedRestartRevision) {
-        final revision = _requestedRestartRevision;
-        if (ref.read(setupActionProvider.notifier).wantsRunning) {
-          applied = await ref
-              .read(setupActionProvider.notifier)
-              .setRunning(true, initialize: true);
-        } else {
-          applied = await ref
-              .read(setupActionProvider.notifier)
-              .applyProfile(force: true);
-        }
-        appliedRevision = revision;
-      }
-      return applied;
-    } catch (error) {
-      if (authorizedNow) {
-        setup._forgetTunAuthorization();
-      }
-      _markStopped(error);
-      rethrow;
-    } finally {
-      _restartOperation = null;
-    }
   }
 }

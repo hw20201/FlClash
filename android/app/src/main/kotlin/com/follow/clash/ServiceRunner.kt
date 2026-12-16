@@ -2,32 +2,17 @@ package com.follow.clash
 
 import com.follow.clash.common.RunId
 import com.follow.clash.service.ManagedService
-import com.follow.clash.service.RootTunUnavailable
 import com.follow.clash.service.models.VpnOptions
 import kotlin.random.Random
 
 internal enum class ServiceMode {
     VPN,
-    ROOT_TUN,
     PROXY,
     ;
 
     companion object {
-        fun of(options: VpnOptions): ServiceMode = when {
-            options.enable && options.rootTun -> ROOT_TUN
-            options.enable -> VPN
-            else -> PROXY
-        }
+        fun of(options: VpnOptions): ServiceMode = if (options.enable) VPN else PROXY
     }
-}
-
-/** One start's outcome; only a root TUN start can report why root was unavailable. */
-internal sealed interface StartResult {
-    data object Started : StartResult
-
-    data object Failed : StartResult
-
-    data class RootUnavailable(val reason: String) : StartResult
 }
 
 internal interface ServiceSystem {
@@ -80,21 +65,20 @@ internal class ServiceRunner(
         options: VpnOptions,
         admitted: () -> Boolean,
         commit: (RunId) -> Boolean,
-    ): StartResult {
+    ): Boolean {
         val mode = ServiceMode.of(options)
         val reusable = bound?.takeUnless { it.lost || it.mode != mode }
         val retired = bound.takeIf { reusable == null }?.also { bound = null }
-        val owner = reusable ?: bindFor(mode, retired) ?: return StartResult.Failed
+        val owner = reusable ?: bindFor(mode, retired) ?: return false
         val run = RunId(generation, ++serial)
-        val error = runCatching {
+        return runCatching {
             val service = requireNotNull(owner.binding).service()
             val wanted = { !owner.lost && admitted() }
             check(wanted()) { "A newer request no longer wants this service" }
             service.start(run, options, wanted)
             system.startListener().getOrThrow()
             check(commit(run)) { "The run ended before its commit" }
-        }.exceptionOrNull()
-        if (error != null) {
+        }.onFailure { error ->
             log("Unable to start background service: $error")
             owner.binding?.connectedService()?.let { service ->
                 runCatching(service::stop).onFailure {
@@ -102,12 +86,7 @@ internal class ServiceRunner(
                 }
             }
             release()
-        }
-        return when (error) {
-            null -> StartResult.Started
-            is RootTunUnavailable -> StartResult.RootUnavailable(error.message.orEmpty())
-            else -> StartResult.Failed
-        }
+        }.isSuccess
     }
 
     fun holds(run: RunId): Boolean =

@@ -38,7 +38,6 @@ class StoreAction extends _$StoreAction {
 
   Future handleClear() async {
     debouncer.cancel(FunctionTag.savePreferences);
-    await ref.read(usageActionProvider.notifier).close();
     final profileIds = ref
         .read(profilesProvider)
         .map((item) => item.id)
@@ -65,6 +64,7 @@ class StoreAction extends _$StoreAction {
         }
       }),
     );
+    await ref.read(usageActionProvider.notifier).close();
     await clearAppData();
     unawaited(ref.read(systemActionProvider.notifier).handleExit(false));
   }

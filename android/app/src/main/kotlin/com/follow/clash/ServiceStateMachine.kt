@@ -47,8 +47,6 @@ internal const val MISSING_CONFIG_MESSAGE = "No configuration found."
 internal const val INVALID_CONFIG_MESSAGE = "Invalid configuration."
 internal const val VPN_PERMISSION_MESSAGE = "VPN permission required."
 internal const val START_FAILED_MESSAGE = "Failed to start service."
-internal const val ROOT_FALLBACK_MESSAGE =
-    "Root mode is unavailable, so this run uses the system VPN, which replaces any other VPN app:"
 
 private typealias OpenRun = suspend (RunRequest, VpnOptions, StartKind, SharedState?) -> Unit
 
@@ -548,8 +546,8 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
         val started = runner.start(options, admitted = { isCurrent(request) }) { run ->
             commit(ServiceRuntime(run, options, startedAt, request))
         }
-        if (result !is StartResult.Started) dropRuntime()
-        return result
+        if (!started) dropRuntime()
+        return started
     }
 
     private fun dropRuntime() = synchronized(runLock) {
@@ -666,7 +664,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     }
 
     private suspend fun prepareVpn(request: RunRequest, mode: ServiceMode): Boolean {
-        if (mode != ServiceMode.VPN) {
+        if (mode == ServiceMode.PROXY) {
             return true
         }
         val app = host.app() ?: return host.isVpnPermissionGranted()

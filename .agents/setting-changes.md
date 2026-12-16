@@ -110,8 +110,7 @@ database once instead of watching them. Content is applied explicitly by whateve
 ## Restart
 
 `VpnService.handleStart` builds the tunnel once from `VpnOptions` and never reads them again.
-`ServiceController.start` uses `enable` and `rootTun` to choose between `VpnService`, `RootTunService` and
-`ProxyService`; a root run that cannot get root falls back to `VpnService` for that run only.
+`ServiceController.start` uses `enable` to choose between `VpnService` and `ProxyService`.
 
 `vpnOptionsProvider` derives the options the service would start with now. The last service observation in
 `androidServiceViewProvider` pairs the held run's ID with its actual options.
@@ -137,7 +136,6 @@ A current successful restart receipt resets traffic unless a terminal report alr
 | `routeAddress`         | `Tun.routeAddress` and `bypassPrivateRoute`                   | with the VPN                           |
 | `mtu`                  | `Tun`                                                         | with the VPN                           |
 | `congestionController` | `Tun`                                                         | with the VPN                           |
-| `rootTun`              | `VpnProps.rootTun`                                            | with the VPN                           |
 
 The service never reads the access list's sort and filter fields. `effective` resets them, along with every field
 the table does not mark as read, so changing them does not ask for a restart.

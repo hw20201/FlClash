@@ -113,8 +113,8 @@ class AppTray implements TrayPort {
           size: isMacOS ? 18 : 16,
         ),
         toolTip: trayState.safeMode
-            ? currentAppLocalizations.safeModeAppTitle(packageDisplayName)
-            : packageDisplayName,
+            ? currentAppLocalizations.safeModeAppTitle(appName)
+            : appName,
         menu: _buildMenu(trayState: trayState, read: read),
       ),
     );
@@ -263,7 +263,7 @@ class AppTray implements TrayPort {
       for (final group in trayState.groups)
         _buildGroupSubmenu(
           group,
-          selectedName: trayState.selectedMap[group.name],
+          selectedName: trayState.selectedNames[group.name],
           delays: delays.of(group.name),
           onSelected: (proxyName) {
             proxiesAction.changeProxy(

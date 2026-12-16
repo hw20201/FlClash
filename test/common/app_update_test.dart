@@ -77,13 +77,6 @@ void main() {
     expect(selfUpdateAsset, isNull);
   });
 
-  test('updates from the line tool/package.dart names this build', () {
-    expect(
-      releaseLineOf(File('build_config.yaml').readAsStringSync()),
-      appReleaseLine,
-    );
-  });
-
   group('releaseChecksum', () {
     const digest =
         'ff6a953c0f5c12e6bdc97b49428b565b64c4a62d85e50081823ba297407529b1';

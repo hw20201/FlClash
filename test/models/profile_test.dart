@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -62,69 +60,16 @@ void main() {
       );
     });
 
-    test('custom never updates itself', () {
+    test('custom has no url', () {
       final profile = Profile.custom(label: 'Mine');
 
       expect(profile.type, ProfileType.custom);
       expect(profile.url, isEmpty);
-      expect(profile.realAutoUpdate, false);
-    });
-  });
-
-  group('Profile group visibility', () {
-    test('new profiles and older JSON default to no hidden groups', () {
-      expect(Profile.normal().hiddenGroupNames, isEmpty);
-      expect(Profile.custom().hiddenGroupNames, isEmpty);
-      expect(
-        Profile.fromJson({'id': 1, 'autoUpdateDuration': 0}).hiddenGroupNames,
-        isEmpty,
-      );
-      expect(
-        Profile.fromJson({
-          'id': 1,
-          'autoUpdateDuration': 0,
-          'hiddenGroupNames': null,
-        }).hiddenGroupNames,
-        isEmpty,
-      );
-    });
-
-    test('JSON round-trips exact group names as a set', () {
-      final profile = Profile.fromJson({
-        'id': 1,
-        'autoUpdateDuration': 0,
-        'hiddenGroupNames': ['Select', 'select', ' Select ', '日本 🐱', 'Select'],
-      });
-
-      expect(profile.hiddenGroupNames, {
-        'Select',
-        'select',
-        ' Select ',
-        '日本 🐱',
-      });
-      expect(
-        profile.toJson()['hiddenGroupNames'],
-        unorderedEquals(profile.hiddenGroupNames),
-      );
-      expect(Profile.fromJson(json.decode(json.encode(profile))), profile);
-      expect(profile.overrides, const ProfileOverrides());
-    });
-
-    test('copies retain visibility unless explicitly replaced', () {
-      const profile = Profile(
-        id: 1,
-        autoUpdateDuration: Duration.zero,
-        hiddenGroupNames: {'Select'},
-      );
-
-      expect(profile.copyWith(label: 'Renamed').hiddenGroupNames, {'Select'});
-      expect(profile.copyWith(hiddenGroupNames: {}).hiddenGroupNames, isEmpty);
-      expect(profile.hiddenGroupNames, {'Select'});
     });
   });
 
   group('ProfileExtension', () {
-    test('derives auto update, label, filename, and updating key', () {
+    test('derives label, filename, and updating key', () {
       const fileProfile = Profile(
         id: 7,
         autoUpdateDuration: defaultUpdateDuration,
@@ -139,13 +84,11 @@ void main() {
       );
 
       expect(fileProfile.type, ProfileType.file);
-      expect(fileProfile.realAutoUpdate, false);
       expect(fileProfile.realLabel, '7');
       expect(fileProfile.fileName, '7.yaml');
       expect(fileProfile.updatingKey, 'profile_7');
 
       expect(urlProfile.type, ProfileType.url);
-      expect(urlProfile.realAutoUpdate, true);
       expect(urlProfile.realLabel, 'Remote');
       expect(urlProfile.copyWith(label: '').realLabel, 'example.com');
 

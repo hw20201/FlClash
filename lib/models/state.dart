@@ -1,12 +1,10 @@
-import 'package:fl_clash/core/api/dto.dart' show ProxyGroupsDto;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:prism_ui/color.dart';
 
-import 'app.dart';
 import 'clash_config.dart';
-import 'config.dart';
 import 'common.dart';
+import 'config.dart';
 import 'core.dart';
 import 'profile.dart';
 
@@ -37,7 +35,7 @@ abstract class TrayState with _$TrayState {
     required bool isStart,
     @Default(false) bool suspended,
     required List<Group> groups,
-    required Map<String, String> selectedMap,
+    @Default({}) Map<String, String> selectedNames,
     required bool showTrayTitle,
     @Default(true) bool monochromeTrayIcon,
     required bool safeMode,
@@ -57,21 +55,12 @@ abstract class TrayDelays with _$TrayDelays {
   Map<String, int> of(String groupName) => byUrl[urlOf[groupName]] ?? const {};
 }
 
-class TrayTitleState {
-  const TrayTitleState({required this.traffic, required this.showTrayTitle});
-
-  final Traffic traffic;
-  final bool showTrayTitle;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TrayTitleState &&
-          other.traffic == traffic &&
-          other.showTrayTitle == showTrayTitle;
-
-  @override
-  int get hashCode => Object.hash(traffic, showTrayTitle);
+@freezed
+abstract class TrayTitleState with _$TrayTitleState {
+  const factory TrayTitleState({
+    required Traffic traffic,
+    required bool showTrayTitle,
+  }) = _TrayTitleState;
 }
 
 @freezed
@@ -160,14 +149,6 @@ abstract class SystemProxySelectorState with _$SystemProxySelectorState {
 }
 
 @freezed
-abstract class CurrentProfileSelectorState with _$CurrentProfileSelectorState {
-  const factory CurrentProfileSelectorState({
-    required String label,
-    required Map<String, String> selectedMap,
-  }) = _CurrentProfileSelectorState;
-}
-
-@freezed
 abstract class DashboardState with _$DashboardState {
   const factory DashboardState({
     required List<DashboardWidget> dashboardWidgets,
@@ -186,8 +167,7 @@ abstract class SelectedProxyState with _$SelectedProxyState {
 @freezed
 abstract class SharedState with _$SharedState {
   const factory SharedState({
-    // Gson's JsonObject adapter rejects a JSON null, which would drop the sync.
-    @JsonKey(includeIfNull: false) SetupParams? setupParams,
+    required SetupParams setupParams,
     VpnOptions? vpnOptions,
     required String stopTip,
     required String startTip,
@@ -202,19 +182,16 @@ abstract class SharedState with _$SharedState {
       _$SharedStateFromJson(json);
 }
 
-extension SharedStateExt on SharedState {
-  SharedState get needSyncSharedState => copyWith(setupParams: null);
-}
-
+/// Everything the profile build takes from the settings.
 @freezed
-abstract class ComputeGroupsState with _$ComputeGroupsState {
-  const factory ComputeGroupsState({
-    required ProxyGroupsDto proxyGroups,
-    required ProxiesSortType sortType,
-    required DelayMap delayMap,
-    required Map<String, String> selectedMap,
-    required String defaultTestUrl,
-  }) = _ComputeGroupsState;
+abstract class ConfigInputs with _$ConfigInputs {
+  const factory ConfigInputs({
+    required PatchClashConfig patchConfig,
+    required bool appendSystemDns,
+    required bool bypassPrivateRoute,
+    required AuthenticationProps authentication,
+    required Tailscale tailscale,
+  }) = _ConfigInputs;
 }
 
 @freezed
@@ -262,7 +239,6 @@ abstract class MitmModuleSource with _$MitmModuleSource {
     required String path,
     @Default({}) Map<String, String> arguments,
     @Default({}) Map<String, String> attachments,
-    @Default({}) Map<String, String> adoptResources,
     @Default(true) bool enabled,
     @Default({}) Set<String> policies,
     @Default({}) Map<String, Object?> network,
@@ -273,6 +249,14 @@ abstract class MitmModuleSource with _$MitmModuleSource {
 abstract class MigrationData with _$MigrationData {
   const factory MigrationData({
     Map<String, Object?>? configMap,
+    DatabaseSnapshot? snapshot,
+  }) = _MigrationData;
+}
+
+@freezed
+abstract class DatabaseSnapshot with _$DatabaseSnapshot {
+  const factory DatabaseSnapshot({
+    required bool complete,
     @Default([]) List<Rule> rules,
     @Default([]) List<Script> scripts,
     @Default([]) List<Profile> profiles,
@@ -282,7 +266,8 @@ abstract class MigrationData with _$MigrationData {
     @Default([]) List<CustomProxy> customProxies,
     @Default([]) List<ProxyDialer> proxyDialers,
     @Default([]) List<MitmModule> mitmModules,
-  }) = _MigrationData;
+    List<IconSet>? iconSets,
+  }) = _DatabaseSnapshot;
 }
 
 @freezed
@@ -296,6 +281,7 @@ abstract class SetupState with _$SetupState {
     required List<Rule> addedRules,
     required Script? script,
     required ProfileOverrides overrides,
+    @Default(false) bool trustInbounds,
     @Default([]) List<ClashProvider> clashProviders,
     @Default({}) Map<String, int> profileProviders,
     @Default([]) List<CustomProxy> appProxies,

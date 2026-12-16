@@ -67,41 +67,4 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         dartSession = 0L
         if (session != 0L) NativeCore.close(session)
     }
-
-    private fun shutdown(result: MethodChannel.Result) {
-        ServiceController.setEventListener(null)
-        result.success(true)
-    }
-
-    private fun sendFrame(call: MethodCall, result: MethodChannel.Result) {
-        val data = call.arguments as? ByteArray
-        if (data == null) {
-            result.error("INVALID_ARGUMENT", "A frame must be a byte array", null)
-            return
-        }
-        ServiceController.sendFrame(data)
-            .onSuccess { result.success(null) }
-            .onFailure { error -> result.error("CORE_ERROR", error.message, null) }
-    }
-
-    internal fun notifyStopped(failure: StartFailure?, stillCurrent: () -> Boolean) =
-        serviceChannel.notifyStopped(failure, stillCurrent)
-
-    internal fun notifyRootFallback(reason: String) {
-        scope.launch(Dispatchers.Main) {
-            MethodChannel(messenger, ServiceChannel.NAME).invokeMethod("rootFallback", reason)
-        }
-    }
-
-    private fun sendEvent(value: ByteArray) {
-        val message = StandardMethodCodec.INSTANCE.encodeMethodCall(MethodCall("event", value))
-        scope.launch(Dispatchers.Main) {
-            messenger.send(ServiceChannel.NAME, message)
-        }
-    }
-
-    private companion object {
-        val CORE_CHANNEL = "${Components.PACKAGE_NAME}/core"
-        const val FRAMES_FFI = "ffi"
-    }
 }

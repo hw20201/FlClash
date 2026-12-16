@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:dio/dio.dart' show CancelToken, ProgressCallback;
+import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -107,9 +108,6 @@ class App extends AppIconSource {
     return Isolate.run(() => _parsePackages(packagesString));
   }
 
-  Future<String?> getPackageLabel(String packageName) => methodChannel
-      .invokeMethod<String>('getPackageLabel', {'packageName': packageName});
-
   Future<bool> isInstalledAppsPermissionGranted() async {
     return await methodChannel.invokeMethod<bool>(
           'isInstalledAppsPermissionGranted',
@@ -147,6 +145,9 @@ class App extends AppIconSource {
   Future<String?> loadIconFile(String id) =>
       methodChannel.invokeMethod<String>('getPackageIcon', {'packageName': id});
 
+  Future<String?> getPackageLabel(String packageName) => methodChannel
+      .invokeMethod<String>('getPackageLabel', {'packageName': packageName});
+
   Future<bool?> tip(String? message) async {
     return methodChannel.invokeMethod<bool>('tip', {'message': '$message'});
   }
@@ -164,6 +165,15 @@ class App extends AppIconSource {
       'value': value,
     });
   }
+
+  Future<bool> isBootRestoreEnabled() async =>
+      await methodChannel.invokeMethod<bool>('isBootRestoreEnabled') ?? false;
+
+  Future<bool> setBootRestore(bool enabled) async =>
+      await methodChannel.invokeMethod<bool>('setBootRestore', {
+        'enabled': enabled,
+      }) ??
+      false;
 
   Future<void> extractAsset(String asset, String path) async {
     await methodChannel.invokeMethod<bool>('extractAsset', {
@@ -266,10 +276,6 @@ class App extends AppIconSource {
     return await methodChannel.invokeMethod<bool>('hasRootAccess') ?? false;
   }
 
-  Future<bool> hasSu() async {
-    return await methodChannel.invokeMethod<bool>('hasSu') ?? false;
-  }
-
   Future<bool> removeCaCertificateWithRoot(List<int> der) async {
     final removed = await methodChannel.invokeMethod<bool>(
       'removeCaCertificateWithRoot',
@@ -329,6 +335,8 @@ List<String> _parsePackageNames(String raw) {
 }
 
 final app = system.isAndroid ? App() : null;
+
+final bootGuard = BootGuard(readExitInfo: () async => app?.getLastExitInfo());
 
 // Android's host name is "localhost".
 Future<List<String>> readDeviceNames() async =>

@@ -171,15 +171,4 @@ class SharedStateTest {
 
         assertNull(state.vpnOptions?.accessControlProps?.mode)
     }
-
-    @Test
-    fun `usage recording defaults on unless config explicitly disables it`() {
-        fun config(value: String) = """{"appSettingProps":{"trafficStatistics":$value}}"""
-
-        assertEquals(true, usageRecordingFrom(config("true")))
-        assertEquals(false, usageRecordingFrom(config("false")))
-        assertEquals(true, usageRecordingFrom("""{"appSettingProps":{}}"""))
-        assertEquals(true, usageRecordingFrom(null))
-        assertEquals(true, usageRecordingFrom("{"))
-    }
 }

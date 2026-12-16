@@ -13,22 +13,15 @@ import 'desktop/helper_client.dart';
 import 'desktop/launcher.dart';
 import 'desktop/lifecycle.dart';
 import 'desktop/model.dart';
+import 'desktop/privilege.dart';
 import 'desktop/transport.dart';
+import 'error_message.dart';
 
 class CoreService extends CoreBackend {
   static CoreService? _instance;
 
   final DesktopCoreLifecycleController _lifecycle;
   final CoreClient? _client;
-
-  @override
-  int get lifecycleRevision => _lifecycle.revision;
-
-  @override
-  DesktopCoreSession? get session => _lifecycle.session;
-
-  @override
-  bool get bindsSessions => true;
   @override
   final CoreApi api;
   Future<CoreLifecycleResult>? _closeOperation;
@@ -37,15 +30,12 @@ class CoreService extends CoreBackend {
     return _instance ??= CoreService._create();
   }
 
-  @visibleForTesting
-  static void resetInstance() {
-    _instance = null;
-  }
-
   factory CoreService._create() {
     final address = system.isWindows ? windowsPipeName : unixSocketPath;
     final directLauncher = DirectCoreLauncher();
 
+    late final CoreClient client;
+    late final CoreService service;
     final lifecycle = DesktopCoreLifecycle(
       transport: IpcCoreTransport(address: address),
       launcherResolver: HelperLauncherResolver(
@@ -53,23 +43,17 @@ class CoreService extends CoreBackend {
         directLauncher: directLauncher,
         helperLauncher: HelperLauncher(helperClient),
         helperReady: () => helperClient.readiness(),
-        awaitHelper: () async {
-          for (var attempt = 0; attempt < 50; attempt++) {
-            if (await helperClient.readiness() == HelperReadiness.ready) {
-              return true;
-            }
-            await Future<void>.delayed(const Duration(milliseconds: 100));
-          }
-          return false;
-        },
+        awaitHelper: waitForHelperService,
       ),
+      greet: () => client.ready(),
+      helperDemand: () => service.helperDemand(),
       verifyPeerPid: system.isWindows,
     );
-    final client = CoreClient(
+    client = CoreClient(
       SocketFrameChannel(lifecycle.transport),
       debug: kDebugMode,
     );
-    return CoreService._(
+    return service = CoreService._(
       lifecycle: lifecycle,
       client: client,
       api: RpcCoreApi(client),
@@ -99,10 +83,16 @@ class CoreService extends CoreBackend {
   Future<CoreLifecycleResult> start() => _lifecycle.start();
 
   @override
-  Future<CoreLifecycleResult> restart() => _lifecycle.restart();
+  int get lifecycleRevision => _lifecycle.revision;
 
   @override
-  Future<CoreLifecycleResult> stop() => _lifecycle.stop();
+  DesktopCoreSession? get session => _lifecycle.session;
+
+  @override
+  bool get bindsSessions => true;
+
+  @override
+  Future<CoreLifecycleResult> restart() => _lifecycle.restart();
 
   @override
   Future<CoreLifecycleResult> close() {
@@ -116,12 +106,6 @@ class CoreService extends CoreBackend {
       await _client?.close();
     }
   }
-
-  @override
-  Future<void> startListener() => api.startEngine();
-
-  @override
-  Future<void> stopListener() => api.stopEngine();
 }
 
 final coreService = system.isDesktop ? CoreService() : null;

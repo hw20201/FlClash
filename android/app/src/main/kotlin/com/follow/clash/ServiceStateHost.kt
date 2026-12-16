@@ -40,8 +40,6 @@ internal interface ServiceStateHost {
 
     fun notifyStopped(stillCurrent: () -> Boolean)
 
-    fun notifyRootFallback(reason: String)
-
     suspend fun quickSetup(initParams: String, setupParams: String): Result<String>
 }
 
@@ -133,15 +131,6 @@ internal object AndroidServiceStateHost : ServiceStateHost {
 
     override fun notifyStopped(stillCurrent: () -> Boolean) {
         channel()?.notifyStopped(stillCurrent)
-    }
-
-    override fun notifyRootFallback(reason: String) {
-        val plugin = attachment?.servicePlugin
-        if (plugin != null) {
-            plugin.notifyRootFallback(reason)
-        } else {
-            showToast("$ROOT_FALLBACK_MESSAGE $reason")
-        }
     }
 
     override suspend fun quickSetup(initParams: String, setupParams: String): Result<String> =

@@ -120,7 +120,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
     }
 
     override fun openTunnel(options: VpnOptions): Tunnel {
-        RootTun.clearLeftovers(this)
         val fd = with(Builder()) {
             addAddressAndRoutes(options)
             addDnsServers(options)
@@ -239,12 +238,11 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
     companion object {
         // mihomo's own TUN default: 198.18.0.0/15 is benchmarking space no LAN
         // uses, and its fake-ip pool starts at .4, past this /30.
-        internal const val IPV4_ADDRESS = "198.18.0.1/30"
-        internal const val IPV6_ADDRESS = "fdfe:dcba:9876::1/126"
+        private const val IPV4_ADDRESS = "198.18.0.1/30"
+        private const val IPV6_ADDRESS = "fdfe:dcba:9876::1/126"
         private const val DNS = "198.18.0.2"
         private const val DNS6 = "fdfe:dcba:9876::2"
-        internal const val NET_ANY = "0.0.0.0"
-        private const val NET_ANY6 = "::"
+        private const val NET_ANY = "0.0.0.0"
         private const val LOCAL_HOST = "127.0.0.1"
     }
 }

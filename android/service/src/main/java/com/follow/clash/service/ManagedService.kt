@@ -32,11 +32,6 @@ internal fun Service.notifyVpnRevoked(run: RunId) {
     BroadcastAction.VPN_REVOKED.sendBroadcast { putRunId(run) }
 }
 
-internal fun Service.notifyRootTunLost(reason: String) {
-    GlobalState.log("Root TUN lost: $reason")
-    BroadcastAction.ROOT_TUN_LOST.sendBroadcast()
-}
-
 // Memory callbacks run on the main thread, and a Core call can wait there for a
 // session to open.
 private val coreMemoryCalls =

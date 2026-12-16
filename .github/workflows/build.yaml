@@ -17,11 +17,11 @@ permissions:
   contents: read
 
 env:
-  # An rs tag (-rs.N[+M]) releases exactly as a pre tag does; the two part here when they need to.
   IS_STABLE: ${{ !contains(github.ref, '-') }}
   # See CI Caches in .agents/commands.md.
   BRANCH_CACHE: ${{ !startsWith(github.ref, 'refs/tags/') }}
   FLUTTER_VERSION: '3.50.2'
+  GO_VERSION: '1.27.3'
   LLVM_MINGW_VERSION: '20261104'
   LLVM_MINGW_SHA256: 7d7f8387a8706639b0b47a629d6e23f8b3ef9acce67e9832b8cd4c5bb2816eab
   NDK_VERSION: r28c
@@ -73,9 +73,6 @@ jobs:
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos
-
-      - name: Analyze with the rsFeature checks stripped
-        run: bash tool/strip_check.sh
 
       - name: Skip the Core build hook
         run: |
@@ -190,10 +187,12 @@ jobs:
           echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
 
       - &setup-go
-        name: Setup Go for Concord
-        uses: ./.github/actions/setup-concord-go
+        name: Setup Go
+        uses: actions/setup-go@v5
         with:
+          go-version: ${{ env.GO_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
 
       - name: Install dependencies
         run: flutter pub get
@@ -302,9 +301,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CARGO_TERM_COLOR: always
+      # The release budget in bytes for the desktop Core; keep it equal to
+      # CORE_MAX_BYTES in concord/.github/workflows/ci.yaml.
       CORE_MAX_BYTES: 38000000
       CONCORD_REQUIRE_APP_TREE: '1'
-      CONCORD_TSNET_REQUIRED: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -323,7 +323,6 @@ jobs:
           tool: cargo-deny@0.20.2
 
       - *fetch-ca
-      - *setup-go
 
       - name: Check format
         working-directory: concord
@@ -335,11 +334,7 @@ jobs:
 
       - name: Run tests
         working-directory: concord
-        run: |
-          sudo --preserve-env=HOME,CARGO_HOME,RUSTUP_HOME,CARGO_TERM_COLOR,CARGO_INCREMENTAL,CONCORD_REQUIRE_APP_TREE,CONCORD_TSNET_REQUIRED \
-            setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
-            --inh-caps=+net_raw --ambient-caps=+net_raw \
-            env "PATH=$PATH" cargo test --workspace
+        run: cargo test --workspace
 
       - name: Check crate layers
         working-directory: concord
@@ -407,8 +402,8 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-(pre|rs)\.[0-9]+(\+[0-9]+)?)?$ ]]; then
-            echo "::error::$TAG is neither vX.Y.Z nor vX.Y.Z-pre.N[+M] nor vX.Y.Z-rs.N[+M]"
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-pre\.[0-9]+(\+[0-9]+)?)?$ ]]; then
+            echo "::error::$TAG is neither vX.Y.Z nor vX.Y.Z-pre.N[+M]"
             exit 1
           fi
           name="${BASH_REMATCH[1]}"

@@ -52,7 +52,7 @@ TrayState _trayState({
   bool safeMode = false,
   Mode mode = Mode.rule,
   List<Group> groups = const [],
-  Map<String, String> selectedMap = const {},
+  Map<String, String> selectedNames = const {},
   Map<HotAction, HotKeyAction> hotKeys = const {},
 }) {
   return TrayState(
@@ -63,7 +63,7 @@ TrayState _trayState({
     tunEnable: tunEnable,
     isStart: isStart,
     groups: groups,
-    selectedMap: selectedMap,
+    selectedNames: selectedNames,
     showTrayTitle: showTrayTitle,
     monochromeTrayIcon: monochromeTrayIcon,
     safeMode: safeMode,
@@ -170,6 +170,8 @@ void main() {
     final wasAttached = globalState.isAttach;
     globalState.isAttach = true;
     addTearDown(() => globalState.isAttach = wasAttached);
+    logPort = globalState.addLog;
+    addTearDown(() => logPort = null);
     host.showFailure = 'no status notifier watcher';
 
     await container.read(systemActionProvider.notifier).updateTray();
@@ -188,6 +190,8 @@ void main() {
     final wasAttached = globalState.isAttach;
     globalState.isAttach = true;
     addTearDown(() => globalState.isAttach = wasAttached);
+    logPort = globalState.addLog;
+    addTearDown(() => logPort = null);
     host.imageMissing = 'status_2.png could not be loaded';
 
     await container.read(systemActionProvider.notifier).updateTray();
@@ -244,7 +248,7 @@ void main() {
 
       final content = showCall()!;
       final l10n = currentAppLocalizations;
-      expect(content.toolTip, '$packageDisplayName (${l10n.safeMode})');
+      expect(content.toolTip, '$appName (${l10n.safeMode})');
       expect(
         content.image.pngs.first,
         File('assets/images/tray/macos/status_4.png').readAsBytesSync(),
@@ -268,7 +272,7 @@ void main() {
     expect(host.shown, hasLength(1));
 
     final content = host.shown.single;
-    expect(content.toolTip, packageDisplayName);
+    expect(content.toolTip, appName);
     expect(content.menu, isNotEmpty);
     expect(content.image.pngs, hasLength(Tray.variantScales.length));
     expect(content.image.pngs, everyElement(isNotEmpty));
@@ -348,7 +352,7 @@ void main() {
       await update(
         _trayState(
           groups: [groupOf(trayGroupItemLimit)],
-          selectedMap: {'Big': 'p0'},
+          selectedNames: {'Big': 'p0'},
         ),
       );
 
@@ -362,7 +366,7 @@ void main() {
       'lists the first proxies and a view-all entry past the limit',
       () async {
         await update(
-          _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p3'}),
+          _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p3'}),
         );
 
         final items = children(showCall());
@@ -380,7 +384,7 @@ void main() {
       'puts a selection beyond the limit first and keeps it checked',
       () async {
         await update(
-          _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p200'}),
+          _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p200'}),
         );
 
         final items = children(showCall());
@@ -394,7 +398,7 @@ void main() {
 
     test('does not pin a selection the group no longer holds', () async {
       await update(
-        _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'gone'}),
+        _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'gone'}),
       );
 
       expect(children(showCall()).first['label'], 'p0');
@@ -410,10 +414,10 @@ void main() {
 
     test('skips the platform call while nothing changed', () async {
       await update(
-        _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p200'}),
+        _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p200'}),
       );
       await update(
-        _trayState(groups: [groupOf(250)], selectedMap: {'Big': 'p200'}),
+        _trayState(groups: [groupOf(250)], selectedNames: {'Big': 'p200'}),
       );
 
       expect(host.shown, hasLength(1));
@@ -496,7 +500,7 @@ void main() {
           Proxy(name: 'D', type: 'Direct'),
         ],
       );
-      await update(_trayState(groups: [group], selectedMap: {'Proxy': 'A'}));
+      await update(_trayState(groups: [group], selectedNames: {'Proxy': 'A'}));
 
       final submenu = _item(showCall(), 'Proxy');
       expect(submenu['detail'], '120');

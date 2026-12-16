@@ -145,16 +145,6 @@ class UsageSpoolTest {
     }
 
     @Test
-    fun `a kept batch is visible to a new spool instance`() {
-        val source = FakeSource(7)
-        spool(source).collect()
-
-        val resumed = UsageSpool(dir, FakeSource())
-
-        assertEquals(SpooledUsage("7.json", batch(7)), resumed.head())
-    }
-
-    @Test
     fun `an empty answer keeps and acks nothing`() {
         val source = FakeSource()
         val spool = spool(source)

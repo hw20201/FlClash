@@ -1,35 +1,29 @@
 import 'dart:async';
 
 import 'package:fl_clash/core/api/core_api.dart';
-import 'package:fl_clash/core/api/core_client.dart';
 import 'package:fl_clash/core/api/dto.dart';
 import 'package:fl_clash/core/api/rpc_core_api.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'fake_channel.dart';
 import 'schema_core.dart';
 
-/// Methods this app never calls: native service controls, external dashboard
-/// queries and mesh runtime management.
+/// Methods of the schema this app never calls: the Kotlin service owns the
+/// first three, the next four serve the views of a dashboard on the external
+/// controller, the app follows `proxy.watch` rather than ask for
+/// `proxy.groups`, and rule sets load from their source, so none is compiled.
 const _notCalledByDart = {
   'core.setPressure',
   'tun.start',
   'tun.stop',
   'dns.flushFakeIp',
   'dns.query',
+  'delay.run',
   'provider.healthCheck',
   'proxy.states',
-  'mesh.status',
-  'mesh.watch',
-  'mesh.setExitNode',
-  'mesh.logout',
-  'mesh.ping',
+  'proxy.groups',
+  'ruleSet.compile',
 };
-
-/// The schema types its answer as optional where the core always fills it, so
-/// an answer without it is not one the app is asked to read.
-const _alwaysFilled = {'mitm.generateCertificate'};
 
 typedef _Call = Future<Object?> Function(CoreApi api);
 
@@ -42,12 +36,23 @@ final Map<String, _Call> _calls = {
   'core.hello': (api) => (api as RpcCoreApi).client.ready(),
   'core.init': (api) => api.init(home: '/home', sdkInt: 34),
   'core.releaseMemory': (api) => api.releaseMemory(),
-  'core.stats': (api) => api.stats(),
+  'core.stats': (api) async {
+    await api.stats();
+    await api.stats(view: StatsView.summary);
+    return api.stats(view: StatsView.detail);
+  },
   'core.capabilities': (api) => api.capabilities(),
   'core.lastWarnings': (api) => api.lastWarnings(),
   'debug.crash': (api) => api.debugCrash(),
   'engine.state': (api) => api.engineStatus(),
   'engine.start': (api) => api.startEngine(),
+  'mesh.status': (api) => api.tailnetStatus(),
+  'mesh.watch': (api) => _first(api.watchTailnet()),
+  'mesh.setExitNode': (api) => api.setExitNode('router'),
+  'mesh.logout': (api) => api.logoutTailnet(),
+  'mesh.login': (api) => api.loginTailnet(),
+  'mesh.ping': (api) =>
+      api.pingPeer('100.64.0.1', timeout: const Duration(seconds: 5)),
   'engine.stop': (api) => api.stopEngine(),
   'config.apply': (api) => api.applyConfig(
     profilePath: '/profile.yaml',
@@ -79,15 +84,17 @@ final Map<String, _Call> _calls = {
       logLevel: LogLevel.info,
       ipv6: true,
       tcpConcurrent: true,
-      externalController: '127.0.0.1:9090',
-      secret: 's',
-      externalControllerCors: ControllerCorsArg(
-        allowOrigins: ['*'],
-        allowPrivateNetwork: true,
+      host: HostSettings(
+        externalController: '127.0.0.1:9090',
+        secret: 's',
+        externalControllerCors: ControllerCorsArg(
+          allowOrigins: ['*'],
+          allowPrivateNetwork: true,
+        ),
+        hostCredential: 'h:s',
       ),
       unifiedDelay: true,
       authentication: ['u:p'],
-      hostCredential: 'h:s',
       geoAutoUpdate: true,
       geoUpdateInterval: 24,
       geoxUrl: {'geoip': 'http://g'},
@@ -102,14 +109,13 @@ final Map<String, _Call> _calls = {
   'profile.outbounds': (api) => api.profileOutbounds('/p.yaml'),
   'profile.build': (api) => api.buildProfile('/p.yaml', const {'rules': []}),
   'profile.clearEffect': (api) => api.clearEffect(1),
-  'proxy.groups': (api) => api.proxyGroups(),
-  'proxy.watch': (api) => _first(api.watchProxies()),
+  'proxy.watch': (api) async =>
+      (await api.watchProxies().first.timeout(const Duration(seconds: 2))
+              as ProxiesReset)
+          .groups,
   'proxy.select': (api) => api.selectProxy('g', 'p'),
   'proxy.definition': (api) => api.proxyDefinition('p'),
   'delay.test': (api) => api.testDelay('p', url: 'http://u', timeout: 1000),
-  'delay.run': (api) => api
-      .runDelays(['a', 'b'], url: 'http://u', timeout: 1000, concurrency: 4)
-      .toList(),
   'validate.proxies': (api) => api.validateProxies([
     {'name': 'a'},
   ]),
@@ -125,13 +131,11 @@ final Map<String, _Call> _calls = {
   'provider.sideLoad': (api) => api.sideLoadProvider('p', 'data'),
   'ruleSet.dump': (api) => api.dumpRuleSet('/p.yaml', outputFile: '/out'),
   'rule.list': (api) => api.ruleList(),
-  'ruleSet.compile': (api) => api.compileRuleSet('r', url: 'http://u'),
+  'ruleSet.inspect': (api) => api.inspectRuleSet('r', url: 'http://u'),
   'geo.update': (api) => api.updateGeo('geoip'),
-  // The fork Core's schema has no changesOnly yet (it ignores the field
-  // at runtime), so the contract call stays with the fields the schema
-  // knows; rpc_core_api_test still covers that the client sends it.
-  'traffic.watch': (api) =>
-      _first(api.watchTraffic(intervalMs: 1000, onlyProxy: true)),
+  'traffic.watch': (api) => _first(
+    api.watchTraffic(intervalMs: 1000, onlyProxy: true, changesOnly: true),
+  ),
   'traffic.reset': (api) => api.resetTraffic(),
   'usage.take': (api) async {
     await (api as RpcCoreApi).client.ready();
@@ -155,9 +159,6 @@ final Map<String, _Call> _calls = {
       .watchEvents(delays: true, state: true)
       .first
       .timeout(const Duration(seconds: 2)),
-  'route.check': (api) => api.checkRoutes([
-    [const RouteHitDto(host: 'h', proxy: 'p', exit: 'e')],
-  ], timeout: const Duration(seconds: 5)),
   'probe.outboundIp': (api) => api.outboundIp(
     'p',
     ['http://u'],
@@ -236,30 +237,20 @@ void main() {
   for (final full in [true, false]) {
     group(full ? 'against full answers' : 'against minimal answers', () {
       for (final MapEntry(key: name, value: call) in _calls.entries) {
-        if (!full && _alwaysFilled.contains(name)) {
-          continue;
-        }
         test(name, () async {
-          final channel = FakeFrameChannel();
-          final core = SchemaCore(
-            channel,
+          await answerEveryChoice(
             schema,
+            call,
             full: full,
-            rotation: Rotation(),
-          );
-          final client = CoreClient(channel, debug: true);
-          final api = RpcCoreApi(client);
-          channel.connect();
-          addTearDown(() async {
-            await client.close();
-            await channel.close();
-          });
-          await call(api).timeout(const Duration(seconds: 5));
-          expect(core.problems, isEmpty);
-          expect(
-            core.called,
-            contains(name),
-            reason: 'the call did not reach $name',
+            adjust: coreFills(schema),
+            check: (_, core) {
+              expect(core.problems, isEmpty);
+              expect(
+                core.called,
+                contains(name),
+                reason: 'the call did not reach $name',
+              );
+            },
           );
         });
       }

@@ -25,8 +25,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../helpers/custom_profile_fakes.dart';
 import '../helpers/core_mocks.dart';
+import '../helpers/custom_profile_fakes.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
@@ -788,6 +788,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+    for (final title in [l10n.testUrl, l10n.expectedStatus]) {
+      final input = tester.widget<EditableText>(fieldIn(title));
+      expect(input.autocorrect, isFalse, reason: title);
+      expect(input.enableIMEPersonalizedLearning, isFalse, reason: title);
+    }
     await tester.enterText(fieldIn(l10n.expectedStatus), '200');
     for (final title in titles) {
       await tester.enterText(fieldIn(title), '');
@@ -1239,7 +1244,6 @@ void main() {
     expect(find.text('ss'), findsOneWidget);
     expect(find.text('vless'), findsOneWidget);
     expect(find.text('hk.example.com:8388'), findsNothing);
-    expect(find.byType(MetaChip), findsNothing);
     expect(find.byType(SliverPrismReorderableList), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1642,7 +1646,6 @@ void main() {
     expect(offered('vmess'), findsOneWidget);
     expect(offered('ss'), findsOneWidget);
     expect(offered('easytier'), findsNothing);
-    expect(offered('tailscale'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

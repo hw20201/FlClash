@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/database/database.dart';
@@ -23,6 +22,7 @@ import 'package:prism_ui/loading.dart';
 import 'package:prism_ui/switch.dart';
 
 import '../helpers/core_mocks.dart';
+import '../helpers/database.dart';
 import '../helpers/module_reads.dart';
 import '../helpers/test_app.dart';
 
@@ -105,7 +105,7 @@ JsonMap _read({Map<String, List<JsonMap>> views = const {}}) => moduleRead(
 class _TurningOff extends MitmModulesAction {
   MitmModule _off(MitmModule module) {
     final off = module.copyWith(enabled: false, accepted: null, scripts: 1);
-    putModule(off);
+    unawaited(ref.read(mitmModulesProvider.notifier).change(off));
     return off;
   }
 
@@ -119,6 +119,27 @@ class _TurningOff extends MitmModulesAction {
   ) async => _off(module.copyWith(arguments: arguments));
 }
 
+class _PendingTurningOff extends _TurningOff {
+  _PendingTurningOff(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<MitmModule> updateModule(MitmModule module) async {
+    await gate.future;
+    return super.updateModule(module);
+  }
+}
+
+class _DeletingModule extends MitmModulesAction {
+  final deleted = <int>[];
+
+  @override
+  Future<void> deleteModule(MitmModule module) async {
+    deleted.add(module.id);
+  }
+}
+
 /// Records the URL a module is moved to instead of downloading it.
 class _ChangingUrl extends MitmModulesAction {
   final changed = <String>[];
@@ -127,7 +148,7 @@ class _ChangingUrl extends MitmModulesAction {
   Future<MitmModule> changeUrl(MitmModule module, String url) async {
     changed.add(url);
     final moved = module.copyWith(url: url);
-    putModule(moved);
+    await ref.read(mitmModulesProvider.notifier).change(moved, moveTo: url);
     return moved;
   }
 }
@@ -141,7 +162,7 @@ class _SavingArguments extends MitmModulesAction {
     Map<String, String> arguments,
   ) async {
     final changed = module.copyWith(arguments: arguments);
-    putModule(changed);
+    await ref.read(mitmModulesProvider.notifier).change(changed);
     return changed;
   }
 }
@@ -167,15 +188,11 @@ final _local = MitmModule(
 );
 
 void main() {
-  late Database testDatabase;
   late ProviderContainer container;
 
   setUp(() {
-    testDatabase = Database(NativeDatabase.memory());
-    database = testDatabase;
+    useTestDatabase();
   });
-
-  tearDown(() => testDatabase.close());
 
   Future<List<MitmModule>> stored() => database.mitmModulesDao.query().get();
 
@@ -269,9 +286,9 @@ void main() {
 
   testWidgets('turning on asks by what the file asks now', (tester) async {
     await pump(tester, const MitmModulesView());
-    container
-        .read(mitmModulesActionProvider.notifier)
-        .putModule(_remote.copyWith(enabled: false));
+    await container
+        .read(mitmModulesProvider.notifier)
+        .change(_remote.copyWith(enabled: false));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(Switch).first);
@@ -290,16 +307,54 @@ void main() {
     final ads = (await stored()).first;
     expect(ads.enabled, isTrue);
     expect(ads.accepted, isTrue);
-    expect(ads.asksConsent, isTrue);
+    expect((ads.asksConsent, ads.scripts), (false, 0));
+  });
+
+  testWidgets('a pure script in the file asks even when the row says zero', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const MitmModulesView(),
+      modules: [_local.copyWith(scripts: 0)],
+      localContent: () async =>
+          moduleDetails('', moduleRead(declaredScripts: const [1])),
+    );
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(currentAppLocalizations.mitmScriptRiskTitle),
+      findsOneWidget,
+    );
+    expect((await stored()).single.enabled, isFalse);
+  });
+
+  testWidgets('F2168 a safe local module can turn on after migration', (
+    tester,
+  ) async {
+    final off = _local.copyWith(scripts: 0, asksConsent: true, accepted: false);
+    await pump(
+      tester,
+      const MitmModulesView(),
+      modules: [off],
+      localContent: () async => moduleDetails('safe', moduleRead()),
+    );
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    final saved = (await stored()).single;
+    expect(
+      (saved.enabled, saved.asksConsent, saved.accepted),
+      (true, false, false),
+    );
   });
 
   testWidgets('turning on names the scripts the file declares now', (
     tester,
   ) async {
     await pump(tester, const MitmModulesView());
-    container
-        .read(mitmModulesActionProvider.notifier)
-        .putModule(_remote.copyWith(enabled: false, scripts: 0));
+    await container
+        .read(mitmModulesProvider.notifier)
+        .change(_remote.copyWith(enabled: false, scripts: 0));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(Switch).first);
@@ -320,9 +375,9 @@ void main() {
   ]) {
     testWidgets('turning on asks when the module file $reason', (tester) async {
       await pump(tester, const MitmModulesView(), localContent: content);
-      container
-          .read(mitmModulesActionProvider.notifier)
-          .putModule(_local.copyWith(scripts: 0, accepted: null));
+      await container
+          .read(mitmModulesProvider.notifier)
+          .change(_local.copyWith(scripts: 0, accepted: null));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(Switch).last);
@@ -370,6 +425,38 @@ void main() {
       await expectAsked(tester);
     });
 
+    testWidgets('skips asking without throwing if unmounted mid-update', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final visible = ValueNotifier(true);
+      addTearDown(visible.dispose);
+      await pump(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          builder: (_, shown, _) =>
+              shown ? MitmModuleView(id: _remote.id) : const SizedBox(),
+        ),
+        action: () => _PendingTurningOff(gate),
+      );
+
+      await tester.tap(find.text(currentAppLocalizations.update));
+      await tester.pump();
+      visible.value = false;
+      await tester.pump();
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(currentAppLocalizations.mitmModuleRiskTitle),
+        findsNothing,
+      );
+      expect((await stored()).first.enabled, isFalse);
+    });
+
     testWidgets('asks at once after a new value', (tester) async {
       await pump(
         tester,
@@ -385,9 +472,9 @@ void main() {
 
     testWidgets('waits on the list until the user declines', (tester) async {
       await pump(tester, const MitmModulesView());
-      container
-          .read(mitmModulesActionProvider.notifier)
-          .putModule(_remote.copyWith(enabled: false, scripts: 1));
+      await container
+          .read(mitmModulesProvider.notifier)
+          .change(_remote.copyWith(enabled: false, scripts: 1));
       await tester.pumpAndSettle();
       expect(container.read(mitmModulesToAgreeProvider), hasLength(1));
 
@@ -711,36 +798,7 @@ void main() {
         ),
       ),
     );
-    // FlowCat's row shows the count and, for the rule asking for extended
-    // matching, the note below it.
-    expect(
-      find.textContaining(currentAppLocalizations.itemsCount(2)),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(currentAppLocalizations.mitmExtendedMatchingNote(1)),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('routing rules say which ask for extended matching', (
-    tester,
-  ) async {
-    Future<void> show(List<JsonMap> rules) => pump(
-      tester,
-      MitmModuleView(id: _remote.id),
-      remoteContent: moduleDetails('', moduleRead(rules: rules)),
-    );
-    final note = currentAppLocalizations.mitmExtendedMatchingNote(1);
-
-    await show([
-      moduleRule(1, 'DOMAIN-SUFFIX,ads.example.com', 'REJECT'),
-      moduleRule(2, 'DOMAIN,a.example.com', 'REJECT', extendedMatching: true),
-    ]);
-    expect(find.textContaining(note), findsOneWidget);
-
-    await show([moduleRule(1, 'DOMAIN-SUFFIX,ads.example.com', 'REJECT')]);
-    expect(find.textContaining(note), findsNothing);
+    expect(find.text(currentAppLocalizations.itemsCount(2)), findsOneWidget);
   });
 
   testWidgets('a line the Core reads shows what it matches and what it does', (
@@ -866,6 +924,84 @@ void main() {
     expect(find.text('Content-Type: application/json'), findsOneWidget);
     expect(find.text('X-A: 1  +1'), findsOneWidget);
   });
+
+  testWidgets(
+    'a map local line shows Content-Type once when its headers set it',
+    (tester) async {
+      await pump(
+        tester,
+        MitmModuleView(id: _remote.id),
+        remoteContent: moduleDetails(
+          '[Map Local]\n^https://example\\.com/a data="a.json"\n',
+          moduleRead(
+            views: {
+              'map-local': [
+                lineEntry(
+                  2,
+                  const MitmLineView.mapLocal(
+                    pattern: r'^https://example\.com/a',
+                    dataType: 'file',
+                    data: 'a.json',
+                    headers: [
+                      MitmHeader(
+                        name: 'content-type',
+                        value: 'application/json',
+                      ),
+                      MitmHeader(name: 'X-B', value: '2'),
+                    ],
+                    contentType: 'application/json',
+                  ),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text(MitmList.mapLocal.label));
+      await tester.pumpAndSettle();
+      expect(find.text('Content-Type: application/json'), findsNothing);
+      expect(find.text('content-type: application/json  +1'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a map local line puts the Content-Type header first when it is not the first header',
+    (tester) async {
+      await pump(
+        tester,
+        MitmModuleView(id: _remote.id),
+        remoteContent: moduleDetails(
+          '[Map Local]\n^https://example\\.com/a data="a.json"\n',
+          moduleRead(
+            views: {
+              'map-local': [
+                lineEntry(
+                  2,
+                  const MitmLineView.mapLocal(
+                    pattern: r'^https://example\.com/a',
+                    dataType: 'file',
+                    data: 'a.json',
+                    headers: [
+                      MitmHeader(name: 'X-B', value: '2'),
+                      MitmHeader(
+                        name: 'Content-Type',
+                        value: 'application/json',
+                      ),
+                    ],
+                    contentType: 'application/json',
+                  ),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text(MitmList.mapLocal.label));
+      await tester.pumpAndSettle();
+      expect(find.text('Content-Type: application/json'), findsNothing);
+      expect(find.text('Content-Type: application/json  +1'), findsOneWidget);
+    },
+  );
 
   testWidgets('a hostname line with no host to show leaves no hostname row', (
     tester,
@@ -1135,6 +1271,36 @@ void main() {
     verify(() => mocks.api.fetchMitmModule(name: '${_remote.id}')).called(1);
   });
 
+  testWidgets('the keyboard neither corrects nor learns a text argument', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      MitmModuleView(id: _remote.id),
+      remoteContent: moduleDetails(
+        _module,
+        moduleRead(
+          arguments: const [
+            {
+              'name': 'Token',
+              'kind': {'type': 'input'},
+              'number': false,
+              'default': '',
+              'line': 3,
+            },
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Token'));
+    await tester.pumpAndSettle();
+
+    final input = tester.widget<EditableText>(find.byType(EditableText));
+    expect(input.autocorrect, isFalse);
+    expect(input.enableIMEPersonalizedLearning, isFalse);
+  });
+
   testWidgets('an argument is saved on the module', (tester) async {
     await pump(
       tester,
@@ -1180,6 +1346,9 @@ void main() {
 
     await tester.tap(find.text(_remote.url!));
     await tester.pumpAndSettle();
+    final input = tester.widget<EditableText>(find.byType(EditableText));
+    expect(input.autocorrect, isFalse);
+    expect(input.enableIMEPersonalizedLearning, isFalse);
     await tester.enterText(
       find.byType(EditableText),
       'https://example.com/moved.sgmodule',
@@ -1189,6 +1358,36 @@ void main() {
 
     expect(action.changed, ['https://example.com/moved.sgmodule']);
     expect((await stored()).first.url, 'https://example.com/moved.sgmodule');
+  });
+
+  testWidgets('F2193 a module being updated or moved takes no other source, '
+      'on its page as in the list', (tester) async {
+    await pump(tester, MitmModuleView(id: _remote.id));
+    final keys = container.read(updatingKeysProvider.notifier);
+    final operation = keys.start(_remote.updatingKey);
+    await tester.pump();
+
+    await tester.tap(find.text(_remote.url!));
+    await tester.pump();
+    expect(find.byType(EditableText), findsNothing);
+
+    keys.stop(_remote.updatingKey, operation);
+    await tester.pump();
+    await tester.tap(find.text(_remote.url!));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsOneWidget);
+  });
+
+  testWidgets('F2193 the list offers no menu for a module being moved', (
+    tester,
+  ) async {
+    await pump(tester, const MitmModulesView());
+    container.read(updatingKeysProvider.notifier).start(_remote.updatingKey);
+    await tester.pump();
+
+    await tester.longPress(find.text('Sample'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(currentAppLocalizations.url), findsNothing);
   });
 
   testWidgets('a URL another module has is turned down', (tester) async {
@@ -1281,5 +1480,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(currentAppLocalizations.mitmNewModule), findsOneWidget);
+  });
+
+  testWidgets('deletes a module cleanly if its row unmounts during confirm', (
+    tester,
+  ) async {
+    final action = _DeletingModule();
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await pump(
+      tester,
+      ValueListenableBuilder<bool>(
+        valueListenable: visible,
+        builder: (_, shown, _) =>
+            shown ? const MitmModulesView() : const SizedBox(),
+      ),
+      action: () => action,
+    );
+    final l10n = currentAppLocalizations;
+
+    await tester.longPress(find.text('Sample'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.delete));
+    await tester.pumpAndSettle();
+
+    visible.value = false;
+    await tester.pump();
+    await tester.tap(find.text(l10n.delete).last);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(action.deleted, [_remote.id]);
   });
 }

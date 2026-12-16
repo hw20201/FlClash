@@ -11,7 +11,6 @@ import com.follow.clash.plugins.VpnConsent
 import com.follow.clash.plugins.VpnPreparation
 import com.follow.clash.service.ManagedRuns
 import com.follow.clash.service.ManagedService
-import com.follow.clash.service.RootTunUnavailable
 import com.follow.clash.service.RunResources
 import com.follow.clash.service.Tunnel
 import com.follow.clash.service.models.AccessControlProps
@@ -70,8 +69,8 @@ private fun vpnOptions(enable: Boolean = true) = VpnOptions(
     routeAddress = emptyList(),
 )
 
-private fun configuredState(enable: Boolean = true, rootTun: Boolean = false) = SharedState(
-    vpnOptions = vpnOptions(enable).copy(rootTun = rootTun),
+private fun configuredState(enable: Boolean = true) = SharedState(
+    vpnOptions = vpnOptions(enable),
     setupParams = JsonParser.parseString(
         """{"selected-map":{},"options":{"test-url":"https://example.com"}}""",
     ).asJsonObject,
@@ -136,7 +135,6 @@ private class FakeService : ManagedService, RunResources {
     var starts = 0
     var stops = 0
     var failStart = false
-    var rootUnavailable: String? = null
     var lastOptions: VpnOptions? = null
     var beforeStart: (() -> Unit)? = null
     var beforeStop: (() -> Unit)? = null
@@ -153,7 +151,6 @@ private class FakeService : ManagedService, RunResources {
         starts++
         lastOptions = options
         beforeStart?.invoke()
-        if (options.rootTun) rootUnavailable?.let { throw RootTunUnavailable(it) }
         check(!failStart) { "The service refused to start" }
         runs.start(run, options, admitted)
     }

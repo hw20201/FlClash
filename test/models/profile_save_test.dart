@@ -7,7 +7,6 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path/path.dart' as p;
 import 'package:path/path.dart' show isWithin;
 import 'package:riverpod/riverpod.dart';
 
@@ -17,27 +16,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory tempDir;
-  late Directory home;
-  late Directory temporary;
-  late Future<Directory> Function() supportDirectory;
-  late Future<Directory> Function() temporaryDirectory;
 
   setUpAll(() async {
     tempDir = Directory.systemTemp.createTempSync('profile_save_test');
     await useAppPaths(tempDir);
-    supportDirectory = AppPath.supportDirectory;
-    temporaryDirectory = AppPath.temporaryDirectory;
-    home = await Directory(p.join(tempDir.path, 'support')).create();
-    temporary = await Directory(p.join(tempDir.path, 'temporary')).create();
-    AppPath.supportDirectory = () async => home;
-    AppPath.temporaryDirectory = () async => temporary;
-    await appPath.rebind();
   });
 
-  tearDownAll(() async {
-    AppPath.supportDirectory = supportDirectory;
-    AppPath.temporaryDirectory = temporaryDirectory;
-    await appPath.rebind();
+  tearDownAll(() {
     try {
       tempDir.deleteSync(recursive: true);
     } catch (_) {}
@@ -49,21 +34,9 @@ void main() {
     test('rejects an invalid config without touching the saved file', () async {
       final profile = Profile.normal(label: 'p');
       final bytes = Uint8List.fromList(utf8.encode('bad: ['));
-      final savedFile = await profile.file;
-      await savedFile.writeAsString('saved: true');
-      String? validated;
 
       await expectLater(
-        profile.saveFile(
-          bytes,
-          validate: (path, _) async {
-            validated = path;
-            expect(p.isWithin(home.path, path), isTrue);
-            expect(p.isWithin(temporary.path, path), isFalse);
-            expect(await File(path).readAsBytes(), bytes);
-            return 'invalid config';
-          },
-        ),
+        profile.saveFile(bytes, validate: (_, _) async => 'invalid config'),
         throwsA(
           isA<MessageException>().having(
             (e) => e.message,
@@ -73,26 +46,22 @@ void main() {
         ),
       );
 
-      expect(await savedFile.readAsString(), 'saved: true');
-      expect(await File(validated!).exists(), isFalse);
+      expect(await (await profile.file).exists(), isFalse);
     });
 
     group('the file handed to validate', () {
-      late Directory groupHome;
+      late Directory home;
       late Directory system;
 
       setUp(() async {
-        groupHome = Directory.systemTemp.createTempSync('profile_save_home');
+        home = Directory.systemTemp.createTempSync('profile_save_home');
         system = Directory.systemTemp.createTempSync('profile_save_temp');
-        await useAppPaths(groupHome, temp: system);
+        await useAppPaths(home, temp: system);
       });
 
       tearDown(() async {
         await useAppPaths(tempDir);
-        AppPath.supportDirectory = () async => home;
-        AppPath.temporaryDirectory = () async => temporary;
-        await appPath.rebind();
-        groupHome.deleteSync(recursive: true);
+        home.deleteSync(recursive: true);
         system.deleteSync(recursive: true);
       });
 
@@ -109,7 +78,7 @@ void main() {
           },
         );
 
-        expect(isWithin(groupHome.path, handed!), isTrue);
+        expect(isWithin(home.path, handed!), isTrue);
         expect(File(handed!).existsSync(), isFalse);
       });
 
@@ -135,69 +104,15 @@ void main() {
     test('copies validated bytes and stamps the update time', () async {
       final profile = Profile.normal(label: 'p');
       final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
-      String? validated;
 
       final saved = await profile.saveFile(
         bytes,
-        validate: (path, _) async {
-          validated = path;
-          expect(p.isWithin(home.path, path), isTrue);
-          expect(p.isWithin(temporary.path, path), isFalse);
-          expect(await File(path).readAsBytes(), bytes);
-          return null;
-        },
+        validate: (_, _) async => null,
       );
 
       expect(saved.lastUpdateDate, isNotNull);
       final savedFile = await profile.file;
       expect(await savedFile.readAsString(), 'proxies: []');
-      expect(await File(validated!).exists(), isFalse);
-    });
-
-    test('copies the staged config rewritten by validation', () async {
-      final profile = Profile.normal(label: 'p');
-      final savedFile = await profile.file;
-      await savedFile.writeAsString('saved: true');
-      String? validated;
-
-      await profile.saveFile(
-        Uint8List.fromList(utf8.encode('ss://example')),
-        validate: (path, _) async {
-          validated = path;
-          expect(p.isWithin(home.path, path), isTrue);
-          expect(await File(path).readAsString(), 'ss://example');
-          expect(await savedFile.readAsString(), 'saved: true');
-          await File(path).writeAsString('proxies: []');
-          return null;
-        },
-      );
-
-      expect(await savedFile.readAsString(), 'proxies: []');
-      expect(await File(validated!).exists(), isFalse);
-    });
-
-    test('keeps saved bytes and cleans staging on exception', () async {
-      final profile = Profile.normal(label: 'p');
-      final savedFile = await profile.file;
-      await savedFile.writeAsString('saved: true');
-      final error = StateError('validation failed');
-      String? validated;
-
-      await expectLater(
-        profile.saveFile(
-          Uint8List.fromList(utf8.encode('proxies: []')),
-          validate: (path, _) async {
-            validated = path;
-            expect(p.isWithin(home.path, path), isTrue);
-            await File(path).writeAsString('rewritten: true');
-            throw error;
-          },
-        ),
-        throwsA(same(error)),
-      );
-
-      expect(await savedFile.readAsString(), 'saved: true');
-      expect(await File(validated!).exists(), isFalse);
     });
 
     test('validates with the profile age key', () async {
@@ -279,5 +194,23 @@ void main() {
       );
       expect(await (await updated.file).readAsString(), 'proxies: []');
     });
+
+    for (final label in ['', 'mine']) {
+      test('saves the config of a profile labelled "$label" when '
+          'Content-Disposition does not parse', () async {
+        answerWithHeaderLines([
+          'Content-Disposition: attachment; filename=Clash subscription.yaml',
+        ]);
+        final profile = Profile.normal(
+          label: label,
+          url: 'http://127.0.0.1:${server.port}/sub',
+        );
+
+        final updated = await profile.update(validate: (_, _) async => null);
+
+        expect(updated.label, label.isEmpty ? '127.0.0.1' : label);
+        expect(await (await updated.file).readAsString(), 'proxies: []');
+      });
+    }
   });
 }

@@ -41,11 +41,15 @@ void main() {
       gradle,
       contains('target.resolve("\$triple/release/libcore_jni.so")'),
     );
-    expect(gradle, contains('target.resolve("\$triple/release/tun")'));
-    expect(gradle, contains('private fun pathPrefixes('));
+  });
+
+  test('the Android Core remaps the Cargo target directory after the '
+      'checkout, as path_remap.dart does', () {
+    final prefixes = braced(gradle, 'private fun pathPrefixes(');
+
     expect(gradle, contains('pathPrefixes(rustc("-vV"), target)'));
     expect(
-      braced(gradle, 'private fun pathPrefixes('),
+      prefixes,
       stringContainsInOrder([
         'checkoutDirectory.get().asFile to "."',
         'target to "/target"',

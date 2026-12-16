@@ -93,7 +93,6 @@ void _downgradeToV7(Database raw) {
 
 /// Schema version 21 had no `mitm_modules`.
 void _downgradeToV21(Database raw) {
-  raw.execute('ALTER TABLE profiles DROP COLUMN hidden_group_names');
   raw.execute('DROP TABLE IF EXISTS mitm_modules');
   raw.execute('PRAGMA user_version = 21');
 }
@@ -253,7 +252,6 @@ void _insertV10Profile(
 
 /// The shape v0.9.4-rs.1+3 shipped at schema version 24.
 void _downgradeToRs13(Database raw) {
-  raw.execute('ALTER TABLE profiles DROP COLUMN hidden_group_names');
   raw.execute('ALTER TABLE mitm_modules DROP COLUMN accepted');
   raw.execute('ALTER TABLE mitm_modules DROP COLUMN asks_consent');
   raw.execute('ALTER TABLE rules DROP COLUMN custom_exit');
@@ -1016,6 +1014,31 @@ void main() {
     );
   });
 
+  test('the v27 upgrade leaves every subscription there untrusted', () async {
+    raw.execute('ALTER TABLE profiles DROP COLUMN trust_inbounds');
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+      "VALUES (1, 'url', 'Sub', 'https://example.com/sub', 'standard', 0, 1, "
+      "'{}', '[]')",
+    );
+    raw.execute('PRAGMA user_version = 26');
+
+    final database = await openAndMigrate();
+
+    expect(_userVersion(raw), 27);
+    final profile = (await database.profilesDao.query().get()).single;
+    expect(profile.trustInbounds, isFalse);
+
+    await database.profilesDao.putAll([
+      profile.copyWith(trustInbounds: true).toCompanion(),
+    ]);
+    expect(
+      (await database.profilesDao.query().get()).single.trustInbounds,
+      isTrue,
+    );
+  });
+
   test('the v26 upgrade keeps an enabled module agreed to and asks before '
       'turning another on', () async {
     raw.execute('ALTER TABLE mitm_modules DROP COLUMN accepted');
@@ -1074,7 +1097,6 @@ void main() {
     final profile = (await database.profilesDao.query().get()).single;
     expect(profile.label, 'Sub');
     expect(profile.selectedMap, {'Select': 'HK'});
-    expect(profile.hiddenGroupNames, isEmpty);
     expect(await database.rulesDao.queryAddedRules(1).get(), hasLength(1));
     final modules = await database.mitmModulesDao.query().get();
     expect(
@@ -1091,80 +1113,29 @@ void main() {
     expect(modules.first.url, 'https://example.com/a.sgmodule');
   });
 
-  test(
-    'a v0.9.4-rs.2 database adds empty visibility and keeps its rows',
-    () async {
-      raw.execute('ALTER TABLE profiles DROP COLUMN hidden_group_names');
-      raw.execute('PRAGMA user_version = 26');
-      raw.execute(
-        'INSERT INTO profiles (id, type, label, current_group_name, url, '
-        'extend_type, auto_update_duration_millis, auto_update, selected_map, '
-        'unfold_set, "order") VALUES '
-        "(1, 'url', 'Sub', 'Select', 'https://example.com/sub', 'standard', "
-        "3600000, 1, '{\"Select\":\"HK\"}', '[\"Select\"]', 2)",
-      );
-      raw.execute(
-        'INSERT INTO mitm_modules (id, name, enabled, scripts, asks_consent, '
-        'accepted, last_update_time) VALUES '
-        "(1, 'Agreed', 1, 2, 1, 1, 0), (2, 'Plain', 1, 0, 0, NULL, 0), "
-        "(3, 'Declined', 0, 1, 1, 0, 0), (4, 'Waiting', 0, 0, 1, NULL, 0)",
-      );
-      expect(_userVersion(raw), 26);
-
-      final database = await openAndMigrate();
-
-      expect(_userVersion(raw), 27);
-      expect(
-        (await database.profilesDao.query().get()).single,
-        const Profile(
-          id: 1,
-          type: ProfileType.url,
-          label: 'Sub',
-          currentGroupName: 'Select',
-          url: 'https://example.com/sub',
-          autoUpdateDuration: Duration(hours: 1),
-          selectedMap: {'Select': 'HK'},
-          unfoldSet: {'Select'},
-          order: 2,
-        ),
-      );
-      final column = raw
-          .select('PRAGMA table_info(profiles)')
-          .singleWhere((row) => row['name'] == 'hidden_group_names');
-      expect(column['notnull'], 1);
-      expect(column['dflt_value'], "'[]'");
-      expect(
-        {
-          for (final module in await database.mitmModulesDao.query().get())
-            module.name: (module.enabled, module.asksConsent, module.accepted),
-        },
-        {
-          'Agreed': (true, true, true),
-          'Plain': (true, false, null),
-          'Declined': (false, true, false),
-          'Waiting': (false, true, null),
-        },
-      );
-    },
-  );
-
-  test('the visibility upgrade keeps a column left by a newer build', () async {
+  test('a v0.9.4-rs.2 database opens as it was', () async {
     raw.execute(
-      'INSERT INTO profiles (id, type, label, url, extend_type, '
-      'auto_update_duration_millis, auto_update, selected_map, unfold_set, '
-      'hidden_group_names) VALUES '
-      "(1, 'file', 'Kept', '', 'standard', 0, 1, '{}', '[]', ?)",
-      ['["Select","Stale"]'],
+      'INSERT INTO mitm_modules (id, name, enabled, scripts, asks_consent, '
+      'accepted, last_update_time) VALUES '
+      "(1, 'Agreed', 1, 2, 1, 1, 0), (2, 'Plain', 1, 0, 0, NULL, 0), "
+      "(3, 'Declined', 0, 1, 1, 0, 0), (4, 'Waiting', 0, 0, 1, NULL, 0)",
     );
-    raw.execute('PRAGMA user_version = 26');
+    expect(_userVersion(raw), 27);
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), 27);
-    expect((await database.profilesDao.get(1))?.hiddenGroupNames, {
-      'Select',
-      'Stale',
-    });
+    expect(
+      {
+        for (final module in await database.mitmModulesDao.query().get())
+          module.name: (module.enabled, module.asksConsent, module.accepted),
+      },
+      {
+        'Agreed': (true, true, true),
+        'Plain': (true, false, null),
+        'Declined': (false, true, false),
+        'Waiting': (false, true, null),
+      },
+    );
   });
 
   test('the v25 upgrade turns the MATCH placeholder into a custom exit '

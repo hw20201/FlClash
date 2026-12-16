@@ -216,7 +216,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_RecordingSystemAction.updateTrayCount, 1);
-      expect(container.read(trayStateProvider).selectedMap, {'Auto': 'B'});
+      expect(container.read(trayStateProvider).selectedNames, {'Auto': 'B'});
     });
 
     testWidgets('pushes the tray when a delay arrives', (tester) async {
@@ -252,6 +252,8 @@ void main() {
     final wasAttached = globalState.isAttach;
     globalState.isAttach = true;
     addTearDown(() => globalState.isAttach = wasAttached);
+    logPort = globalState.addLog;
+    addTearDown(() => logPort = null);
     trayHost.showFailure = 'called off the main thread';
     // setUp's queue sits in the real zone, which never runs in a fake-async body.
     Tray.instance.resetForTesting(trayHost);

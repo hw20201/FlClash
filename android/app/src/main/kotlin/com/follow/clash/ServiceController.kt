@@ -13,7 +13,6 @@ import com.follow.clash.core.Core
 import com.follow.clash.service.ManagedService
 import com.follow.clash.service.NetworkObserver
 import com.follow.clash.service.ProxyService
-import com.follow.clash.service.RootTunService
 import com.follow.clash.service.VpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,15 +46,13 @@ private fun createAndroidServiceSystem(): ServiceSystem = object : ServiceSystem
     override suspend fun bind(mode: ServiceMode, onLost: (String) -> Unit): ServiceBinding {
         val intent = when (mode) {
             ServiceMode.VPN -> VpnService::class.intent
-            ServiceMode.ROOT_TUN -> RootTunService::class.intent
             ServiceMode.PROXY -> ProxyService::class.intent
         }
         return ManagedServiceBinding(intent, onLost).also { it.bind() }
     }
 
     override fun stopServices() {
-        listOf(VpnService::class.intent, RootTunService::class.intent, ProxyService::class.intent)
-            .forEach { intent ->
+        listOf(VpnService::class.intent, ProxyService::class.intent).forEach { intent ->
             runCatching { GlobalState.application.stopService(intent) }
                 .onFailure { error ->
                     GlobalState.log("Unable to stop ${intent.component?.className}: $error")
@@ -107,7 +104,6 @@ private class ManagedServiceBinding(
         runCatching {
             when (binder) {
                 is VpnService.LocalBinder -> binder.service
-                is RootTunService.LocalBinder -> binder.service
                 is ProxyService.LocalBinder -> binder.service
                 null -> error("Binder is empty")
                 else -> error("Unsupported service binder: ${binder.javaClass.name}")

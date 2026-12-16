@@ -27,9 +27,9 @@ void main() {
         expire: 4,
       ),
       autoUpdate: true,
+      trustInbounds: true,
       selectedMap: const {'Select': 'DIRECT'},
       unfoldSet: const {'Select'},
-      hiddenGroupNames: const {'Hidden'},
       order: 3,
       overrides: const ProfileOverrides(
         dnsOverrideKeys: {DnsOverrideKey.nameserver},
@@ -64,9 +64,9 @@ void main() {
       extendType: 'standard',
       autoUpdateDurationMillis: 0,
       autoUpdate: false,
+      trustInbounds: false,
       selectedMap: {},
       unfoldSet: {},
-      hiddenGroupNames: {},
     );
     expect(emptyProfile.toColumns(true), hasLength(10));
     expect(emptyProfile.toColumns(false), hasLength(19));
@@ -101,11 +101,10 @@ void main() {
         autoUpdate: const Variable(true),
         selectedMap: const Variable('{}'),
         unfoldSet: const Variable('[]'),
-        hiddenGroupNames: const Variable('["Hidden"]'),
         order: const Variable(1),
         overrides: const Variable('{}'),
       ).toColumns(false),
-      hasLength(18),
+      hasLength(17),
     );
 
     final script = RawScript(id: 2, label: 'Script', lastUpdateTime: date);

@@ -90,9 +90,6 @@ void main() {
       expect(stacks, isNotEmpty);
       for (final stack in stacks) {
         for (final MapEntry(:key, value: allowed) in values['proxy']!.entries) {
-          if (!key.startsWith('ip-stack.')) {
-            continue;
-          }
           final field = key.substring('ip-stack.'.length);
           expect(stack.fields[field]!.values, unorderedEquals(allowed));
         }

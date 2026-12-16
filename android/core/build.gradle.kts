@@ -219,10 +219,6 @@ abstract class CargoBuild : DefaultTask() {
         val out = outputDirectory.get().asFile
         fileSystemOperations.delete { delete(out) }
         built.forEach { (abi, files) -> files.forEach { it.copyTo(out.resolve("$abi/${it.name}"), overwrite = true) } }
-        // Android only extracts executables packaged as native libraries.
-        abis.get().forEach { (triple, abi, _) ->
-            target.resolve("$triple/release/tun").copyTo(out.resolve("$abi/libtun.so"), overwrite = true)
-        }
     }
 
     private fun rustc(vararg args: String): String {
@@ -260,7 +256,6 @@ val concordWorkspace =
 
 val cargoCore =
     tasks.register<CargoBuild>("cargoCore") {
-        // Cargo checks native build inputs that Gradle does not track.
         outputs.upToDateWhen { false }
         workspace.set(layout.dir(concordWorkspace))
         glue.set(layout.projectDirectory.dir("jni"))

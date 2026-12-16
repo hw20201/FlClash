@@ -76,43 +76,6 @@ void main() {
     expect(lease.pid, 42);
   });
 
-  test(
-    'the session token goes to stdin only, never argv or a log line',
-    () async {
-      const sessionId = '0123456789abcdef0123456789abcdef';
-      final process = _FakeProcess(pid: 42, exitCode: Future.value(0));
-      List<String>? arguments;
-      final launcher = DirectCoreLauncher(
-        startProcess: (_, valueArguments) async {
-          arguments = valueArguments;
-          return process;
-        },
-        corePath: 'FlClashCore',
-      );
-
-      await launcher.start(sessionId: sessionId, address: 'test-address');
-
-      expect(arguments!.join(' '), isNot(contains(sessionId)));
-      expect(process.stdinText, '$sessionId\n');
-    },
-  );
-
-  test('a Core that closed stdin early does not fail the launch', () async {
-    final process = _FakeProcess(pid: 42, exitCode: Future.value(1))
-      .._stdin.failOnClose = true;
-    final launcher = DirectCoreLauncher(
-      startProcess: (_, _) async => process,
-      corePath: 'FlClashCore',
-    );
-
-    final lease = await launcher.start(
-      sessionId: '0123456789abcdef0123456789abcdef',
-      address: 'test-address',
-    );
-
-    expect(lease.pid, 42);
-  });
-
   test('direct lease reports an unconfirmed exit after timeout', () async {
     final process = _FakeProcess(pid: 42, exitCode: Completer<int>().future);
     final launcher = DirectCoreLauncher(

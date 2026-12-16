@@ -6,6 +6,7 @@ import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/plugins/service.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
@@ -22,17 +23,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   }
 
   @visibleForTesting
-  factory CoreController.test(CoreBackend backend) {
-    return _instance = CoreController._(backend);
-  }
-
-  @visibleForTesting
   CoreController.scoped(this._backend);
-
-  @visibleForTesting
-  static void resetInstance() {
-    _instance = null;
-  }
 
   static Future<void> ensureHomeDir() async {
     final homePath = await appPath.homeDirPath;
@@ -73,6 +64,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       rethrow;
     }
   }
+
+  Service? get androidService => switch (_backend) {
+    final CoreLib lib => lib.androidService,
+    _ => null,
+  };
 
   Future<void> init(int version) async {
     await ensureHomeDir();
@@ -149,10 +145,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   }
 
   Future<String?> validateConfigWithData(List<int> data) async {
-    final file = await appPath.createCoreStagingFile();
+    final path = await appPath.coreTempFilePath;
+    final file = File(path);
     try {
       await file.safeWriteAsBytes(data);
-      return await _firstIssue(file.path);
+      return await _firstIssue(path);
     } finally {
       await file.safeDelete();
     }
@@ -186,36 +183,34 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     try {
       await (apply, preloadInvoke()).wait;
       onApplied?.call();
-    } catch (error) {
-      onApplied?.call();
-      rethrow;
+    } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (error) {
+      final applyError = error.errors.$1;
+      final preloadError = error.errors.$2;
+      if (applyError == null) {
+        onApplied?.call();
+      } else if (preloadError != null) {
+        commonPrint.log(
+          'preload failed alongside config apply: ${compactError(preloadError.error)}',
+          logLevel: coreFailureLogLevel(preloadError.error),
+        );
+      }
+      final failure = applyError ?? preloadError!;
+      Error.throwWithStackTrace(failure.error, failure.stackTrace);
     }
   }
 
   Future<int> updateConfig(ConfigPatch patch, {int? generation}) =>
       api.patchConfig(patch, generation: generation);
 
-  Future<List<Group>> getProxiesGroups({
-    required ProxiesSortType sortType,
-    required DelayMap delayMap,
-    required Map<String, String> selectedMap,
-    required String defaultTestUrl,
+  Future<Map<String, dynamic>> readConfig(
+    int id, {
+    bool requiredContent = false,
   }) async {
-    final proxyGroups = await api.proxyGroups();
-    return toGroupsTask(
-      ComputeGroupsState(
-        proxyGroups: proxyGroups,
-        sortType: sortType,
-        delayMap: delayMap,
-        selectedMap: selectedMap,
-        defaultTestUrl: defaultTestUrl,
-      ),
-    );
-  }
-
-  Future<Map<String, dynamic>> readConfig(int id) async {
     final path = await appPath.getProfilePath(id.toString());
     final read = await api.readConfig(path);
+    if (requiredContent && read.config == null) {
+      throw StateError('Missing profile content');
+    }
     return read.config ?? {};
   }
 

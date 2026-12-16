@@ -155,6 +155,21 @@ class $ProfilesTable extends Profiles
       'CHECK ("auto_update" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _trustInboundsMeta = const VerificationMeta(
+    'trustInbounds',
+  );
+  @override
+  late final GeneratedColumn<bool> trustInbounds = GeneratedColumn<bool>(
+    'trust_inbounds',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("trust_inbounds" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<Map<String, String>, String>
   selectedMap = GeneratedColumn<String>(
@@ -173,16 +188,6 @@ class $ProfilesTable extends Profiles
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<Set<String>>($ProfilesTable.$converterunfoldSet);
-  @override
-  late final GeneratedColumnWithTypeConverter<Set<String>, String>
-  hiddenGroupNames = GeneratedColumn<String>(
-    'hidden_group_names',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('[]'),
-  ).withConverter<Set<String>>($ProfilesTable.$converterhiddenGroupNames);
   static const VerificationMeta _orderMeta = const VerificationMeta('order');
   @override
   late final GeneratedColumn<int> order = GeneratedColumn<int>(
@@ -217,9 +222,9 @@ class $ProfilesTable extends Profiles
     autoUpdateDurationMillis,
     subscriptionInfo,
     autoUpdate,
+    trustInbounds,
     selectedMap,
     unfoldSet,
-    hiddenGroupNames,
     order,
     overrides,
   ];
@@ -323,6 +328,15 @@ class $ProfilesTable extends Profiles
     } else if (isInserting) {
       context.missing(_autoUpdateMeta);
     }
+    if (data.containsKey('trust_inbounds')) {
+      context.handle(
+        _trustInboundsMeta,
+        trustInbounds.isAcceptableOrUnknown(
+          data['trust_inbounds']!,
+          _trustInboundsMeta,
+        ),
+      );
+    }
     if (data.containsKey('order')) {
       context.handle(
         _orderMeta,
@@ -400,6 +414,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.bool,
         data['${effectivePrefix}auto_update'],
       )!,
+      trustInbounds: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}trust_inbounds'],
+      )!,
       selectedMap: $ProfilesTable.$converterselectedMap.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -410,12 +428,6 @@ class $ProfilesTable extends Profiles
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}unfold_set'],
-        )!,
-      ),
-      hiddenGroupNames: $ProfilesTable.$converterhiddenGroupNames.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}hidden_group_names'],
         )!,
       ),
       order: attachedDatabase.typeMapping.read(
@@ -448,8 +460,6 @@ class $ProfilesTable extends Profiles
       const StringMapConverter();
   static TypeConverter<Set<String>, String> $converterunfoldSet =
       const StringSetConverter();
-  static TypeConverter<Set<String>, String> $converterhiddenGroupNames =
-      const StringSetConverter();
   static TypeConverter<ProfileOverrides?, String?> $converteroverrides =
       const ProfileOverridesConverter();
 }
@@ -473,9 +483,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final int autoUpdateDurationMillis;
   final SubscriptionInfo? subscriptionInfo;
   final bool autoUpdate;
+  final bool trustInbounds;
   final Map<String, String> selectedMap;
   final Set<String> unfoldSet;
-  final Set<String> hiddenGroupNames;
   final int? order;
   final ProfileOverrides? overrides;
   const RawProfile({
@@ -493,9 +503,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     required this.autoUpdateDurationMillis,
     this.subscriptionInfo,
     required this.autoUpdate,
+    required this.trustInbounds,
     required this.selectedMap,
     required this.unfoldSet,
-    required this.hiddenGroupNames,
     this.order,
     this.overrides,
   });
@@ -538,6 +548,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       );
     }
     map['auto_update'] = Variable<bool>(autoUpdate);
+    map['trust_inbounds'] = Variable<bool>(trustInbounds);
     {
       map['selected_map'] = Variable<String>(
         $ProfilesTable.$converterselectedMap.toSql(selectedMap),
@@ -546,11 +557,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     {
       map['unfold_set'] = Variable<String>(
         $ProfilesTable.$converterunfoldSet.toSql(unfoldSet),
-      );
-    }
-    {
-      map['hidden_group_names'] = Variable<String>(
-        $ProfilesTable.$converterhiddenGroupNames.toSql(hiddenGroupNames),
       );
     }
     if (!nullToAbsent || order != null) {
@@ -594,9 +600,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ? const Value.absent()
           : Value(subscriptionInfo),
       autoUpdate: Value(autoUpdate),
+      trustInbounds: Value(trustInbounds),
       selectedMap: Value(selectedMap),
       unfoldSet: Value(unfoldSet),
-      hiddenGroupNames: Value(hiddenGroupNames),
       order: order == null && nullToAbsent
           ? const Value.absent()
           : Value(order),
@@ -634,13 +640,11 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         json['subscriptionInfo'],
       ),
       autoUpdate: serializer.fromJson<bool>(json['autoUpdate']),
+      trustInbounds: serializer.fromJson<bool>(json['trustInbounds']),
       selectedMap: serializer.fromJson<Map<String, String>>(
         json['selectedMap'],
       ),
       unfoldSet: serializer.fromJson<Set<String>>(json['unfoldSet']),
-      hiddenGroupNames: serializer.fromJson<Set<String>>(
-        json['hiddenGroupNames'],
-      ),
       order: serializer.fromJson<int?>(json['order']),
       overrides: serializer.fromJson<ProfileOverrides?>(json['overrides']),
     );
@@ -669,9 +673,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         subscriptionInfo,
       ),
       'autoUpdate': serializer.toJson<bool>(autoUpdate),
+      'trustInbounds': serializer.toJson<bool>(trustInbounds),
       'selectedMap': serializer.toJson<Map<String, String>>(selectedMap),
       'unfoldSet': serializer.toJson<Set<String>>(unfoldSet),
-      'hiddenGroupNames': serializer.toJson<Set<String>>(hiddenGroupNames),
       'order': serializer.toJson<int?>(order),
       'overrides': serializer.toJson<ProfileOverrides?>(overrides),
     };
@@ -692,9 +696,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     int? autoUpdateDurationMillis,
     Value<SubscriptionInfo?> subscriptionInfo = const Value.absent(),
     bool? autoUpdate,
+    bool? trustInbounds,
     Map<String, String>? selectedMap,
     Set<String>? unfoldSet,
-    Set<String>? hiddenGroupNames,
     Value<int?> order = const Value.absent(),
     Value<ProfileOverrides?> overrides = const Value.absent(),
   }) => RawProfile(
@@ -719,9 +723,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         ? subscriptionInfo.value
         : this.subscriptionInfo,
     autoUpdate: autoUpdate ?? this.autoUpdate,
+    trustInbounds: trustInbounds ?? this.trustInbounds,
     selectedMap: selectedMap ?? this.selectedMap,
     unfoldSet: unfoldSet ?? this.unfoldSet,
-    hiddenGroupNames: hiddenGroupNames ?? this.hiddenGroupNames,
     order: order.present ? order.value : this.order,
     overrides: overrides.present ? overrides.value : this.overrides,
   );
@@ -759,13 +763,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       autoUpdate: data.autoUpdate.present
           ? data.autoUpdate.value
           : this.autoUpdate,
+      trustInbounds: data.trustInbounds.present
+          ? data.trustInbounds.value
+          : this.trustInbounds,
       selectedMap: data.selectedMap.present
           ? data.selectedMap.value
           : this.selectedMap,
       unfoldSet: data.unfoldSet.present ? data.unfoldSet.value : this.unfoldSet,
-      hiddenGroupNames: data.hiddenGroupNames.present
-          ? data.hiddenGroupNames.value
-          : this.hiddenGroupNames,
       order: data.order.present ? data.order.value : this.order,
       overrides: data.overrides.present ? data.overrides.value : this.overrides,
     );
@@ -788,9 +792,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('autoUpdateDurationMillis: $autoUpdateDurationMillis, ')
           ..write('subscriptionInfo: $subscriptionInfo, ')
           ..write('autoUpdate: $autoUpdate, ')
+          ..write('trustInbounds: $trustInbounds, ')
           ..write('selectedMap: $selectedMap, ')
           ..write('unfoldSet: $unfoldSet, ')
-          ..write('hiddenGroupNames: $hiddenGroupNames, ')
           ..write('order: $order, ')
           ..write('overrides: $overrides')
           ..write(')'))
@@ -813,9 +817,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     autoUpdateDurationMillis,
     subscriptionInfo,
     autoUpdate,
+    trustInbounds,
     selectedMap,
     unfoldSet,
-    hiddenGroupNames,
     order,
     overrides,
   );
@@ -837,9 +841,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.autoUpdateDurationMillis == this.autoUpdateDurationMillis &&
           other.subscriptionInfo == this.subscriptionInfo &&
           other.autoUpdate == this.autoUpdate &&
+          other.trustInbounds == this.trustInbounds &&
           other.selectedMap == this.selectedMap &&
           other.unfoldSet == this.unfoldSet &&
-          other.hiddenGroupNames == this.hiddenGroupNames &&
           other.order == this.order &&
           other.overrides == this.overrides);
 }
@@ -859,9 +863,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<int> autoUpdateDurationMillis;
   final Value<SubscriptionInfo?> subscriptionInfo;
   final Value<bool> autoUpdate;
+  final Value<bool> trustInbounds;
   final Value<Map<String, String>> selectedMap;
   final Value<Set<String>> unfoldSet;
-  final Value<Set<String>> hiddenGroupNames;
   final Value<int?> order;
   final Value<ProfileOverrides?> overrides;
   const ProfilesCompanion({
@@ -879,9 +883,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.autoUpdateDurationMillis = const Value.absent(),
     this.subscriptionInfo = const Value.absent(),
     this.autoUpdate = const Value.absent(),
+    this.trustInbounds = const Value.absent(),
     this.selectedMap = const Value.absent(),
     this.unfoldSet = const Value.absent(),
-    this.hiddenGroupNames = const Value.absent(),
     this.order = const Value.absent(),
     this.overrides = const Value.absent(),
   });
@@ -900,9 +904,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     required int autoUpdateDurationMillis,
     this.subscriptionInfo = const Value.absent(),
     required bool autoUpdate,
+    this.trustInbounds = const Value.absent(),
     required Map<String, String> selectedMap,
     required Set<String> unfoldSet,
-    this.hiddenGroupNames = const Value.absent(),
     this.order = const Value.absent(),
     this.overrides = const Value.absent(),
   }) : type = Value(type),
@@ -928,9 +932,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<int>? autoUpdateDurationMillis,
     Expression<String>? subscriptionInfo,
     Expression<bool>? autoUpdate,
+    Expression<bool>? trustInbounds,
     Expression<String>? selectedMap,
     Expression<String>? unfoldSet,
-    Expression<String>? hiddenGroupNames,
     Expression<int>? order,
     Expression<String>? overrides,
   }) {
@@ -950,9 +954,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
         'auto_update_duration_millis': autoUpdateDurationMillis,
       if (subscriptionInfo != null) 'subscription_info': subscriptionInfo,
       if (autoUpdate != null) 'auto_update': autoUpdate,
+      if (trustInbounds != null) 'trust_inbounds': trustInbounds,
       if (selectedMap != null) 'selected_map': selectedMap,
       if (unfoldSet != null) 'unfold_set': unfoldSet,
-      if (hiddenGroupNames != null) 'hidden_group_names': hiddenGroupNames,
       if (order != null) 'order': order,
       if (overrides != null) 'overrides': overrides,
     });
@@ -973,9 +977,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<int>? autoUpdateDurationMillis,
     Value<SubscriptionInfo?>? subscriptionInfo,
     Value<bool>? autoUpdate,
+    Value<bool>? trustInbounds,
     Value<Map<String, String>>? selectedMap,
     Value<Set<String>>? unfoldSet,
-    Value<Set<String>>? hiddenGroupNames,
     Value<int?>? order,
     Value<ProfileOverrides?>? overrides,
   }) {
@@ -995,9 +999,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           autoUpdateDurationMillis ?? this.autoUpdateDurationMillis,
       subscriptionInfo: subscriptionInfo ?? this.subscriptionInfo,
       autoUpdate: autoUpdate ?? this.autoUpdate,
+      trustInbounds: trustInbounds ?? this.trustInbounds,
       selectedMap: selectedMap ?? this.selectedMap,
       unfoldSet: unfoldSet ?? this.unfoldSet,
-      hiddenGroupNames: hiddenGroupNames ?? this.hiddenGroupNames,
       order: order ?? this.order,
       overrides: overrides ?? this.overrides,
     );
@@ -1056,6 +1060,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     if (autoUpdate.present) {
       map['auto_update'] = Variable<bool>(autoUpdate.value);
     }
+    if (trustInbounds.present) {
+      map['trust_inbounds'] = Variable<bool>(trustInbounds.value);
+    }
     if (selectedMap.present) {
       map['selected_map'] = Variable<String>(
         $ProfilesTable.$converterselectedMap.toSql(selectedMap.value),
@@ -1064,11 +1071,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     if (unfoldSet.present) {
       map['unfold_set'] = Variable<String>(
         $ProfilesTable.$converterunfoldSet.toSql(unfoldSet.value),
-      );
-    }
-    if (hiddenGroupNames.present) {
-      map['hidden_group_names'] = Variable<String>(
-        $ProfilesTable.$converterhiddenGroupNames.toSql(hiddenGroupNames.value),
       );
     }
     if (order.present) {
@@ -1099,9 +1101,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('autoUpdateDurationMillis: $autoUpdateDurationMillis, ')
           ..write('subscriptionInfo: $subscriptionInfo, ')
           ..write('autoUpdate: $autoUpdate, ')
+          ..write('trustInbounds: $trustInbounds, ')
           ..write('selectedMap: $selectedMap, ')
           ..write('unfoldSet: $unfoldSet, ')
-          ..write('hiddenGroupNames: $hiddenGroupNames, ')
           ..write('order: $order, ')
           ..write('overrides: $overrides')
           ..write(')'))
@@ -5638,9 +5640,9 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required int autoUpdateDurationMillis,
       Value<SubscriptionInfo?> subscriptionInfo,
       required bool autoUpdate,
+      Value<bool> trustInbounds,
       required Map<String, String> selectedMap,
       required Set<String> unfoldSet,
-      Value<Set<String>> hiddenGroupNames,
       Value<int?> order,
       Value<ProfileOverrides?> overrides,
     });
@@ -5660,9 +5662,9 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<int> autoUpdateDurationMillis,
       Value<SubscriptionInfo?> subscriptionInfo,
       Value<bool> autoUpdate,
+      Value<bool> trustInbounds,
       Value<Map<String, String>> selectedMap,
       Value<Set<String>> unfoldSet,
-      Value<Set<String>> hiddenGroupNames,
       Value<int?> order,
       Value<ProfileOverrides?> overrides,
     });
@@ -5831,6 +5833,11 @@ class $$ProfilesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get trustInbounds => $composableBuilder(
+    column: $table.trustInbounds,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnWithTypeConverterFilters<
     Map<String, String>,
     Map<String, String>,
@@ -5844,12 +5851,6 @@ class $$ProfilesTableFilterComposer
   ColumnWithTypeConverterFilters<Set<String>, Set<String>, String>
   get unfoldSet => $composableBuilder(
     column: $table.unfoldSet,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<Set<String>, Set<String>, String>
-  get hiddenGroupNames => $composableBuilder(
-    column: $table.hiddenGroupNames,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -6044,6 +6045,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get trustInbounds => $composableBuilder(
+    column: $table.trustInbounds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get selectedMap => $composableBuilder(
     column: $table.selectedMap,
     builder: (column) => ColumnOrderings(column),
@@ -6051,11 +6057,6 @@ class $$ProfilesTableOrderingComposer
 
   ColumnOrderings<String> get unfoldSet => $composableBuilder(
     column: $table.unfoldSet,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get hiddenGroupNames => $composableBuilder(
-    column: $table.hiddenGroupNames,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6141,6 +6142,11 @@ class $$ProfilesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get trustInbounds => $composableBuilder(
+    column: $table.trustInbounds,
+    builder: (column) => column,
+  );
+
   GeneratedColumnWithTypeConverter<Map<String, String>, String>
   get selectedMap => $composableBuilder(
     column: $table.selectedMap,
@@ -6149,12 +6155,6 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Set<String>, String> get unfoldSet =>
       $composableBuilder(column: $table.unfoldSet, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<Set<String>, String> get hiddenGroupNames =>
-      $composableBuilder(
-        column: $table.hiddenGroupNames,
-        builder: (column) => column,
-      );
 
   GeneratedColumn<int> get order =>
       $composableBuilder(column: $table.order, builder: (column) => column);
@@ -6311,9 +6311,9 @@ class $$ProfilesTableTableManager
                 Value<SubscriptionInfo?> subscriptionInfo =
                     const Value.absent(),
                 Value<bool> autoUpdate = const Value.absent(),
+                Value<bool> trustInbounds = const Value.absent(),
                 Value<Map<String, String>> selectedMap = const Value.absent(),
                 Value<Set<String>> unfoldSet = const Value.absent(),
-                Value<Set<String>> hiddenGroupNames = const Value.absent(),
                 Value<int?> order = const Value.absent(),
                 Value<ProfileOverrides?> overrides = const Value.absent(),
               }) => ProfilesCompanion(
@@ -6331,9 +6331,9 @@ class $$ProfilesTableTableManager
                 autoUpdateDurationMillis: autoUpdateDurationMillis,
                 subscriptionInfo: subscriptionInfo,
                 autoUpdate: autoUpdate,
+                trustInbounds: trustInbounds,
                 selectedMap: selectedMap,
                 unfoldSet: unfoldSet,
-                hiddenGroupNames: hiddenGroupNames,
                 order: order,
                 overrides: overrides,
               ),
@@ -6354,9 +6354,9 @@ class $$ProfilesTableTableManager
                 Value<SubscriptionInfo?> subscriptionInfo =
                     const Value.absent(),
                 required bool autoUpdate,
+                Value<bool> trustInbounds = const Value.absent(),
                 required Map<String, String> selectedMap,
                 required Set<String> unfoldSet,
-                Value<Set<String>> hiddenGroupNames = const Value.absent(),
                 Value<int?> order = const Value.absent(),
                 Value<ProfileOverrides?> overrides = const Value.absent(),
               }) => ProfilesCompanion.insert(
@@ -6374,9 +6374,9 @@ class $$ProfilesTableTableManager
                 autoUpdateDurationMillis: autoUpdateDurationMillis,
                 subscriptionInfo: subscriptionInfo,
                 autoUpdate: autoUpdate,
+                trustInbounds: trustInbounds,
                 selectedMap: selectedMap,
                 unfoldSet: unfoldSet,
-                hiddenGroupNames: hiddenGroupNames,
                 order: order,
                 overrides: overrides,
               ),

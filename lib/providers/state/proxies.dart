@@ -159,58 +159,11 @@ ProxiesTabState proxiesTabState(Ref ref) {
 }
 
 @riverpod
-List<Group> proxyPageGroups(Ref ref, {required bool tab}) {
-  final groups = ref.watch(
-    tab
-        ? proxiesTabStateProvider.select((state) => state.groups)
-        : proxiesListStateProvider.select((state) => state.groups),
-  );
-  final hidden = ref.watch(
-    currentProfileProvider.select(
-      (profile) => profile?.hiddenGroupNames ?? const <String>{},
-    ),
-  );
-  if (hidden.isEmpty) return groups;
-  return groups.where((group) => !hidden.contains(group.name)).toList();
-}
-
-@riverpod
-ProxiesListState proxyPageListState(Ref ref) {
-  final state = ref.watch(proxiesListStateProvider);
-  return state.copyWith(groups: ref.watch(proxyPageGroupsProvider(tab: false)));
-}
-
-@riverpod
-ProxiesTabState proxyPageTabState(Ref ref) {
-  final state = ref.watch(proxiesTabStateProvider);
-  return state.copyWith(groups: ref.watch(proxyPageGroupsProvider(tab: true)));
-}
-
-@riverpod
-ProxiesTabControllerState proxyPageTabControllerState(Ref ref) {
-  return ref.watch(
-    proxyPageTabStateProvider.select(
-      (state) => ProxiesTabControllerState(
-        groupNames: state.groups.map((group) => group.name).toList(),
-        currentGroupName: state.currentGroupName,
-      ),
-    ),
-  );
-}
-
-@riverpod
-bool proxyPageCurrentGroupDelayTesting(Ref ref) {
-  final state = ref.watch(proxyPageTabControllerStateProvider);
-  final groupName = state.groupNames.contains(state.currentGroupName)
-      ? state.currentGroupName
-      : state.groupNames.firstOrNull;
-  return ref.watch(
-    delayTestingGroupsProvider.select((groups) => groups.contains(groupName)),
-  );
-}
-
-@riverpod
 bool isStart(Ref ref) {
+  final wanted = ref.watch(
+    androidServiceViewProvider.select((s) => s.last?.wanted),
+  );
+  if (wanted != null) return wanted;
   return ref.watch(runTimeProvider.select((state) => state != null));
 }
 
@@ -329,3 +282,9 @@ String? selectedProxyName(Ref ref, String groupName) {
   );
   return (isProxies: isProxies, sortNum: sortNum, sortType: sortType);
 }
+
+final servicePausedProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(androidServiceViewProvider.select((s) => s.last?.paused)) ??
+      ref.watch(suspendProvider),
+);
