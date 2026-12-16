@@ -55,9 +55,8 @@ begin
   end;
 end;
 
-// FlClash and FlClash RS ship Core and Helper processes of the same names, so a
-// name alone would also end the other installation's. FlClash is also what this
-// installation's executable was called before it became FlowCat-RS.
+// Another FlClash installation ships processes of the same names, so a name
+// alone would also end that installation's.
 procedure KillProcesses;
 var
   AppDir: String;
@@ -66,7 +65,7 @@ begin
   AppDir := AddBackslash(ExpandConstant('{app}'));
   StringChangeEx(AppDir, '''', '''''', True);
   Exec('powershell.exe',
-    '-NoProfile -NonInteractive -Command "Get-Process -Name FlClash,FlClash-RS,FlowCat-RS,FlClashCore,FlClashHelperService,FlowCatRsHelperService -ErrorAction SilentlyContinue | ' +
+    '-NoProfile -NonInteractive -Command "Get-Process -Name FlClash,FlClashCore,FlClashHelperService -ErrorAction SilentlyContinue | ' +
     'Where-Object { $_.Path -and $_.Path.StartsWith(''' + AppDir + ''', [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
@@ -76,7 +75,7 @@ var
   HelperPath: String;
   ResultCode: Integer;
 begin
-  HelperPath := ExpandConstant('{app}\\FlowCatRsHelperService.exe');
+  HelperPath := ExpandConstant('{app}\\FlClashHelperService.exe');
   if FileExists(HelperPath) then
   begin
     Exec(HelperPath, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -103,8 +102,8 @@ begin
   Result := Pos(Lowercase(AddBackslash(ExpandConstant('{app}'))), Lowercase(Value)) > 0;
 end;
 
-// The Run value name is sideBySideName, which DISPLAY_NAME matches in any
-// case, and the schemes are protocolSchemes, both in lib/common.
+// The value name is appName, which DISPLAY_NAME follows, and the schemes are
+// protocolSchemes, both in lib/common.
 function ProtocolSchemes: TArrayOfString;
 begin
   Result := ['clash', 'clashmeta', 'flclash'];
@@ -186,10 +185,8 @@ end;
 // windows/runner/Runner.rc.
 procedure RemoveUserData;
 begin
-  DelTree(ExpandConstant('{userappdata}\com.follow\clash.rs'), True, True, True);
-  DelTree(ExpandConstant('{userappdata}\com.follow\flowcat.rs'), True, True, True);
-  DelTree(ExpandConstant('{localappdata}\com.follow\clash.rs'), True, True, True);
-  DelTree(ExpandConstant('{localappdata}\com.follow\flowcat.rs'), True, True, True);
+  DelTree(ExpandConstant('{userappdata}\com.follow\clash'), True, True, True);
+  DelTree(ExpandConstant('{localappdata}\com.follow\clash'), True, True, True);
   RemoveDir(ExpandConstant('{userappdata}\com.follow'));
   RemoveDir(ExpandConstant('{localappdata}\com.follow'));
 end;
@@ -215,11 +212,6 @@ english.RemoveUserData=Also delete your profiles and settings?
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-[InstallDelete]
-; The executables before the renames to FlClash-RS.exe and FlowCat-RS.exe.
-Type: files; Name: "{app}\\FlClash.exe"
-Type: files; Name: "{app}\\FlClash-RS.exe"
-
 [Files]
 Source: "{{SOURCE_DIR}}\\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
