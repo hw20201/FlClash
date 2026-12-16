@@ -239,6 +239,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     fun handleBroadcast(action: BroadcastAction, extra: (String) -> Long?) = when (action) {
         BroadcastAction.VPN_START_REQUESTED -> handleStartAction()
         BroadcastAction.VPN_REVOKED -> runIdOf(extra)?.let { handleRevoke(it) } ?: CompletableDeferred(Unit)
+        BroadcastAction.ROOT_TUN_LOST -> synchronized(runLock) { runtime?.run }?.let { handleRevoke(it) } ?: CompletableDeferred(Unit)
     }
 
     private fun handleRevoke(run: RunId): Deferred<Unit> {
