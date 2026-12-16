@@ -157,7 +157,7 @@ jobs:
             os: windows-2022
             flutter-channel: master
           - platform: macos
-            os: macos-latest
+            os: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -293,7 +293,7 @@ jobs:
   rust:
     name: Rust
     if: *checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4

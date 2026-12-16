@@ -616,12 +616,8 @@ final class UsageAllFamily extends $Family
   String toString() => r'usageAllProvider';
 }
 
-/// Refreshes at midnight even when no new usage sample arrives.
-
 @ProviderFor(usageRecent)
 final usageRecentProvider = UsageRecentProvider._();
-
-/// Refreshes at midnight even when no new usage sample arrives.
 
 final class UsageRecentProvider
     extends
@@ -631,7 +627,6 @@ final class UsageRecentProvider
           Stream<UsageRecent>
         >
     with $FutureModifier<UsageRecent>, $StreamProvider<UsageRecent> {
-  /// Refreshes at midnight even when no new usage sample arrives.
   UsageRecentProvider._()
     : super(
         from: null,
