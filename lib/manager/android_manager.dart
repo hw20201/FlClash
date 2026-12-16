@@ -8,6 +8,7 @@ import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/prism_ui.dart' show BannerLevel;
 
 class AndroidManager extends ConsumerStatefulWidget {
   final Widget child;

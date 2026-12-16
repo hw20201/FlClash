@@ -260,7 +260,6 @@ AsyncValue<UsageAll> usageAll(
 
 typedef UsageRecent = ({DateTime today, List<UsageSum> days});
 
-/// Refreshes at midnight even when no new usage sample arrives.
 @riverpod
 Stream<UsageRecent> usageRecent(Ref ref) {
   final now = clock.now();

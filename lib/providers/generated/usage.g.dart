@@ -616,12 +616,12 @@ final class UsageAllFamily extends $Family
   String toString() => r'usageAllProvider';
 }
 
-/// Today is taken at each read, so a write after midnight starts a new day.
+/// Refreshes at midnight even when no new usage sample arrives.
 
 @ProviderFor(usageRecent)
 final usageRecentProvider = UsageRecentProvider._();
 
-/// Today is taken at each read, so a write after midnight starts a new day.
+/// Refreshes at midnight even when no new usage sample arrives.
 
 final class UsageRecentProvider
     extends
@@ -631,7 +631,7 @@ final class UsageRecentProvider
           Stream<UsageRecent>
         >
     with $FutureModifier<UsageRecent>, $StreamProvider<UsageRecent> {
-  /// Today is taken at each read, so a write after midnight starts a new day.
+  /// Refreshes at midnight even when no new usage sample arrives.
   UsageRecentProvider._()
     : super(
         from: null,
@@ -658,7 +658,7 @@ final class UsageRecentProvider
   }
 }
 
-String _$usageRecentHash() => r'230776eea8f0658f6fcd343a2b6e32dfefd322bb';
+String _$usageRecentHash() => r'80f1333ddeec90bb9b975bf54e778be6db8fa4b7';
 
 @ProviderFor(usageRecorded)
 final usageRecordedProvider = UsageRecordedProvider._();
