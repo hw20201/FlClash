@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/models/usage_period.dart';
+import 'package:fl_clash/features/usage/usage_period.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/usage.dart';
@@ -69,14 +68,7 @@ class _UsageViewState extends ConsumerState<UsageView>
   }
 
   @override
-  Duration get pollInterval => const Duration(minutes: 1);
-
-  // Only on showing the page: the minute's take that follows is the app's, and
-  // on Android the service's.
-  @override
-  void didStartPolling() {
-    unawaited(ref.read(usageActionProvider.notifier).collect());
-  }
+  Duration get pollInterval => const Duration(seconds: 1);
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
@@ -86,6 +78,7 @@ class _UsageViewState extends ConsumerState<UsageView>
         _selected = null;
       });
     }
+    await ref.read(usageActionProvider.notifier).collect();
   }
 
   @override
@@ -154,7 +147,7 @@ class _UsageViewState extends ConsumerState<UsageView>
         (selected == null
             ? usageRangeTitle(context, range)
             : usageBarName(context, range, selected));
-    final periods = SegmentedControl<UsagePeriod>(
+    final periods = ConnectedButtonBar<UsagePeriod>(
       segments: [
         (UsagePeriod.day, l.usageDay),
         (UsagePeriod.week, l.usageWeek),
@@ -243,17 +236,13 @@ class _UsageViewState extends ConsumerState<UsageView>
                   recording: recording,
                   wide: constraints.maxWidth >= _columnsFrom,
                 );
-                final padding = context.listInsets.page(
-                  top: context.contentTopPadding,
-                  bottom: 20 + context.bottomInset,
-                );
-                return ArrivalCacheExtentBuilder(
-                  builder: (cacheExtent) => PrismListView(
-                    controller: _controller,
-                    scrollCacheExtent: cacheExtent,
-                    itemCount: items.length,
-                    itemBuilder: (_, index) => items[index],
-                    padding: padding,
+                return PrismListView(
+                  controller: _controller,
+                  itemCount: items.length,
+                  itemBuilder: (_, index) => items[index],
+                  padding: context.listInsets.page(
+                    top: context.contentTopPadding,
+                    bottom: 20 + context.bottomInset,
                   ),
                 );
               },
@@ -411,26 +400,18 @@ class UsageRankRow extends ConsumerWidget {
   final int largest;
   final VoidCallback? onTap;
 
-  static const _verticalPadding = 11.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final total = rank.up + rank.down;
     final name = usageItemName(context, ref, dimension, rank.name);
     // The names folded together have no one item to open.
     final folded = rank.name.isEmpty && dimension != UsageDimension.app;
-    final mark = dimension == UsageDimension.app
-        ? UsageAppMark(name: rank.name, shown: name)
-        : null;
     return DecorationListItem(
-      minVerticalPadding: _verticalPadding,
-      minHeight: mark == null
-          ? null
-          : math.max(
-              context.listRowHeight,
-              mark.visibleSize(context) + 2 * _verticalPadding,
-            ),
-      leading: mark,
+      minVerticalPadding: 11,
+      horizontalTitleGap: 12,
+      leading: dimension == UsageDimension.app
+          ? UsageAppMark(name: rank.name, shown: name)
+          : null,
       onPressed: folded ? null : onTap,
       title: Row(
         spacing: 12,
@@ -472,7 +453,7 @@ class UsageRankRow extends ConsumerWidget {
   }
 }
 
-class UsageAppMark extends StatelessWidget implements ListLeadingSpace {
+class UsageAppMark extends StatelessWidget {
   const UsageAppMark({
     super.key,
     required this.name,
@@ -485,14 +466,6 @@ class UsageAppMark extends StatelessWidget implements ListLeadingSpace {
   final double size;
 
   @override
-  ListLeadingFit leadingFitIn(BuildContext context) =>
-      ListLeadingFit.ink(appIconMarginOf(size));
-
-  /// What the icon draws of its [size], without the margin it declares.
-  double visibleSize(BuildContext context) =>
-      size - 2 * leadingFitIn(context).ink;
-
-  @override
   Widget build(BuildContext context) {
     return OwnPackageIcon(
       packageName: name,
@@ -503,7 +476,7 @@ class UsageAppMark extends StatelessWidget implements ListLeadingSpace {
             icon ??
             Center(
               child: InsetWell(
-                size: appIconBodyOf(size),
+                size: (size * hostAppIconBody).roundToDouble(),
                 label: shown.characters.first.toUpperCase(),
                 style: AppTextStyle.body.of(context, emphasized: true),
               ),

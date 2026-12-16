@@ -31,7 +31,7 @@ class AddProfileMenu extends ConsumerWidget {
       return;
     }
     if (context.mounted) {
-      await whenRouteSettled(context);
+      await whenRouteUncovered(context);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(profilesAction.addProfileFromLink(url));
@@ -64,7 +64,7 @@ class AddProfileMenu extends ConsumerWidget {
     switch (res) {
       case null:
         return;
-      case final NamedUrl single:
+      case [final single]:
         unawaited(
           profilesAction.addProfileFromLink(
             single.url,
@@ -72,8 +72,12 @@ class AddProfileMenu extends ConsumerWidget {
             ageSecretKey: single.ageSecretKey,
           ),
         );
-      case UrlBatch(:final urls):
-        unawaited(profilesAction.addProfilesFromLinks(urls));
+      default:
+        unawaited(
+          profilesAction.addProfilesFromLinks([
+            for (final item in res) item.url,
+          ]),
+        );
     }
   }
 

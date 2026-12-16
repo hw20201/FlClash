@@ -5,19 +5,14 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:fl_clash/common/app_update.dart';
-import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/exception.dart';
-import 'package:fl_clash/common/headers.dart';
-import 'package:fl_clash/common/print.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
-import 'package:fl_clash/common/string.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' show join;
-import 'package:fl_clash/state.dart';
 
 class Request {
   static const _releasesPerPage = 100;
@@ -30,16 +25,12 @@ class Request {
   /// off, because what it fetches is installed, on Windows as administrator.
   @visibleForTesting
   late final Dio releaseDio;
+  String? userAgent;
 
-  String Function(Uri uri)? _proxyFor;
-  String Function()? _userAgent;
+  ProviderReader? _read;
 
-  void attach({
-    required String Function(Uri uri) proxyFor,
-    required String Function() userAgent,
-  }) {
-    _proxyFor = proxyFor;
-    _userAgent = userAgent;
+  void attach(ProviderReader read) {
+    _read = read;
   }
 
   Request() {
@@ -94,8 +85,17 @@ class Request {
         );
   }
 
-  Future<Response<Uint8List>> getFileResponseForUrl(String url) async =>
-      _download<Uint8List>(url, ResponseType.bytes);
+  Future<Response<Uint8List>> getFileResponseForUrl(String url) async {
+    try {
+      return await _download<Uint8List>(url, ResponseType.bytes);
+    } catch (e) {
+      commonPrint.log(
+        'getFileResponseForUrl error ${compactError(e)}',
+        logLevel: LogLevel.warning,
+      );
+      rethrow;
+    }
+  }
 
   Future<Response<String>> getTextResponseForUrl(String url) async {
     try {
@@ -114,7 +114,7 @@ class Request {
     if (!rsReleasesOnGitHub) return null;
     final release = await newestRelease(channel);
     final remote = ReleaseVersion.tryParse(release['tag_name'] as String);
-    final installed = installedReleaseVersion(installedVersion);
+    final installed = installedReleaseVersion(globalState.packageInfo.version);
     return remote != null && remote > installed ? release : null;
   }
 
@@ -323,12 +323,8 @@ String _decodeUserInfo(String value) => _tryDecodeComponent(value) ?? value;
 
 String? getFileNameForDisposition(String? disposition) {
   if (disposition == null) return null;
-  final Map<String, String?> parameters;
-  try {
-    parameters = HeaderValue.parse(disposition).parameters;
-  } on HttpException {
-    return null;
-  }
+  final parseValue = HeaderValue.parse(disposition);
+  final parameters = parseValue.parameters;
   final fileNamePointKey = parameters.keys.firstWhere(
     (key) => key == 'filename*',
     orElse: () => '',

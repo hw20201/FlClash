@@ -1,3 +1,5 @@
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -8,45 +10,57 @@ ButtonStyle statusBadgeStyle(
   BuildContext context, {
   Color? background,
   Color? foreground,
-  required double glyphSize,
 }) {
-  final scheme = context.colorScheme;
-  final glass = TonalButtonTheme.glassOf(context);
+  final colorScheme = context.colorScheme;
+  final pane = TonalButtonTheme.glassOf(context) && background != null
+      ? LiquidGlassStyle.tinted(colorScheme, background)
+      : null;
   return ButtonStyle.from(
-    iconSize: glyphSize,
-    padding: EdgeInsets.zero,
+    backgroundColor: pane == null ? background : Colors.transparent,
+    foregroundColor: foreground,
+    backgroundBuilder: pane == null
+        ? null
+        : LiquidGlass.buttonBackground((_) => pane),
     pressLook: PressLook.none,
-    foregroundColor: background == null ? scheme.onSurface : foreground,
-    backgroundColor: glass
-        ? Colors.transparent
-        : background ?? context.raisedSurfaceLevel.colorOf(scheme),
-    backgroundBuilder: glass
-        ? _glassBackground(
-            background == null
-                ? LiquidGlassStyle.regular(scheme)
-                : LiquidGlassStyle.tinted(scheme, background),
-          )
-        : null,
   );
 }
 
-ButtonLayerBuilder _glassBackground(LiquidGlassStyle style) {
-  return (context, states, child) => TweenAnimationBuilder<LiquidGlassStyle>(
-    tween: _GlassTween(end: style),
-    duration: context.motionDuration(PressSurface.lookMotion.duration),
-    curve: PressSurface.lookMotion.curve,
-    builder: (context, pane, child) => LiquidGlass(
-      style: pane,
-      pressed: states.contains(WidgetState.pressed),
-      child: child,
-    ),
-    child: child,
-  );
-}
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({
+    super.key,
+    required this.tooltip,
+    required this.glyph,
+    required this.label,
+    required this.onPressed,
+    this.background,
+    this.foreground,
+  });
 
-class _GlassTween extends Tween<LiquidGlassStyle> {
-  _GlassTween({required super.end});
+  final String tooltip;
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onPressed;
+  final Color? background;
+  final Color? foreground;
 
   @override
-  LiquidGlassStyle lerp(double t) => LiquidGlassStyle.lerp(begin!, end!, t);
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        style: statusBadgeStyle(
+          context,
+          background: background,
+          foreground: foreground,
+        ),
+        icon: GlyphIcon(
+          glyph,
+          fill: 1,
+          size: globalState.measure.textHeight(AppTextStyle.subheadline),
+        ),
+        label: Text(label),
+      ),
+    );
+  }
 }

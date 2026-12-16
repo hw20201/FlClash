@@ -1,15 +1,18 @@
 part of '../action.dart';
 
+/// With [freshAfter], it holds only for Cores launched after that revision.
+final class TunGrant {
+  final int? freshAfter;
+
+  TunGrant._(this.freshAfter);
+}
+
 mixin _SetupTunAuthorization on _$SetupAction {
   CoreController get _core;
   Future<bool> _restartFor(TunGrant grant);
 
+  TunGrant? _tunGrant;
   static final _unauthorizedHelper = Object();
-
-  TunAuthorization get _tun => ref.read(tunAuthorizationStateProvider);
-
-  set _tun(TunAuthorization next) =>
-      ref.read(tunAuthorizationStateProvider.notifier).value = next;
 
   /// Claims a grant as it is published: by [restart], or by a fresh restart.
   // ignore: unused_element
@@ -36,14 +39,21 @@ mixin _SetupTunAuthorization on _$SetupAction {
   }
 
   void _revokeTunGrant(TunGrant grant) {
-    if (identical(grant, _tun)) {
-      _tun = const TunUnasked();
+    if (!identical(grant, _tunGrant)) {
+      return;
     }
+    _tunGrant = null;
+    ref.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.none;
   }
 
   bool _admitsTun(DesktopCoreSession? session) {
-    final grant = _tun;
-    if (grant is! TunGrant || session == null) {
+    final grant = _tunGrant;
+    if (grant == null ||
+        session == null ||
+        ref.read(authorizedTunEnableProvider) !=
+            TunAuthorizationState.authorized ||
+        ref.read(tunDisabledThisRunProvider)) {
       return false;
     }
     final fresh = switch (grant.freshAfter) {
@@ -61,12 +71,11 @@ mixin _SetupTunAuthorization on _$SetupAction {
         !_tunWanted(ref.read(patchClashConfigProvider).tun.enable)) {
       return null;
     }
-    return switch (_tun) {
-      final TunGrant grant => grant,
-      TunDisabled() => null,
-      TunUnasked() ||
-      TunAsking() => helperInstalled ? _unauthorizedHelper : null,
-    };
+    if (ref.read(authorizedTunEnableProvider) ==
+        TunAuthorizationState.authorized) {
+      return _tunGrant;
+    }
+    return helperInstalled ? _unauthorizedHelper : null;
   }
 
   @protected
@@ -85,20 +94,20 @@ mixin _SetupTunAuthorization on _$SetupAction {
         !identical(demand, helperDemand())) {
       return;
     }
-    disableTunThisRun(currentAppLocalizations.tunAuthorizationFailed);
+    _failTunAuthorization(currentAppLocalizations.tunAuthorizationFailed);
   }
 
-  void disableTunThisRun(String message) {
-    if (_tun is TunDisabled) {
-      return;
-    }
-    _tun = const TunDisabled();
+  void _failTunAuthorization(String message) {
+    _tunGrant = null;
+    ref.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.none;
+    ref.read(tunDisabledThisRunProvider.notifier).value = true;
     dialogs.showBanner(message, level: BannerLevel.error);
   }
 
   @protected
   Future<AuthorizeCode> authorizeCore() {
-    return corePrivilege.authorizeCore();
+    return system.authorizeCore();
   }
 
   /// Android's TUN comes from VpnService or the root mode, never from the
@@ -107,42 +116,44 @@ mixin _SetupTunAuthorization on _$SetupAction {
   bool get tunNeedsAuthorization => system.isDesktop;
 
   bool _tunWanted(bool enableTun) =>
-      enableTun && tunNeedsAuthorization && !ref.read(safeModeProvider);
+      enableTun &&
+      tunNeedsAuthorization &&
+      !ref.read(safeModeProvider) &&
+      !ref.read(tunDisabledThisRunProvider);
 
   @visibleForTesting
   Future<TunGrant?> requestAdmin(
     bool enableTun, {
     void Function(TunGrant grant)? onGrant,
   }) async {
-    if (!_tunWanted(enableTun) || _tun is! TunUnasked) {
+    if (!_tunWanted(enableTun) ||
+        ref.read(authorizedTunEnableProvider) != TunAuthorizationState.none) {
       return null;
     }
-    _tun = const TunAsking();
+    final authorizationNotifier = ref.read(
+      authorizedTunEnableProvider.notifier,
+    );
+    authorizationNotifier.value = TunAuthorizationState.unauthorized;
 
     final AuthorizeCode code;
     try {
       code = await authorizeCore();
     } catch (_) {
-      if (_tun is TunAsking) {
-        _tun = const TunUnasked();
-      }
+      authorizationNotifier.value = TunAuthorizationState.none;
       rethrow;
-    }
-    // A Core TUN fault or _refuseUnprivilegedTun may have disabled it meanwhile.
-    if (_tun is! TunAsking) {
-      return null;
     }
 
     switch (code) {
       case AuthorizeCode.success || AuthorizeCode.none:
-        final grant = TunGrant(
+        final grant = TunGrant._(
           code == AuthorizeCode.success ? _core.lifecycleRevision : null,
         );
-        _tun = grant;
+        _tunGrant = grant;
+        authorizationNotifier.value = TunAuthorizationState.authorized;
         onGrant?.call(grant);
         return grant;
       case AuthorizeCode.error || AuthorizeCode.insecureInstallDir:
-        disableTunThisRun(
+        _failTunAuthorization(
           code == AuthorizeCode.insecureInstallDir
               ? currentAppLocalizations.helperInsecureDirTip
               : currentAppLocalizations.tunAuthorizationFailed,

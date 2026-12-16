@@ -843,7 +843,7 @@ void main() {
       );
       expect(theme.brightness, Brightness.dark);
       expect(theme.colorScheme.surface, Colors.black);
-      expect(theme.elevated, isNot(same(theme)));
+      expect(theme.elevatedColorScheme, isNotNull);
       expect(theme.bodyTextStyle.fontFamily, 'Inter');
     });
   });

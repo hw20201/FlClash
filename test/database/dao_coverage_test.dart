@@ -22,7 +22,6 @@ void main() {
       final first = Profile(
         id: 1,
         label: 'First',
-        overrides: const ProfileOverrides(tailscaleDialerProxy: 'X'),
         currentGroupName: 'Selector',
         url: 'https://first.example',
         lastUpdateDate: DateTime(2026, 1, 2),
@@ -510,6 +509,10 @@ void main() {
         ruleSet.copyWith(profileId: profile.id),
       ]);
       expect(
+        await database.rulesDao.profileRulesCount(profile.id).getSingle(),
+        2,
+      );
+      expect(
         (await database.rulesDao.queryAddedRules(profile.id).get()).map(
           (rule) => rule.id,
         ),
@@ -609,8 +612,8 @@ void main() {
     await database.rulesDao.delRules(rules.map((rule) => rule.id));
 
     expect(
-      await database.rulesDao.queryProfileRules(profile.id).get(),
-      isEmpty,
+      await database.rulesDao.profileRulesCount(profile.id).getSingle(),
+      0,
     );
   });
 
@@ -688,18 +691,19 @@ void main() {
 
       for (final isOverride in [false, true]) {
         await database.restore(
-          const DatabaseSnapshot(
-            complete: true,
-            profiles: [
-              Profile(id: 1, autoUpdateDuration: Duration.zero),
-              Profile(id: 2, autoUpdateDuration: Duration.zero),
-            ],
-            customProxies: [home, work],
-            proxyDialers: [
-              ...dialers,
-              ProxyDialer(profileId: 99, proxyId: 30, target: 'Orphan'),
-            ],
-          ),
+          const [
+            Profile(id: 1, autoUpdateDuration: Duration.zero),
+            Profile(id: 2, autoUpdateDuration: Duration.zero),
+          ],
+          const [],
+          const [],
+          const [],
+          const [],
+          customProxies: const [home, work],
+          proxyDialers: const [
+            ...dialers,
+            ProxyDialer(profileId: 99, proxyId: 30, target: 'Orphan'),
+          ],
           isOverride: isOverride,
         );
 
@@ -876,29 +880,17 @@ void main() {
 
     for (final isOverride in [false, true]) {
       await database.restore(
-        const DatabaseSnapshot(
-          complete: true,
-          profiles: [profile],
-          rules: [rule, orphan],
-          disabledRules: [
-            DisabledRule(profileId: 1, ruleId: 404),
-            DisabledRule(profileId: 99, ruleId: 10),
-          ],
-          proxyGroups: [
-            ProxyGroup(
-              id: 1,
-              profileId: 1,
-              name: 'A',
-              type: GroupType.Selector,
-            ),
-            ProxyGroup(
-              id: 2,
-              profileId: 99,
-              name: 'B',
-              type: GroupType.Selector,
-            ),
-          ],
-        ),
+        [profile],
+        const [],
+        [rule, orphan],
+        const [
+          DisabledRule(profileId: 1, ruleId: 404),
+          DisabledRule(profileId: 99, ruleId: 10),
+        ],
+        const [
+          ProxyGroup(id: 1, profileId: 1, name: 'A', type: GroupType.Selector),
+          ProxyGroup(id: 2, profileId: 99, name: 'B', type: GroupType.Selector),
+        ],
         isOverride: isOverride,
       );
 
@@ -921,11 +913,11 @@ void main() {
         ruleTarget: 'DIRECT',
       );
       await database.restore(
-        const DatabaseSnapshot(
-          complete: true,
-          profiles: [profile],
-          rules: [stale],
-        ),
+        [profile],
+        const [],
+        [stale],
+        const [],
+        const [],
         isOverride: true,
       );
 
@@ -939,13 +931,17 @@ void main() {
         ),
       );
       await database.restore(
-        DatabaseSnapshot(complete: true, profiles: [profile], rules: rules),
+        [profile],
+        const [],
+        rules,
+        const [],
+        const [],
         isOverride: true,
       );
 
       expect(
-        await database.rulesDao.queryProfileRules(profile.id).get(),
-        hasLength(rules.length),
+        await database.rulesDao.profileRulesCount(profile.id).getSingle(),
+        rules.length,
       );
       expect(await database.rules.count.getSingle(), rules.length);
     },
@@ -967,15 +963,9 @@ void main() {
         name: 'Kept',
         type: GroupType.Selector,
       );
-      await database.restore(
-        const DatabaseSnapshot(
-          complete: true,
-          profiles: [keptProfile],
-          rules: [keptRule],
-          proxyGroups: [keptGroup],
-        ),
-        isOverride: true,
-      );
+      await database.restore([keptProfile], const [], [keptRule], const [], [
+        keptGroup,
+      ], isOverride: true);
 
       const backupProfile = Profile(id: 2, autoUpdateDuration: Duration.zero);
       const backupGroup = ProxyGroup(
@@ -985,11 +975,11 @@ void main() {
         type: GroupType.Selector,
       );
       await database.restore(
-        const DatabaseSnapshot(
-          complete: true,
-          profiles: [backupProfile],
-          proxyGroups: [backupGroup],
-        ),
+        [backupProfile],
+        const [],
+        const [],
+        const [],
+        [backupGroup],
       );
 
       expect(
@@ -1018,11 +1008,11 @@ void main() {
         ruleTarget: 'DIRECT',
       );
       await database.restore(
-        const DatabaseSnapshot(
-          complete: true,
-          profiles: [profile],
-          rules: [rule],
-        ),
+        [profile],
+        const [],
+        [rule],
+        const [],
+        const [],
         isOverride: true,
       );
 
@@ -1032,9 +1022,7 @@ void main() {
         name: 'Group',
         type: GroupType.Selector,
       );
-      await database.restore(
-        const DatabaseSnapshot(complete: true, proxyGroups: [group]),
-      );
+      await database.restore(const [], const [], const [], const [], [group]);
 
       expect(
         (await database.rulesDao.queryProfileRules(1).get()).single.id,
@@ -1084,7 +1072,12 @@ void main() {
     );
 
     await database.restore(
-      const DatabaseSnapshot(complete: true, clashProviders: [rules]),
+      const [],
+      const [],
+      const [],
+      const [],
+      const [],
+      clashProviders: const [rules],
       isOverride: true,
     );
     expect(await database.clashProvidersDao.query().get(), [rules]);
@@ -1117,14 +1110,11 @@ void main() {
     );
 
     await database.restore(
-      DatabaseSnapshot(
-        complete: true,
-        profiles: [profile],
-        scripts: [script],
-        rules: [global, rule],
-        disabledRules: const [DisabledRule(profileId: 1, ruleId: 45)],
-        proxyGroups: [group],
-      ),
+      [profile],
+      [script],
+      [global, rule],
+      const [DisabledRule(profileId: 1, ruleId: 45)],
+      [group],
       isOverride: true,
     );
     expect(await database.profilesDao.query().get(), [

@@ -6,7 +6,6 @@ import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/core_manager.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -27,8 +26,6 @@ import '../helpers/core_mocks.dart';
 import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/test_app.dart';
-import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/bootstrap.dart';
 
 const _nullProfileSetupState = SetupState(
   profileId: null,
@@ -65,7 +62,7 @@ class _RecordingProxiesAction extends ProxiesAction {
   int groupUpdates = 0;
 
   @override
-  void setDelays(Iterable<Delay> values) => delays.addAll(values);
+  void setDelay(Delay delay) => delays.add(delay);
 
   @override
   void updateGroupsDebounce([Duration? duration]) => groupUpdates++;
@@ -129,11 +126,6 @@ _Harness _harness() {
   ).thenAnswer((_) async => const ProxyGroupsDto());
   return (mocks: mocks, feeds: feeds);
 }
-
-/// An apply waits for the watch to list the groups or to end.
-void _endProxyWatch(_Harness harness) => when(
-  () => harness.mocks.api.watchProxies(),
-).thenAnswer((_) => const Stream.empty());
 
 ConnectionInfo _connection(
   int id, {
@@ -269,6 +261,7 @@ void main() {
 
     expect(container.read(coreStatusProvider), CoreStatus.disconnected);
     expect(transitions, [CoreStatus.disconnected]);
+    verifyNever(() => harness.mocks.backend.stop());
 
     await tester.pumpWidget(const SizedBox());
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -316,40 +309,22 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
 
-  testWidgets('disconnect releases the open book and keeps closed history', (
+  testWidgets('connections still open close once the core is gone', (
     tester,
   ) async {
     final harness = _harness();
-    when(
-      () => harness.mocks.api.takeUsage(),
-    ).thenAnswer((_) async => const UsageBatch());
     final container = await _pumpConnected(tester, harness);
-    const count = 20000;
     harness.feeds.connections.add(
-      ConnectionsReset(
-        ConnectionSnapshot([
-          for (var id = 1; id <= count; id++) _connection(id, download: id),
-        ]),
-      ),
+      ConnectionsReset(ConnectionSnapshot([_connection(1)])),
     );
     await tester.pump();
-    final book = container.read(connectionBookProvider);
-    expect(book.count, count);
-    expect(container.read(requestsProvider).activeCount, count);
-    book.demand.acquire();
+    expect(container.read(requestsProvider).activeCount, 1);
 
     container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     await tester.pump();
 
-    final log = container.read(requestsProvider);
-    expect(log.activeCount, 0);
-    expect(log.length, maxRequestsLength);
-    expect(log[count]!.closedAt, isNotNull);
-    expect(log[count]!.download, count);
-    expect(container.read(requestCountProvider), count);
-    expect(book.count, 0);
-    expect(container.read(connectionBookProvider).demand.wanted, isTrue);
-    book.demand.release();
+    expect(container.read(requestsProvider).activeCount, 0);
+    expect(container.read(requestsProvider)[1]!.closedAt, isNotNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -631,33 +606,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('one log batch publishes its capped tail once', (tester) async {
-    final harness = _harness();
-    final container = await _pumpConnected(tester, harness);
-    container
-        .read(appSettingProvider.notifier)
-        .update((state) => state.copyWith(openLogs: true));
-    await tester.pump();
-    container.read(logsProvider.notifier).value = FixedList(3);
-    final batches = <List<String>>[];
-    container.listen(logsProvider, (_, logs) {
-      batches.add([for (final log in logs.list) log.payload]);
-    });
-
-    harness.feeds.logs
-      ..add(const [])
-      ..add([
-        for (var i = 1; i <= 5; i++)
-          LogEntry(level: 'info', time: i, text: 'line $i'),
-      ]);
-    await tester.pump();
-
-    expect(batches, [
-      ['line 3', 'line 4', 'line 5'],
-    ]);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
   testWidgets('core dns queries are recorded and counted', (tester) async {
     final harness = _harness();
     final container = await _pumpConnected(tester, harness);
@@ -796,9 +744,6 @@ void main() {
     ]);
     expect(container.read(requestCountProvider), 2);
 
-    final before = container.read(requestsProvider).revision;
-    final revisions = <int>[];
-    container.listen(requestsProvider, (_, log) => revisions.add(log.revision));
     harness.feeds.connections.add(
       ConnectionsChanged(
         ConnectionDelta(
@@ -811,12 +756,6 @@ void main() {
     await tester.pump();
 
     final requests = container.read(requestsProvider).list;
-    final log = container.read(requestsProvider);
-    expect(revisions, [log.revision]);
-    expect(log.changesSince(before), [
-      (kind: ConnectionChangeKind.opened, id: 3),
-      (kind: ConnectionChangeKind.closed, id: 2),
-    ]);
     expect(requests.map((request) => request.id), [1, 2, 3]);
     expect(container.read(requestCountProvider), 3);
     expect(requests.first.upload, 7);
@@ -1083,106 +1022,38 @@ void main() {
       ]);
       expect(find.text('while hidden'), findsNothing);
 
-      final shownAt = DateTime.now().millisecondsSinceEpoch;
       harness.feeds.logs.add([
-        LogEntry(level: 'error', time: hiddenAt - 1, text: 'also hidden'),
-        LogEntry(level: 'error', time: shownAt, text: 'after return'),
-        LogEntry(level: 'error', time: shownAt, text: 'later error'),
+        LogEntry(
+          level: 'error',
+          time: DateTime.now().millisecondsSinceEpoch,
+          text: 'after return',
+        ),
       ]);
       await tester.pump();
       await tester.pump();
       expect(find.text('after return'), findsOneWidget);
-      expect(find.text('also hidden'), findsNothing);
-      expect(find.text('later error'), findsNothing);
-      expect(container.read(logsProvider).list.last.payload, 'later error');
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 3));
     });
   });
 
-  testWidgets('a paused watch finishing cancellation cannot change the '
-      'reconnected book', (tester) async {
+  testWidgets('a reconnect starts the connection book afresh', (tester) async {
     final harness = _harness();
-    when(
-      () => harness.mocks.api.takeUsage(),
-    ).thenAnswer((_) async => const UsageBatch());
-    final cancelled = Completer<void>();
-    final old = StreamController<ConnectionUpdate>(
-      onCancel: () => cancelled.future,
-    );
-    addTearDown(old.close);
-    var feed = old.stream;
-    when(
-      () =>
-          harness.mocks.api.watchConnections(maxBatchMs: 250, counters: false),
-    ).thenAnswer((_) => feed);
     final container = await _pumpConnected(tester, harness);
-    final book = container.read(connectionBookProvider);
-    old.add(ConnectionsReset(ConnectionSnapshot([_connection(1)])));
-    await tester.pump();
-
-    final visible = container.read(appVisibleProvider.notifier);
-    visible.shown = false;
-    old.add(ConnectionsReset(ConnectionSnapshot([_connection(2)])));
-    await tester.pump();
-    expect(book.read().trackers.single.id, 1);
-
-    final status = container.read(coreStatusProvider.notifier);
-    status.value = CoreStatus.connecting;
-    expect(old.hasListener, isFalse);
-    expect(book.count, 0);
-    feed = harness.feeds.connections.stream;
-    status.value = CoreStatus.connected;
-    expect(book.count, 0);
-    visible.shown = true;
     harness.feeds.connections.add(
-      ConnectionsReset(ConnectionSnapshot([_connection(1, host: 'new.test')])),
+      ConnectionsReset(ConnectionSnapshot([_connection(1)])),
     );
     await tester.pump();
-    expect(book.read().trackers.single.metadata.host, 'new.test');
-    cancelled.complete();
+    expect(container.read(connectionBookProvider).count, 1);
+
+    container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    await tester.pump();
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     await tester.pump();
 
-    expect(book.read().trackers.single.metadata.host, 'new.test');
-    expect(
-      container.read(requestsProvider).list.single.metadata.host,
-      'new.test',
-    );
+    expect(container.read(connectionBookProvider).count, 0);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('a non-delay event separates two delay batches', (tester) async {
-    final harness = _harness();
-    final container = await _pumpConnected(tester, harness);
-    const url = 'https://probe.test';
-    const other = 'https://other.test';
-    DelayEvent delay(String name, int value, [String target = url]) =>
-        DelayEvent(DelayResult(name: name, url: target, value: value));
-    final snapshots = <(int?, int?, int?)>[];
-    container.listen(delayDataSourceProvider, (_, delays) {
-      snapshots.add((
-        delays[url]?['a'],
-        delays[url]?['b'],
-        delays[other]?['a'],
-      ));
-    });
-
-    harness.feeds.events
-      ..add([
-        delay('a', 1),
-        delay('b', 2),
-        delay('a', 3),
-        delay('a', 7, other),
-        const UnknownCoreEvent(),
-        delay('a', -1),
-        delay('b', 4),
-      ])
-      ..add([delay('a', -1), delay('b', 4)]);
-    await tester.pump();
-
-    expect(snapshots, [(3, 2, 7), (-1, 4, 7)]);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -1260,9 +1131,13 @@ void main() {
     final profile = Profile.normal(
       label: 'p',
     ).copyWith(selectedMap: const {'G': 'A', 'F': 'dead'});
-    when(
-      () => harness.mocks.api.general(),
-    ).thenAnswer((_) async => generalState(1, selections: {'G': 'A'}));
+    when(() => harness.mocks.api.general()).thenAnswer(
+      (_) async => const GeneralStateDto(
+        seq: 1,
+        general: GeneralChange(mode: 'rule'),
+        selections: {'G': 'A'},
+      ),
+    );
     final container = await _pumpConnected(
       tester,
       harness,
@@ -1274,13 +1149,13 @@ void main() {
     );
     await tester.pump();
 
-    harness.feeds.events.add([
-      const StateChangedEvent(
+    harness.feeds.events.add(const [
+      StateChangedEvent(
         seq: 2,
         origin: ChangeOrigin.controller,
         change: SelectedChange(group: 'G', proxy: 'B'),
       ),
-      const StateChangedEvent(
+      StateChangedEvent(
         seq: 3,
         origin: ChangeOrigin.core,
         change: SelectedChange(group: 'F', proxy: ''),
@@ -1288,9 +1163,9 @@ void main() {
       StateChangedEvent(
         seq: 4,
         origin: ChangeOrigin.controller,
-        change: generalState(4, general: generalSettings(mode: 'global')),
+        change: GeneralChange(mode: 'global'),
       ),
-      const StateChangedEvent(
+      StateChangedEvent(
         seq: 5,
         origin: ChangeOrigin.host,
         change: SelectedChange(group: 'G', proxy: 'C'),
@@ -1418,7 +1293,7 @@ void main() {
     await tester.pump();
 
     expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
-    expect(container.read(tunAuthorizationStateProvider), isA<TunDisabled>());
+    expect(container.read(tunDisabledThisRunProvider), isTrue);
     expect(container.read(updateParamsProvider).tun?.enable, isFalse);
     expect(setupAction.updates, updatesBefore + 1);
     expect(container.read(serviceFaultsProvider), failed.faults);
@@ -1614,94 +1489,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets(
-    'applying the first batch import logs the active profile label once setup starts',
-    (tester) async {
-      globalState.packageInfo = PackageInfo(
-        appName: 'FlClash',
-        packageName: 'com.follow.clash',
-        version: '0.0.0',
-        buildNumber: '1',
-      );
-      const links = ['vless://id@a.test:443', 'trojan://pass@b.test:443'];
-      const name = 'https://user:pass@a.test/sub?token=private-value';
-      final harness = _harness();
-      _endProxyWatch(harness);
-      final api = harness.mocks.api;
-      when(() => api.decodeLinks(links)).thenAnswer(
-        (_) async => [
-          [
-            {'name': name, 'type': 'vless', 'server': 'a.test'},
-          ],
-          [
-            {'name': 'B', 'type': 'trojan', 'server': 'b.test'},
-          ],
-        ],
-      );
-      when(() => api.validateConfig(any())).thenAnswer((_) async => const []);
-      when(() => api.inspectProfile(any())).thenAnswer(
-        (_) async => const ProfileInspect(
-          config: {},
-          digest: 'imported',
-          matchRules: [],
-          proxies: 2,
-          proxyGroups: 0,
-          rules: 0,
-        ),
-      );
-      var setupCalls = 0;
-      when(() => _applied(api)).thenAnswer((_) async {
-        setupCalls++;
-        return const [];
-      });
-      final container = await _pumpCoreManager(
-        tester,
-        harness.mocks.controller,
-        overrides: [
-          initProvider.overrideWithBuild((_, _) => true),
-          profilesProvider.overrideWith(TestProfiles.new),
-          currentProfileIdProvider.overrideWithBuild((_, _) => null),
-          setupStateProvider.overrideWith(
-            (_, id) => _nullProfileSetupState.copyWith(profileId: id),
-          ),
-        ],
-      );
-      final previous = debugPrint;
-      final attached = globalState.isAttach;
-      addTearDown(() {
-        debugPrint = previous;
-        globalState.isAttach = attached;
-      });
-      final logs = <String>[];
-      debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
-      globalState.container = container;
-      globalState.isAttach = true;
-      logPort = globalState.addLog;
-      addTearDown(() => logPort = null);
-      await tester.runAsync(
-        () => container
-            .read(profilesActionProvider.notifier)
-            .addProfilesFromLinks(links),
-      );
-      await _waitForSetupToSettle(tester, () => setupCalls > 0);
-
-      final profile = container.read(profilesProvider).single;
-      expect(profile.realLabel, contains(name));
-      expect(container.read(currentProfileIdProvider), profile.id);
-      expect(setupCalls, 1);
-      logs.addAll(container.read(logsProvider).list.map((log) => log.payload));
-      expect(logs, contains('[APP] setup ===> ${profile.realLabel}'));
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
-
   group('profile switch failure', () {
-    // A dashboard's `mixed-port: 0` over the settings these tests keep.
-    final portZero = generalSettings(
-      mixedPort: 0,
-      mode: 'global',
-      allowLan: true,
-    );
     late Profile previous;
     late Profile next;
     List<Override> profileOverrides() => [

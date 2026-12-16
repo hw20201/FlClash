@@ -42,11 +42,7 @@ final Map<String, _Call> _calls = {
   'core.hello': (api) => (api as RpcCoreApi).client.ready(),
   'core.init': (api) => api.init(home: '/home', sdkInt: 34),
   'core.releaseMemory': (api) => api.releaseMemory(),
-  'core.stats': (api) async {
-    await api.stats();
-    await api.stats(view: StatsView.summary);
-    return api.stats(view: StatsView.detail);
-  },
+  'core.stats': (api) => api.stats(),
   'core.capabilities': (api) => api.capabilities(),
   'core.lastWarnings': (api) => api.lastWarnings(),
   'debug.crash': (api) => api.debugCrash(),
@@ -83,17 +79,15 @@ final Map<String, _Call> _calls = {
       logLevel: LogLevel.info,
       ipv6: true,
       tcpConcurrent: true,
-      host: HostSettings(
-        externalController: '127.0.0.1:9090',
-        secret: 's',
-        externalControllerCors: ControllerCorsArg(
-          allowOrigins: ['*'],
-          allowPrivateNetwork: true,
-        ),
-        hostCredential: 'h:s',
+      externalController: '127.0.0.1:9090',
+      secret: 's',
+      externalControllerCors: ControllerCorsArg(
+        allowOrigins: ['*'],
+        allowPrivateNetwork: true,
       ),
       unifiedDelay: true,
       authentication: ['u:p'],
+      hostCredential: 'h:s',
       geoAutoUpdate: true,
       geoUpdateInterval: 24,
       geoxUrl: {'geoip': 'http://g'},
@@ -131,7 +125,7 @@ final Map<String, _Call> _calls = {
   'provider.sideLoad': (api) => api.sideLoadProvider('p', 'data'),
   'ruleSet.dump': (api) => api.dumpRuleSet('/p.yaml', outputFile: '/out'),
   'rule.list': (api) => api.ruleList(),
-  'ruleSet.inspect': (api) => api.inspectRuleSet('r', url: 'http://u'),
+  'ruleSet.compile': (api) => api.compileRuleSet('r', url: 'http://u'),
   'geo.update': (api) => api.updateGeo('geoip'),
   // The fork Core's schema has no changesOnly yet (it ignores the field
   // at runtime), so the contract call stays with the fields the schema
@@ -161,6 +155,9 @@ final Map<String, _Call> _calls = {
       .watchEvents(delays: true, state: true)
       .first
       .timeout(const Duration(seconds: 2)),
+  'route.check': (api) => api.checkRoutes([
+    [const RouteHitDto(host: 'h', proxy: 'p', exit: 'e')],
+  ], timeout: const Duration(seconds: 5)),
   'probe.outboundIp': (api) => api.outboundIp(
     'p',
     ['http://u'],

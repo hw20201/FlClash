@@ -39,7 +39,6 @@ _Vocabulary _enum<T extends Enum>(
 /// Each closed set of strings of the schema that Dart reads into an enum, by
 /// its name in `$defs`.
 final Map<String, _Vocabulary> _vocabularies = {
-  'StatsView': _enum(StatsView.values),
   'EngineState': _enum(
     EngineState.values,
     parse: EngineState.parse,
@@ -60,7 +59,6 @@ final Map<String, _Vocabulary> _vocabularies = {
     parse: (name) => logOf(LogEntry(level: name, time: 0, text: '')).logLevel,
   ),
   'ProviderKind': _enum(ProviderKindDto.values, parse: ProviderKindDto.parse),
-  'TunnelMode': _enum(Mode.values),
   'ConnectionFailureKind': _enum(ConnectionFailureKind.values),
   'ConnectionEndReason': _enum(ConnectionEndReason.values),
   'ResourceKind': _enum(ResourceKind.values),
@@ -108,15 +106,6 @@ final Map<String, bool Function(Json branch)> _unions = {
   'MitmModulePolicy': (branch) =>
       MitmModulePolicy.fromJson(branch) ==
       MitmModulePolicy('x', builtin: branch.containsKey('builtin')),
-  'MeshLogin': (branch) =>
-      branch['state'] ==
-      switch (MeshLogin.fromJson(branch)) {
-        MeshLoginIdle() => 'idle',
-        MeshLoginFetching() => 'fetching',
-        MeshLoginReady(:final url) when url == branch['url'] => 'ready',
-        MeshLoginFailed(:final error) when error == branch['error'] => 'failed',
-        _ => null,
-      },
 };
 
 const _argumentTypes = {
@@ -129,7 +118,6 @@ const _argumentTypes = {
 /// a value it does not know reaches the views as text, not as a decode.
 const _keptAsText = {
   'DelayRunEvent',
-  'FindProcessMode',
   'Network',
   'MeshState',
   'MeshPath',

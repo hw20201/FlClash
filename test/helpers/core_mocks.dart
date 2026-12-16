@@ -4,44 +4,6 @@ import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:mocktail/mocktail.dart';
 
-final class DecodedProxiesReset extends ProxiesReset {
-  @override
-  final ProxyGroupsDto groups;
-
-  const DecodedProxiesReset(this.groups);
-}
-
-/// The Core's general settings; the defaults are a new install's.
-GeneralSettings generalSettings({
-  String mode = 'rule',
-  String logLevel = 'error',
-  bool allowLan = false,
-  bool ipv6 = false,
-  int mixedPort = 7890,
-  bool tcpConcurrent = true,
-  String findProcessMode = 'strict',
-}) => GeneralSettings(
-  mode: mode,
-  logLevel: logLevel,
-  allowLan: allowLan,
-  ipv6: ipv6,
-  mixedPort: mixedPort,
-  tcpConcurrent: tcpConcurrent,
-  findProcessMode: findProcessMode,
-);
-
-GeneralStateDto generalState(
-  int seq, {
-  GeneralSettings? general,
-  Map<String, String> selections = const {},
-  bool fellBack = false,
-}) => GeneralStateDto(
-  seq: seq,
-  general: general ?? generalSettings(),
-  selections: selections,
-  fellBack: fellBack,
-);
-
 class MockCoreApi extends Mock implements CoreApi {}
 
 class MockCoreBackend extends Mock implements CoreBackend {}
@@ -76,11 +38,8 @@ void stubSilentFeeds(MockCoreApi api) {
     ),
   ).thenAnswer((_) => const Stream.empty());
   when(() => api.general()).thenAnswer(
-    (_) async => GeneralStateDto(
-      seq: 0,
-      general: generalSettings(),
-      selections: const {},
-    ),
+    (_) async =>
+        const GeneralStateDto(seq: 0, general: GeneralChange(), selections: {}),
   );
   when(
     () => api.watchConnections(maxBatchMs: any(named: 'maxBatchMs')),

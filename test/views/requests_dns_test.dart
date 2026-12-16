@@ -99,8 +99,11 @@ void main() {
         container: container,
         child: TestApp(
           child: active == null
-              ? const RequestsView(entry: RequestsEntry.dns)
-              : keptPage(active, const RequestsView(entry: RequestsEntry.dns)),
+              ? const RequestsView(segment: RequestsSegment.dns)
+              : keptPage(
+                  active,
+                  const RequestsView(segment: RequestsSegment.dns),
+                ),
         ),
       ),
     );
@@ -145,7 +148,7 @@ void main() {
     await pumpDnsQueries(tester);
 
     expect(find.text('No DNS queries yet'), findsOneWidget);
-    expect(find.text('Capture overview'), findsOneWidget);
+    expect(find.text('Select a query'), findsOneWidget);
 
     await teardownView(tester);
   });
@@ -507,7 +510,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DnsQueryDetailView), findsNothing);
-    expect(find.text('Capture overview'), findsOneWidget);
+    expect(find.text('Select a query'), findsOneWidget);
 
     await teardownView(tester);
   });
@@ -553,7 +556,7 @@ void main() {
 
     expect(find.text('new.test'), findsOneWidget);
     expect(find.byType(DnsQueryDetailView), findsNothing);
-    expect(find.text('Capture overview'), findsOneWidget);
+    expect(find.text('Select a query'), findsOneWidget);
 
     await teardownView(tester);
   });
@@ -571,14 +574,14 @@ void main() {
       of: find.byType(DnsQueryRow),
       matching: find.text('alpha.test'),
     );
-    expect(find.text('Capture overview'), findsOneWidget);
+    expect(find.text('Select a query'), findsOneWidget);
     expect(find.byType(DnsQueryDetailView), findsNothing);
 
     await tester.tap(alphaRow);
     await tester.pumpAndSettle();
 
     expect(find.byType(DnsQueryDetailView), findsOneWidget);
-    expect(find.text('Capture overview'), findsNothing);
+    expect(find.text('Select a query'), findsNothing);
     expect(find.text('DNS details'), findsNothing);
     expect(
       find.descendant(
@@ -591,7 +594,7 @@ void main() {
     await tester.tap(alphaRow);
     await tester.pumpAndSettle();
     expect(find.byType(DnsQueryDetailView), findsNothing);
-    expect(find.text('Capture overview'), findsOneWidget);
+    expect(find.text('Select a query'), findsOneWidget);
 
     await teardownView(tester);
   });

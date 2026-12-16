@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/banner.dart';
 
 class AndroidManager extends ConsumerStatefulWidget {
   final Widget child;
@@ -29,14 +30,6 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ) {
       app?.updateExcludeFromRecents(next);
     }, fireImmediately: true);
-    ref.listenManual(appSettingProvider.select((state) => state.autoLaunch), (
-      prev,
-      next,
-    ) {
-      if (prev != next) {
-        unawaited(autoLaunch?.updateStatus(next));
-      }
-    });
     ref.listenManual(loadedLocaleProvider, (prev, next) {
       if (prev != null && prev != next && !safeModeBuild) {
         app?.initShortcuts();
@@ -47,7 +40,9 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
         debouncer.call(FunctionTag.saveSharedFile, () async {
           await preferences.saveShareState(next);
         }, duration: const Duration(seconds: 1));
-        service?.syncState(next);
+        if (prev?.needSyncSharedState != next.needSyncSharedState) {
+          service?.syncState(next.needSyncSharedState);
+        }
       }
     });
     ref.listenManual(
@@ -55,7 +50,6 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
       (_, next) => _setUsageRecording(next),
       fireImmediately: true,
     );
-    ref.read(setupActionProvider.notifier).observeService();
     service?.addListener(this);
     app?.onPackagesChanged = _reloadPackages;
   }
@@ -97,31 +91,25 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     super.dispose();
   }
 
-  /// An app that is away stores what has piled up when it is back.
   @override
-  void onUsageKept() {
-    if (ref.read(appVisibleProvider)) {
-      unawaited(ref.read(usageActionProvider.notifier).storeKept());
-    }
-    super.onUsageKept();
+  void onServiceStopped(int revision, [ServiceStartFailure? failure]) {
+    unawaited(_adoptServiceStop(revision, failure));
+    super.onServiceStopped(revision, failure);
   }
 
-  @override
-  Future<bool> onServiceStart() async {
-    final taken = await ref
+  Future<void> _adoptServiceStop(
+    int revision,
+    ServiceStartFailure? failure,
+  ) async {
+    final adopted = await ref
         .read(setupActionProvider.notifier)
-        .takeServiceStart();
-    if (taken) unawaited(app?.tip(currentAppLocalizations.startVpn));
-    return taken;
-  }
-
-  @override
-  void onServiceStopped(int revision, [int? control]) {
-    unawaited(
-      ref
-          .read(setupActionProvider.notifier)
-          .resetTrafficOnServiceStop(revision, control),
-    );
+        .adoptServiceStop(revision);
+    if (!mounted) {
+      return;
+    }
+    if (adopted && failure != null) {
+      dialogs.showBanner(failure.label, level: BannerLevel.error);
+    }
   }
 
   @override

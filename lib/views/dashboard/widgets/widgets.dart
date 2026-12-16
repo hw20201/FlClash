@@ -7,6 +7,7 @@ export 'network_takeover.dart';
 export 'outbound_mode.dart';
 export 'profiles.dart';
 export 'proxy_groups.dart';
+export 'service_faults.dart';
 export 'service_status.dart';
 export 'status_card.dart';
 export 'traffic.dart';

@@ -35,11 +35,6 @@ mixin ActivePollingMixin<T extends StatefulWidget>
   @protected
   void didActivatePage() {}
 
-  /// Runs as polling begins: when the page is first shown, each time it is
-  /// shown again, and on [restartPolling].
-  @protected
-  void didStartPolling() {}
-
   @override
   void initState() {
     super.initState();
@@ -104,7 +99,6 @@ mixin ActivePollingMixin<T extends StatefulWidget>
     }
     _isPolling = true;
     final generation = ++_pollGeneration;
-    didStartPolling();
     if (pollOnStart) {
       unawaited(_runPoll(generation));
       return;
@@ -134,13 +128,6 @@ mixin ActivePollingMixin<T extends StatefulWidget>
 
   bool _isCurrentPoll(int generation) =>
       canPoll && _isPolling && generation == _pollGeneration;
-
-  @protected
-  void reschedulePoll() {
-    if (_pollTimer == null) return;
-    _pollTimer!.cancel();
-    _schedulePoll(_pollGeneration);
-  }
 
   void _schedulePoll(int generation) {
     _pollTimer = Timer(pollInterval, () {

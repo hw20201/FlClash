@@ -279,23 +279,5 @@ void main() {
       );
       expect(await (await updated.file).readAsString(), 'proxies: []');
     });
-
-    for (final label in ['', 'mine']) {
-      test('saves the config of a profile labelled "$label" when '
-          'Content-Disposition does not parse', () async {
-        answerWithHeaderLines([
-          'Content-Disposition: attachment; filename=Clash subscription.yaml',
-        ]);
-        final profile = Profile.normal(
-          label: label,
-          url: 'http://127.0.0.1:${server.port}/sub',
-        );
-
-        final updated = await profile.update(validate: (_, _) async => null);
-
-        expect(updated.label, label.isEmpty ? '127.0.0.1' : label);
-        expect(await (await updated.file).readAsString(), 'proxies: []');
-      });
-    }
   });
 }

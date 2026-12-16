@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:fl_clash/common/constant.dart';
+
+import 'common.dart';
 
 extension PackageInfoExtension on PackageInfo {
   String get ua => [

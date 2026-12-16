@@ -163,12 +163,18 @@ class _ThemeTextScaleItemState extends ConsumerState<ThemeTextScaleItem> {
         ),
         Padding(
           padding: context.listInsets.page(top: infoSectionContentGap),
-          // Bottom up, so the control paints over the card and its lens's
-          // shadow falls on it.
           child: Column(
-            verticalDirection: VerticalDirection.up,
             spacing: segmentedControlOverhangY,
             children: [
+              SegmentedControl<bool>(
+                segments: [
+                  (false, appLocalizations.followSystem),
+                  (true, appLocalizations.custom),
+                ],
+                value: textScale.enable,
+                onChanged: (value) =>
+                    _update((state) => state.copyWith(enable: value)),
+              ),
               Container(
                 padding: EdgeInsets.all(
                   context.listInsets.leading,
@@ -196,15 +202,6 @@ class _ThemeTextScaleItemState extends ConsumerState<ThemeTextScaleItem> {
                     ),
                   ],
                 ),
-              ),
-              SegmentedControl<bool>(
-                segments: [
-                  (false, appLocalizations.followSystem),
-                  (true, appLocalizations.custom),
-                ],
-                value: textScale.enable,
-                onChanged: (value) =>
-                    _update((state) => state.copyWith(enable: value)),
               ),
             ],
           ),

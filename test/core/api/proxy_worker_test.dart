@@ -1,18 +1,11 @@
-import 'dart:async';
 import 'dart:collection';
-import 'dart:convert';
 
-import 'package:fl_clash/core/api/core_client.dart';
-import 'package:fl_clash/core/api/rpc_core_api.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freezed_annotation/freezed_annotation.dart'
     show EqualUnmodifiableListView;
-
-import '../../helpers/core_mocks.dart';
-import 'fake_channel.dart';
 
 GroupInfo _group(
   String name, {
@@ -76,28 +69,6 @@ Future<List<Group>?> _build(
   defaultTestUrl: defaultTestUrl,
 );
 
-/// The first update `proxy.watch` gives for an answer carrying [snapshot]
-/// byte for byte.
-Future<ProxyUpdate> _watched(String snapshot) async {
-  final channel = FakeFrameChannel()..connect();
-  final client = CoreClient(channel);
-  addTearDown(() async {
-    await client.close();
-    await channel.close();
-  });
-  final first = RpcCoreApi(client).watchProxies().first;
-  await Future<void>.delayed(Duration.zero);
-  channel.answerHello();
-  await Future<void>.delayed(Duration.zero);
-  final id = channel.lastCall('proxy.watch')['id'];
-  channel.pushRaw(
-    utf8.encode(
-      '{"jsonrpc":"2.0","id":$id,"result":{"sub":7,"snapshot":$snapshot}}',
-    ),
-  );
-  return first.timeout(const Duration(seconds: 2));
-}
-
 void main() {
   late ProxyWorker worker;
 
@@ -109,56 +80,11 @@ void main() {
     worker.close();
   });
 
-  test('decodes the listing the Core sent', () async {
-    worker.apply(
-      await _watched(
-        json.encode({
-          'order': ['G'],
-          'groups': [
-            {
-              'name': 'G',
-              'type': 'Selector',
-              'now': 'a',
-              'all': ['a'],
-              'testUrl': '',
-              'hidden': false,
-              'icon': '',
-              'emptyFallback': '',
-            },
-          ],
-          'nodes': [
-            {'name': 'a', 'type': 'ss'},
-          ],
-        }),
-      ),
-    );
-
-    final groups = await _build(worker);
-
-    expect(groups!.single.name, 'G');
-    expect(groups.single.all.single.name, 'a');
-  });
-
-  test('the listing reaches the worker undecoded, and one it cannot read '
-      'fails the worker', () async {
-    final failure = Completer<Object>();
-    worker.onFailed = failure.complete;
-
-    final update = await _watched('{"order":[not json');
-    expect(update, isA<ProxiesReset>());
-    worker.apply(update);
-
-    expect(
-      await failure.future.timeout(const Duration(seconds: 2)),
-      isA<FormatException>(),
-    );
-  });
-
   test(
     'converts, filters missing members, and sorts core proxy data',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Selector', 'Unknown'],
             groups: [
@@ -209,7 +135,7 @@ void main() {
     'owns ProxyBook in a separate isolate isolated from caller mutations',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Warm'],
             groups: [
@@ -223,7 +149,7 @@ void main() {
 
       final members = ['Beta'];
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Selector'],
             groups: [_group('Selector', all: members)],
@@ -251,9 +177,7 @@ void main() {
       expect(built, 0);
 
       worker.apply(
-        DecodedProxiesReset(
-          ProxyGroupsDto(order: const ['G'], groups: [_group('G')]),
-        ),
+        ProxiesReset(ProxyGroupsDto(order: const ['G'], groups: [_group('G')])),
       );
       expect(await _build(worker), hasLength(1));
       expect(built, 1);
@@ -264,7 +188,7 @@ void main() {
     expect(await _build(worker), isNull);
 
     worker.apply(
-      DecodedProxiesReset(
+      ProxiesReset(
         ProxyGroupsDto(
           order: const ['G'],
           groups: [
@@ -276,7 +200,7 @@ void main() {
     );
     expect((await _build(worker))!.map((g) => g.name), ['G']);
 
-    worker.apply(const DecodedProxiesReset(ProxyGroupsDto()));
+    worker.apply(const ProxiesReset(ProxyGroupsDto()));
     expect(await _build(worker), isNull);
 
     worker.apply(
@@ -299,7 +223,7 @@ void main() {
     'incremental delta keeps untouched group and unchanged member list identical',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['BIG', 'SMALL'],
             groups: [
@@ -400,7 +324,7 @@ void main() {
     'propagates nested group changes, late nodes, removals, and re-added order',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Parent', 'Sub', 'Other'],
             groups: [
@@ -459,7 +383,7 @@ void main() {
     'processes interleaved apply and build requests in strict FIFO order',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['First'],
             groups: [
@@ -471,7 +395,7 @@ void main() {
       );
       final first = _build(worker);
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Second'],
             groups: [
@@ -482,7 +406,7 @@ void main() {
         ),
       );
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Third'],
             groups: [
@@ -504,7 +428,7 @@ void main() {
     'close settles in-flight builds with null and makes further calls no-ops',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['G'],
             groups: [
@@ -519,7 +443,7 @@ void main() {
 
       expect(await inFlight.timeout(const Duration(seconds: 2)), isNull);
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['After'],
             groups: [
@@ -538,7 +462,7 @@ void main() {
     'apply error settles in-flight build, ignores deltas, and recovers on reset',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Initial'],
             groups: [
@@ -550,7 +474,7 @@ void main() {
       );
       expect((await _build(worker))!.map((g) => g.name), ['Initial']);
 
-      worker.apply(const DecodedProxiesReset(_ThrowingGroupsDto()));
+      worker.apply(const ProxiesReset(_ThrowingGroupsDto()));
       final inFlight = _build(worker);
       await expectLater(
         inFlight.timeout(const Duration(seconds: 2)),
@@ -571,7 +495,7 @@ void main() {
       expect(await _build(worker), isNull);
 
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Recovered'],
             groups: [
@@ -591,7 +515,7 @@ void main() {
     'build error after reconcile preserves dirty state for the next build',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['Members', 'Meta'],
             groups: [
@@ -635,7 +559,7 @@ void main() {
     'an empty order delta keeps dirty marks for a later order restoration',
     () async {
       worker.apply(
-        DecodedProxiesReset(
+        ProxiesReset(
           ProxyGroupsDto(
             order: const ['A'],
             groups: [

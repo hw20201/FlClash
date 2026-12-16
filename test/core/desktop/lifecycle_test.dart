@@ -185,7 +185,7 @@ void main() {
     expect(lifecycle.state, isA<DesktopCoreStarting>());
     final stop = lifecycle.stop();
 
-    final results = await Future.wait([start, close]);
+    final results = await Future.wait([start, stop]);
     expect(results[0].outcome, CoreLifecycleOutcome.superseded);
     expect(results[1].outcome, CoreLifecycleOutcome.applied);
     expect(lifecycle.state, isA<DesktopCoreIdle>());
@@ -246,7 +246,7 @@ void main() {
     await lifecycle.close();
   });
 
-  test('start queued behind a failing restart keeps one Core', () async {
+  test('start queued behind a failing stop keeps one Core', () async {
     final transport = FakeDesktopCoreTransport();
     final direct = FakeLauncher(owner: CoreProcessOwner.direct, pid: 42);
     final helper = FakeLauncher(owner: CoreProcessOwner.helper, pid: 84);
@@ -260,12 +260,12 @@ void main() {
     direct.lease.stopGate = Completer<void>();
     resolver.launcher = helper;
 
-    final restart = lifecycle.restart();
+    final stop = lifecycle.stop();
     await direct.lease.stopStarted;
     final start = lifecycle.start();
     direct.lease.stopGate!.complete();
 
-    await expectLater(restart, throwsA(_hasCode('process_exit_unconfirmed')));
+    await expectLater(stop, throwsA(_hasCode('process_exit_unconfirmed')));
     await expectLater(start, throwsA(_hasCode('process_exit_unconfirmed')));
     expect(helper.startCount, 0);
     expect(direct.lease.stopCount, 2);
@@ -273,7 +273,7 @@ void main() {
     await lifecycle.close();
   });
 
-  test('start after a failed restart keeps one Core', () async {
+  test('start after a failed stop keeps one Core', () async {
     final transport = FakeDesktopCoreTransport();
     final direct = FakeLauncher(owner: CoreProcessOwner.direct, pid: 42);
     final helper = FakeLauncher(owner: CoreProcessOwner.helper, pid: 84);
@@ -287,7 +287,7 @@ void main() {
     resolver.launcher = helper;
 
     await expectLater(
-      lifecycle.restart(),
+      lifecycle.stop(),
       throwsA(_hasCode('process_exit_unconfirmed')),
     );
     await expectLater(
@@ -318,7 +318,7 @@ void main() {
       );
 
       await expectLater(
-        lifecycle.restart(),
+        lifecycle.stop(),
         throwsA(_hasCode('process_exit_unconfirmed')),
       );
       transport.disconnect(1);
@@ -421,28 +421,23 @@ void main() {
   test('expected disconnect does not emit crash', () async {
     final transport = FakeDesktopCoreTransport();
     final launcher = FakeLauncher(owner: CoreProcessOwner.direct, pid: 42);
-    final replacement = FakeLauncher(owner: CoreProcessOwner.direct, pid: 84);
-    final resolver = MutableLauncherResolver(launcher);
     final lifecycle = _createLifecycle(
       transport: transport,
-      resolver: resolver,
+      resolver: MutableLauncherResolver(launcher),
     );
     await _startConnected(lifecycle, transport, launcher, pid: 42);
     final crashes = <DesktopCoreFailure>[];
     final subscription = lifecycle.crashEvents.listen(crashes.add);
-    resolver.launcher = replacement;
 
-    final restart = lifecycle.restart();
+    final stop = lifecycle.stop();
     await launcher.lease.stopStarted;
     transport.disconnect(1);
-    await replacement.started;
-    transport.connect(pid: 84, generation: 2);
-    await restart;
+    await stop;
 
     expect(crashes, isEmpty);
     expect(lifecycle.state, isA<DesktopCoreIdle>());
     await subscription.cancel();
-    await _closeRunning(lifecycle, transport, replacement.lease, 2);
+    await lifecycle.close();
   });
 
   test(

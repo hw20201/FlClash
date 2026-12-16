@@ -964,7 +964,7 @@ void main() {
         SurfaceLevel.block.colorOf(sheet),
         SurfaceLevel.inset.colorOf(page),
       );
-      final theme = ThemeData(colorScheme: page);
+      final theme = ThemeData(colorScheme: page, elevatedColorScheme: sheet);
       await tester.pumpWidget(
         TestApp(
           wrapInProviderScope: true,

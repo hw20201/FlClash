@@ -145,12 +145,15 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
   @override
   void didUpdateWidget(DashboardFlow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.editing || !listEquals(widget.widgets, _shown)) {
+    if (!widget.editing) {
+      _release(keep: false);
+      _collapsing.clear();
+    }
+    if (!listEquals(widget.widgets, _shown)) {
       _release(keep: false);
       _cards = widget.widgets;
       _leaving.clear();
       _entering.clear();
-      _collapsing.clear();
     }
     _syncSway();
   }
@@ -234,28 +237,28 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
     _save();
   }
 
-  // With animations off an animation's end arrives while it is being built.
-  void _outsideBuild(VoidCallback run) {
+  void _collapsed(DashboardWidget card) {
+    void remove() {
+      if (mounted && _collapsing.remove(card)) {
+        setState(() {});
+      }
+    }
+
+    // With animations off the end arrives while the row is being built.
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => run());
+      WidgetsBinding.instance.addPostFrameCallback((_) => remove());
     } else {
-      run();
+      remove();
     }
   }
 
-  void _collapsed(DashboardWidget card) => _outsideBuild(() {
-    if (mounted && _collapsing.remove(card)) {
-      setState(() {});
-    }
-  });
-
-  void _settle(DashboardWidget card) => _outsideBuild(() {
+  void _settle(DashboardWidget card) {
     _entering.remove(card);
     if (mounted && _leaving.remove(card)) {
       _reorder(() => _cards = [..._cards]..remove(card));
     }
-  });
+  }
 
   void _scrollToRoomOf(DashboardWidget card) {
     final box = _box;
@@ -306,8 +309,6 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
       _followRoom = null;
     }
   }
-
-  double get _boxGap => widget.gap - DashboardEditBadge.overhang;
 
   void _press(DashboardWidget card, PointerDownEvent event) {
     if (_held != null || _leaving.contains(card)) {
@@ -387,11 +388,11 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
     ) => dashboardFlowLayout(
       order,
       width: box.size.width,
-      gap: _boxGap,
+      gap: widget.gap,
       twoColumns: widget.twoColumns,
       heightOf: (card) => rowHeights == null
           ? box.heightOf(card)
-          : dashboardFlowBoxHeight(card, rowHeights),
+          : card.gridRowHeight(rowHeights),
     );
     final others = [
       for (final card in _cards)
@@ -472,22 +473,10 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
     final content = Stack(
       fit: StackFit.passthrough,
       children: [
-        Padding(
-          padding: DashboardEditBadge.room,
-          child: Listener(
-            onPointerDown: (event) => _press(card, event),
-            child: AbsorbPointer(
-              child: widget.cardBuilder(card, editing: true),
-            ),
-          ),
+        Listener(
+          onPointerDown: (event) => _press(card, event),
+          child: AbsorbPointer(child: widget.cardBuilder(card, editing: true)),
         ),
-        if (card == DashboardWidget.memoryInfo &&
-            widget.platform != SupportPlatform.Android)
-          const PositionedDirectional(
-            top: 0,
-            end: DashboardEditBadge.size,
-            child: MemorySettingsBadge(),
-          ),
         if (card.removable)
           PositionedDirectional(
             top: 0,
@@ -598,7 +587,7 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
         DashboardFlowLayout(
           key: _flow,
           twoColumns: widget.twoColumns,
-          gap: _boxGap,
+          gap: widget.gap,
           rowHeights: widget.twoColumns
               ? DashboardRowHeights.of(context)
               : null,
@@ -628,23 +617,11 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
                           child: _editable(card),
                         ),
                       )
-                    : Padding(
-                        padding: DashboardEditBadge.room,
-                        child: widget.cardBuilder(card, editing: false),
-                      ),
+                    : widget.cardBuilder(card, editing: false),
               ),
           ],
         ),
-        if (editing && addable.isNotEmpty)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              end: DashboardEditBadge.overhang,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _addable(addable),
-            ),
-          ),
+        if (editing && addable.isNotEmpty) ..._addable(addable),
       ],
     );
   }

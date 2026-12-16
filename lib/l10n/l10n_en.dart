@@ -9,6 +9,31 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get groupVisibilityTitle => 'Visible groups';
+
+  @override
+  String get groupVisibilityDescription =>
+      'Choose which proxy groups appear for this profile. This only changes the display, not routing. Save to apply your changes.';
+
+  @override
+  String groupVisibilityCount(int visible, int total) {
+    return '$visible of $total groups visible';
+  }
+
+  @override
+  String get groupVisibilityNoGroups => 'No proxy groups available';
+
+  @override
+  String get groupVisibilityAllHidden => 'All proxy groups are hidden';
+
+  @override
+  String get groupVisibilityRestore => 'Show all groups';
+
+  @override
+  String get groupVisibilityProfileChanged =>
+      'The active profile changed. Close this form and reopen it for the current profile.';
+
+  @override
   String get rule => 'Rule';
 
   @override
@@ -219,6 +244,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get tailscale => 'Tailscale';
+
+  @override
   String get language => 'Language';
 
   @override
@@ -268,9 +296,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tun => 'TUN';
-
-  @override
-  String get tailscale => 'Tailscale';
 
   @override
   String get tunDesc => 'TUN works only in administrator mode.';
@@ -523,9 +548,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get core => 'Core';
 
   @override
-  String get ui => 'UI';
-
-  @override
   String get tabAnimation => 'Tab animation';
 
   @override
@@ -662,76 +684,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requests => 'Requests';
-
-  @override
-  String get captureOverview => 'Capture overview';
-
-  @override
-  String get captureSnapshot => 'HTTP snapshot';
-
-  @override
-  String get captureUnread => 'HTTP not read yet';
-
-  @override
-  String get captureRecording => 'Capturing';
-
-  @override
-  String get captureInactive => 'HTTP capture off';
-
-  @override
-  String get captureLive => 'Live now';
-
-  @override
-  String get captureFailures => 'Dial failures';
-
-  @override
-  String get captureRetained => 'In the log';
-
-  @override
-  String get captureThroughput => 'Throughput';
-
-  @override
-  String get captureQuality => 'Routing & quality';
-
-  @override
-  String captureRecent(Object count) {
-    return 'Last $count connections';
-  }
-
-  @override
-  String get captureHttpMean => 'Avg. HTTP';
-
-  @override
-  String get captureDnsMean => 'Avg. DNS';
-
-  @override
-  String get captureHitRate => 'Hit rate';
-
-  @override
-  String get captureSuccessRate => 'Success';
-
-  @override
-  String get captureHosts => 'Top hosts';
-
-  @override
-  String get captureCount => 'Count';
-
-  @override
-  String get captureByCount => 'By count';
-
-  @override
-  String get captureByTraffic => 'By traffic';
-
-  @override
-  String get captureBlocked => 'Blocked';
-
-  @override
-  String get captureMixed => 'Multiple';
-
-  @override
-  String captureSamples(Object count) {
-    return 'Last $count HTTP requests';
-  }
 
   @override
   String get recentRequests => 'Recent requests';
@@ -1082,12 +1034,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backgroundBlur => 'Background blur';
 
   @override
-  String get listIcons => 'List icons';
-
-  @override
-  String get filledIcons => 'Filled icons';
-
-  @override
   String get liquidGlass => 'Liquid Glass';
 
   @override
@@ -1188,7 +1134,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleSetEmptyTip => 'The rule set has no usable entries';
 
   @override
-  String get ruleSetInvalidTip => 'This file cannot be read as a rule set';
+  String get ruleSetMixedTip =>
+      'The rule set mixes domains and IP ranges, so its type cannot be told';
+
+  @override
+  String get ruleSetInvalidTip => 'This mrs file cannot be read';
 
   @override
   String get subscriptionInfo => 'Subscription info';
@@ -1590,20 +1540,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyEnvVar => 'Copy environment variables';
 
   @override
-  String get memoryCardSettings => 'Memory card settings';
-
-  @override
-  String get memoryDistribution => 'Breakdown';
-
-  @override
-  String get memoryTrend => 'Trend';
-
-  @override
-  String secondsAgoShort(Object count) {
-    return '${count}s ago';
-  }
-
-  @override
   String get memoryInfo => 'Memory info';
 
   @override
@@ -1613,190 +1549,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get releaseMemory => 'Release memory';
 
   @override
+  String get memoryCoreHeapInuse => 'Heap in use';
+
+  @override
+  String get memoryCoreHeapIdle => 'Heap idle';
+
+  @override
+  String get memoryCoreStack => 'Goroutine stacks';
+
+  @override
+  String get memoryCoreRuntime => 'Runtime overhead';
+
+  @override
   String get memoryCoreNotRunning => 'Core is not running';
 
   @override
-  String get memoryStale => 'Update failed. Showing the last reading.';
+  String get memoryAppResident => 'Resident memory';
 
   @override
-  String get memoryBody => 'MITM body pool';
-
-  @override
-  String get memoryCapture => 'Captures';
-
-  @override
-  String get memoryQuickJs => 'QuickJS quota';
-
-  @override
-  String get memoryJq => 'jq parse trees';
-
-  @override
-  String get memoryUdpFlows => 'UDP flows';
-
-  @override
-  String get memoryDns => 'Main DNS cache';
-
-  @override
-  String get memoryRules => 'Main rule table';
-
-  @override
-  String get memoryProgramEstimated => 'Rule program (incl. table)';
-
-  @override
-  String get memoryProviderCount => 'Rule sets';
-
-  @override
-  String get memoryProviderEstimated => 'Rule sets (est.)';
-
-  @override
-  String get memoryCachedLeafCount => 'Cached leaf certificates';
-
-  @override
-  String get memoryCachedLeafDer => 'Leaf certificates (DER)';
-
-  @override
-  String get memoryRecordEstimated => 'Connection records (est.)';
-
-  @override
-  String get memoryUdpStateEstimated => 'UDP state (est.)';
-
-  @override
-  String get memoryCacheEntries => 'DNS cache entries';
-
-  @override
-  String get memoryCacheStorageEstimated => 'DNS cache (est.)';
-
-  @override
-  String get memoryFakeIpV4 => 'Fake-IP (IPv4)';
-
-  @override
-  String get memoryFakeIpV6 => 'Fake-IP (IPv6)';
-
-  @override
-  String get memoryFakeIpStorageEstimated => 'Fake-IP storage (est.)';
-
-  @override
-  String get memoryIpSource => 'GeoIP source size';
-
-  @override
-  String get memoryAsnSource => 'ASN source size';
-
-  @override
-  String get memorySiteEstimated => 'GeoSite (est.)';
-
-  @override
-  String get memorySiteCount => 'GeoSite sets';
-
-  @override
-  String get memoryRssAnon => 'Anonymous RSS';
-
-  @override
-  String get memoryRssFile => 'File-backed RSS';
-
-  @override
-  String get memoryRssShmem => 'Shared memory RSS';
-
-  @override
-  String get memoryPhysicalFootprint => 'Physical footprint';
-
-  @override
-  String get memoryPrivateCommit => 'Private commit';
-
-  @override
-  String get memoryNativeHeapInUse => 'Native heap in use';
-
-  @override
-  String get memoryNativeHeapReserved => 'Native heap reserved';
-
-  @override
-  String get memoryProcess => 'Process memory';
-
-  @override
-  String get memoryTailscale => 'Tailscale (including Go runtime)';
-
-  @override
-  String get memoryGoNote =>
-      'The Go runtime reports this Tailscale value. The system measures memory differently.';
-
-  @override
-  String get memoryBuffers => 'Idle shared buffers';
-
-  @override
-  String get memoryJsSlots => 'QuickJS slots';
-
-  @override
-  String get memoryJqSlots => 'jq slots';
-
-  @override
-  String get memoryNat => 'NAT slots';
-
-  @override
-  String get memoryRuleCount => 'Main rules';
-
-  @override
-  String get memoryDiagnostics => 'Diagnostics';
-
-  @override
-  String get memoryScriptNetwork => 'Scripts and network';
-
-  @override
-  String get memoryRx => 'Packets received';
-
-  @override
-  String get memoryDrop => 'Dropped packets';
-
-  @override
-  String get memoryTxErrors => 'Send errors';
-
-  @override
-  String get memoryHijack => 'DNS interceptions';
-
-  @override
-  String get memoryIcmp => 'ICMP echoes';
-
-  @override
-  String get memoryTcpActive => 'Active TCP connections';
-
-  @override
-  String get memoryTcpAccepted => 'TCP connections accepted';
-
-  @override
-  String get memoryTcpRefused => 'TCP connections refused';
-
-  @override
-  String get memoryUdpSessions => 'UDP sessions';
-
-  @override
-  String get memoryUdpPackets => 'UDP packets received';
-
-  @override
-  String get memoryUdpReplies => 'UDP replies';
-
-  @override
-  String get memoryUdpOversize => 'Oversized UDP packets';
-
-  @override
-  String get memoryRuntime => 'Tokio runtime';
-
-  @override
-  String get memoryWorkers => 'Worker threads';
-
-  @override
-  String get memoryTasks => 'Live tasks';
-
-  @override
-  String get memoryQueue => 'Global ready queue';
+  String get memoryAppShared => 'App & shared';
 
   @override
   String get memoryEstimateDesc =>
       'Estimated from process resident memory; it may differ from what the system reports.';
 
   @override
-  String get memoryReleased => 'Memory release requested';
+  String get memoryEstimateSharedDesc =>
+      'The Core runs inside the app process. Its share is estimated from runtime stats, and the rest counts as app and shared memory.';
+
+  @override
+  String get memoryReleased => 'Memory released';
 
   @override
   String memoryReleasedSize(Object size) {
-    return 'Observed memory decrease of $size';
+    return 'Released $size';
   }
 
   @override
@@ -1871,6 +1657,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scriptFailed => 'The script failed';
+
+  @override
+  String get sourceIp => 'Source IP';
 
   @override
   String get noResolve => 'Don\'t resolve IP';
@@ -2186,6 +1975,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connecting => 'Connecting…';
 
   @override
+  String get restartCoreTip => 'Are you sure you want to restart the core?';
+
+  @override
+  String get forceRestartCoreTip =>
+      'Are you sure you want to force restart the core?';
+
+  @override
   String get dnsHijacking => 'DNS hijacking';
 
   @override
@@ -2271,17 +2067,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count months ago',
       one: '1 month ago',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeksAgo(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count weeks ago',
-      one: '1 week ago',
     );
     return '$_temp0';
   }
@@ -2462,16 +2247,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidBackupFile => 'Invalid backup file';
 
   @override
-  String backupTooManyFiles(Object count) {
-    return 'Backup exceeds the limit of $count files';
-  }
-
-  @override
-  String backupTooLarge(Object size) {
-    return 'Backup exceeds the $size MB uncompressed size limit';
-  }
-
-  @override
   String get pruneCache => 'Prune cache';
 
   @override
@@ -2529,10 +2304,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get helperCorruptTip =>
       'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.';
-
-  @override
-  String get helperInsecureDirTip =>
-      'The folder the Helper is copied to (FlClashHelperService under Program Files) can be modified by other accounts, so the Helper service cannot be registered. Check that folder\'s permissions and try again.';
 
   @override
   String get tunAuthorizationFailed =>
@@ -2976,11 +2747,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scrollToSelected => 'Scroll to selected';
 
   @override
-  String viewAllInApp(Object count) {
-    return 'View all in app ($count total)';
-  }
-
-  @override
   String get showMore => 'Expand';
 
   @override
@@ -3043,6 +2809,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipAddress => 'IP address';
 
   @override
+  String get ipQualityLevel => 'Level';
+
+  @override
   String get ipQualityGood => 'Good';
 
   @override
@@ -3067,6 +2836,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipTypeHosting => 'Data center';
 
   @override
+  String get ipFlags => 'Flags';
+
+  @override
   String get ipFlagProxy => 'Proxy';
 
   @override
@@ -3085,6 +2857,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipAsn => 'ASN';
 
   @override
+  String get ipQualitySource => 'Answered by';
+
+  @override
   String get ipQualitySources => 'Sources';
 
   @override
@@ -3101,26 +2876,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ipSourceIpMismatch => 'Different outbound IP';
-
-  @override
-  String get ipScore => 'Purity';
-
-  @override
-  String get ipScoreBreakdown => 'Score breakdown';
-
-  @override
-  String get ipScoreClear => 'None';
-
-  @override
-  String ipScoreHits(Object hits, Object total) {
-    return '$hits/$total sources';
-  }
-
-  @override
-  String get ipScoreUnavailable => 'No score';
-
-  @override
-  String get ipScoreNoDeductions => 'Nothing deducted';
 
   @override
   String get hideIp => 'Hide IP';
@@ -3498,21 +3253,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get caCertificate => 'CA certificate';
-
-  @override
-  String get valueSet => 'Set';
-
-  @override
-  String get clearText => 'Clear';
-
-  @override
-  String get clientCertificate => 'Client certificate';
-
-  @override
-  String get clientPrivateKey => 'Client private key';
-
-  @override
   String get additionalPrefix => 'Name prefix';
 
   @override
@@ -3648,179 +3388,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get udpRelayMode => 'UDP relay mode';
 
   @override
-  String get certFingerprint => 'Certificate fingerprint';
-
-  @override
-  String get certVerifyName => 'Certificate name to verify';
-
-  @override
-  String get disableSni => 'Disable SNI';
-
-  @override
-  String get serverIp => 'Server IP';
-
-  @override
-  String get token => 'Token';
-
-  @override
-  String get heartbeatInterval => 'Heartbeat interval (ms)';
-
-  @override
-  String get requestTimeout => 'Request timeout (ms)';
-
-  @override
-  String get handshakeTimeout => 'Handshake timeout (s)';
-
-  @override
-  String get keepAliveInterval => 'Keep-alive interval (ms)';
-
-  @override
-  String get persistentKeepalive => 'Persistent keepalive (s)';
-
-  @override
-  String get packetEncoding => 'Packet encoding';
-
-  @override
-  String get maxUdpPacketSize => 'Max UDP relay packet size';
-
-  @override
-  String get encryption => 'Encryption';
-
-  @override
-  String get portRange => 'Port range';
-
-  @override
-  String get multiplexing => 'Multiplexing';
-
-  @override
-  String get hostKey => 'Host keys';
-
-  @override
-  String get hostKeyAlgorithms => 'Host key algorithms';
-
-  @override
-  String get serverIpRefreshInterval => 'Server IP refresh interval (s)';
-
-  @override
-  String get pingInterval => 'Ping interval (s)';
-
-  @override
-  String get pingRestartTimeout => 'Ping restart timeout (s)';
-
-  @override
-  String get transitionWindow => 'Transition window (s)';
-
-  @override
-  String get idleSessionCheckInterval => 'Idle session check interval (s)';
-
-  @override
-  String get idleSessionTimeout => 'Idle session timeout (s)';
-
-  @override
-  String get minIdleSessions => 'Min idle sessions';
-
-  @override
-  String get maxConnections => 'Max connections';
-
-  @override
-  String get minStreams => 'Min streams';
-
-  @override
-  String get maxStreams => 'Max streams';
-
-  @override
-  String get maxOpenStreams => 'Max open streams';
-
-  @override
-  String get insecureConcurrency => 'Insecure concurrency';
-
-  @override
-  String get maxBytesPerPost => 'Max bytes per POST';
-
-  @override
-  String get minPostInterval => 'Min POST interval (ms)';
-
-  @override
-  String get maxDatagramFrameSize => 'Max datagram frame size';
-
-  @override
-  String get streamReceiveWindow => 'Stream receive window';
-
-  @override
-  String get connectionReceiveWindow => 'Connection receive window';
-
-  @override
-  String get initialStreamReceiveWindow => 'Initial stream receive window';
-
-  @override
-  String get maxStreamReceiveWindow => 'Max stream receive window';
-
-  @override
-  String get initialConnectionReceiveWindow =>
-      'Initial connection receive window';
-
-  @override
-  String get maxConnectionReceiveWindow => 'Max connection receive window';
-
-  @override
-  String get disableMtuDiscovery => 'Disable MTU discovery';
-
-  @override
-  String get connectionReuse => 'Connection reuse';
-
-  @override
-  String get disableReuse => 'Disable connection reuse';
-
-  @override
-  String get clientMetadata => 'Client metadata';
-
-  @override
-  String get minPacketSize => 'Min packet size';
-
-  @override
-  String get maxPacketSize => 'Max packet size';
-
-  @override
-  String get handshakeMode => 'Handshake mode';
-
-  @override
-  String get trafficPattern => 'Traffic pattern';
-
-  @override
-  String get padding => 'Padding';
-
-  @override
-  String get tcpOnly => 'TCP only';
-
-  @override
-  String get statistics => 'Statistics';
-
-  @override
-  String get quicVersions => 'QUIC versions';
-
-  @override
-  String get forwarding => 'Forwarding';
-
-  @override
-  String get rematchName => 'Rematch name';
-
-  @override
-  String get subRule => 'Sub-rule';
-
-  @override
-  String get keyDirection => 'Key direction';
-
-  @override
-  String get dataCiphers => 'Data ciphers';
-
-  @override
-  String get fallbackDataCipher => 'Fallback data cipher';
-
-  @override
-  String get peerInfo => 'Peer info';
-
-  @override
-  String get userKey => 'User key';
+  String get allowedIps => 'Allowed IPs';
 
   @override
   String get remoteDnsResolve => 'Remote DNS resolution';
@@ -3873,28 +3441,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ipQuality => 'Quality';
-
-  @override
-  String get ipTypeResidentialShort => 'Home';
-
-  @override
-  String get ipTypeMobileShort => 'Mobile';
-
-  @override
-  String get ipTypeBusinessShort => 'Office';
-
-  @override
-  String get ipTypeHostingShort => 'Server';
-
-  @override
-  String get ipQualityGoodShort => 'Good';
-
-  @override
-  String get ipQualityNormalShort => 'Normal';
-
-  @override
-  String get ipQualityRiskyShort => 'Risky';
+  String get ipQualityShort => 'Quality';
 
   @override
   String get ipTypeUnknown => 'Unknown type';
@@ -3993,6 +3540,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get traffic => 'Traffic';
 
   @override
+  String get totalDownload => 'Downloaded';
+
+  @override
+  String get totalUpload => 'Uploaded';
+
+  @override
   String get initiatorShort => 'From';
 
   @override
@@ -4012,41 +3565,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoryInfoDesc => 'Memory the app and the core use';
 
   @override
+  String get editDashboard => 'Edit dashboard';
+
+  @override
   String get done => 'Done';
 
   @override
   String get dashboardAddableSection => 'Available to add';
 
   @override
-  String get statusCardSettings => 'Status card settings';
-
-  @override
-  String get statusExitAddress => 'Exit IP check';
-
-  @override
-  String get statusExitAddressDesc =>
-      'When off, the card shows the run time, profile and outbound mode';
-
-  @override
-  String get statusStyleClassic => 'Classic';
-
-  @override
-  String get statusStyleBloom => 'Bloom';
-
-  @override
-  String dashboardReplaceCard(Object name) {
-    return 'Replace $name';
-  }
-
-  @override
-  String customImportSkipped(num count) {
+  String customImportDroppedSubRules(num count, Object label) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '1 setting',
+      other:
+          '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
+      one:
+          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
     );
-    return 'Skipped $_temp0 the editor does not support';
+    return '$_temp0';
   }
 
   @override
@@ -4463,6 +4000,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'URL-REGEX and USER-AGENT rules run as URL rewrites, on HTTPS only for listed hosts.';
 
   @override
+  String mitmExtendedMatchingNote(Object count) {
+    return '$count use extended matching';
+  }
+
+  @override
   String mitmActionModule(Object module) {
     return 'From $module';
   }
@@ -4736,6 +4278,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get batchLineInputTip => 'One item per line';
+
+  @override
   String get downloadingUpdate => 'Downloading update';
 
   @override
@@ -4839,13 +4384,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveStatus => 'Live status';
 
   @override
-  String get coreDisconnected => 'Core disconnected';
-
-  @override
-  String get serviceStillRunning =>
-      'The service is still running. Reconnect to the core to manage it.';
-
-  @override
   String get coreStopped => 'Core stopped';
 
   @override
@@ -4906,28 +4444,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String configWarningNodes(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count nodes',
-      one: '1 node',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String configWarningPlaces(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count places',
-      one: '1 place',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get httpPort => 'HTTP port';
 
   @override
@@ -4935,17 +4451,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceFaults => 'Services not started';
-
-  @override
-  String serviceFaultsCount(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count services did not start',
-      one: '1 service did not start',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get faultAddressInUse => 'The address is already in use.';
@@ -5023,140 +4528,87 @@ class AppLocalizationsEn extends AppLocalizations {
       'Conditions on one field match any of them, on different fields all.';
 
   @override
+  String get rootTun => 'Root mode';
+
+  @override
+  String get rootTunDesc => 'Uses root instead of the system VPN.';
+
+  @override
+  String get rootTunUnavailable => 'No root found on this device';
+
+  @override
+  String rootTunFallback(Object reason) {
+    return 'Root is unavailable ($reason), so this run uses the system VPN.';
+  }
+
+  @override
+  String get ui => 'UI';
+
+  @override
+  String backupTooManyFiles(Object count) {
+    return 'Backup exceeds the limit of $count files';
+  }
+
+  @override
+  String backupTooLarge(Object size) {
+    return 'Backup exceeds the $size MB uncompressed size limit';
+  }
+
+  @override
+  String get helperInsecureDirTip =>
+      'The folder the Helper is copied to (FlClashHelperService under Program Files) can be modified by other accounts, so the Helper service cannot be registered. Check that folder\'s permissions and try again.';
+
+  @override
+  String viewAllInApp(Object count) {
+    return 'View all in app ($count total)';
+  }
+
+  @override
+  String get ipScore => 'Purity';
+
+  @override
+  String get ipScoreBreakdown => 'Score breakdown';
+
+  @override
+  String get ipScoreClear => 'None';
+
+  @override
+  String ipScoreHits(Object hits, Object total) {
+    return '$hits/$total sources';
+  }
+
+  @override
+  String get ipScoreUnavailable => 'No score';
+
+  @override
+  String get ipScoreNoDeductions => 'Nothing deducted';
+
+  @override
+  String get statusCardSettings => 'Status card settings';
+
+  @override
+  String get statusExitAddress => 'Exit IP check';
+
+  @override
+  String get statusExitAddressDesc =>
+      'When off, the card shows the run time, profile and outbound mode';
+
+  @override
+  String get statusStyleClassic => 'Classic';
+
+  @override
+  String get statusStyleBloom => 'Bloom';
+
+  @override
+  String dashboardReplaceCard(Object name) {
+    return 'Replace $name';
+  }
+
+  @override
   String get meshNetworks => 'Mesh network';
 
   @override
   String get enableTailscale => 'Enable Tailscale';
-
-  @override
-  String get tailnetProxy => 'Upstream proxy';
-
-  @override
-  String tailnetProxyNote(Object name) {
-    return 'Tailscale uses this proxy for its own connections. This setting applies only to “$name”. Each profile has its own setting.';
-  }
-
-  @override
-  String get tailnetProxyNoProfile => 'Select a profile to set a proxy.';
-
-  @override
-  String get tailnetSettings => 'Tailscale settings';
-
-  @override
-  String get tailnetViewStatus => 'View Tailscale status';
-
-  @override
-  String get tailnetThisDevice => 'This device';
-
-  @override
-  String get tailnetEnableHint =>
-      'Enable Tailscale to connect to devices on your network.';
-
-  @override
-  String get tailnetWaiting => 'Waiting for service';
-
-  @override
-  String get tailnetLoginFailed => 'Sign-in failed';
-
-  @override
-  String get tailnetNewLink => 'Get a new link';
-
-  @override
-  String get tailnetStartHint =>
-      'Tailscale will connect automatically when the FlClash service starts.';
-
-  @override
-  String get tailnetRetryHint =>
-      'Retrying checks the Tailscale status again without restarting the connection.';
-
-  @override
-  String get tailnetFailureHint =>
-      'Check your network connection and control server address.';
-
-  @override
-  String get tailnetWatchFailed => 'Could not read the network status';
-
-  @override
-  String get tailnetEmpty => 'No other devices';
-
-  @override
-  String get tailnetPeerGone => 'This device is no longer available.';
-
-  @override
-  String get tailnetCurrentExit => 'Current exit';
-
-  @override
-  String get tailnetExitOption => 'Can be an exit';
-
-  @override
-  String tailnetRouteCount(Object count) {
-    return 'Subnet routes ($count)';
-  }
-
-  @override
-  String get tailnetNoExit => 'No exit node';
-
-  @override
-  String get tailnetUnavailable => 'Unavailable';
-
-  @override
-  String get tailnetNoCandidates => 'No available devices';
-
-  @override
-  String tailnetSwitching(Object name) {
-    return 'Switching to $name…';
-  }
-
-  @override
-  String tailnetSavedExit(Object name) {
-    return 'Saved exit node: $name';
-  }
-
-  @override
-  String get tailnetCheckExit =>
-      'Check the current exit node before trying again.';
-
-  @override
-  String get tailnetRouting => 'Routing';
-
-  @override
-  String get tailnetOfficial => 'Tailscale';
-
-  @override
-  String get tailnetBrowser => 'Sign in with a browser';
-
-  @override
-  String get tailnetChange => 'Change Tailscale settings?';
-
-  @override
-  String get tailnetTurnOff => 'Turn off Tailscale?';
-
-  @override
-  String get tailnetReconnect => 'Change and reconnect';
-
-  @override
-  String get tailnetReconnectTip => 'Tailscale will disconnect and reconnect.';
-
-  @override
-  String get tailnetMayInterrupt =>
-      'This may interrupt the current Tailscale connection.';
-
-  @override
-  String get tailnetJoinAgain =>
-      'Tailscale will restart the connection process. You may need to sign in or request approval again.';
-
-  @override
-  String get tailnetStopTip =>
-      'Any active Tailscale connection will end. This device won’t reconnect automatically.';
-
-  @override
-  String get tailnetSignInAgain => 'You may need to sign in again.';
-
-  @override
-  String get tailnetSend => 'Sent';
-
-  @override
-  String get tailnetReceive => 'Received';
 
   @override
   String get tailnetOff => 'Off';
@@ -5172,6 +4624,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tailnetFailed => 'Error';
+
+  @override
+  String get localAddress => 'This device’s address';
 
   @override
   String get meshTunOffNote =>
@@ -5221,6 +4676,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optional, empty uses official Tailscale';
 
   @override
+  String get authKeyEmptyTip => 'Optional, empty signs in by browser';
+
+  @override
+  String get advancedOptions => 'Advanced';
+
+  @override
   String get ephemeralDevice => 'Ephemeral device';
 
   @override
@@ -5232,10 +4693,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signOutTailscaleTip =>
       'This device leaves the tailnet until you sign in again.';
-
-  @override
-  String get signOutAuthKeyTip =>
-      'This node’s auth key won’t be used automatically again on this device.';
 
   @override
   String onlineDevices(Object count) {
@@ -5289,9 +4746,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'It connects once you finish signing in in the browser.';
 
   @override
-  String get tailnetSignInPending => 'Getting sign-in link…';
-
-  @override
   String get tailnetApprovalTitle => 'Waiting for admin approval';
 
   @override
@@ -5300,6 +4754,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tailnetFailedTitle => 'Tailscale could not connect';
+
+  @override
+  String get manage => 'Manage';
 
   @override
   String get notSignedIn => 'Not signed in';
@@ -5312,25 +4769,5 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String exitNodeNamed(Object name) {
     return 'Exit node: $name';
-  }
-
-  @override
-  String get trustSubscription => 'Trust this subscription';
-
-  @override
-  String get trustSubscriptionDesc =>
-      'A trusted subscription keeps its inbounds, which may be open to your local network without authentication. Trust only your own config or a source you trust.';
-
-  @override
-  String ignoredInbounds(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          '$count inbounds of this subscription were ignored. You can trust the subscription in its settings.',
-      one:
-          '1 inbound of this subscription was ignored. You can trust the subscription in its settings.',
-    );
-    return '$_temp0';
   }
 }

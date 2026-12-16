@@ -37,9 +37,6 @@ ConfigWarning warningOf(WarningInfo warning) => ConfigWarning(
       : ConfigWarningLevel.info,
   path: warning.path,
   message: warning.message,
-  code: warning.code,
-  key: warning.key,
-  subject: warning.subject,
 );
 
 CoreCapabilities capabilitiesOf(CapabilitiesInfo info) => CoreCapabilities(
@@ -52,46 +49,7 @@ CoreCapabilities capabilitiesOf(CapabilitiesInfo info) => CoreCapabilities(
   congestionControllers: info.congestionControllers.toSet(),
 );
 
-CoreMemoryStats memoryOf(CoreStats stats) => CoreMemoryStats(
-  rss: stats.rss,
-  sharedIdleBytes: stats.sharedIdleBytes,
-  bodyBytes: stats.bodyBytes,
-  captureBytes: stats.captureBytes,
-  quickJsBytes: stats.quickJsBytes,
-  quickJsSlots: stats.quickJsSlots,
-  jqTreeBytes: stats.jqTreeBytes,
-  jqSlots: stats.jqSlots,
-  connections: stats.connections,
-  mainCache: stats.mainCache,
-  mainCount: stats.mainCount,
-  mainTableBytes: stats.mainTableBytes,
-  programEstimatedBytes: stats.programEstimatedBytes,
-  providerCount: stats.providerCount,
-  providerEstimatedBytes: stats.providerEstimatedBytes,
-  cachedLeafCount: stats.cachedLeafCount,
-  cachedLeafDerBytes: stats.cachedLeafDerBytes,
-  recordEstimatedBytes: stats.recordEstimatedBytes,
-  udpStateEstimatedBytes: stats.udpStateEstimatedBytes,
-  cacheEntries: stats.cacheEntries,
-  cacheStorageEstimatedBytes: stats.cacheStorageEstimatedBytes,
-  fakeIpV4: stats.fakeIpV4,
-  fakeIpV6: stats.fakeIpV6,
-  fakeIpStorageEstimatedBytes: stats.fakeIpStorageEstimatedBytes,
-  ipSourceBytes: stats.ipSourceBytes,
-  asnSourceBytes: stats.asnSourceBytes,
-  siteEstimatedBytes: stats.siteEstimatedBytes,
-  siteCount: stats.siteCount,
-  rssAnonBytes: stats.rssAnonBytes,
-  rssFileBytes: stats.rssFileBytes,
-  rssShmemBytes: stats.rssShmemBytes,
-  physicalFootprintBytes: stats.physicalFootprintBytes,
-  privateCommitBytes: stats.privateCommitBytes,
-  nativeHeapInUseBytes: stats.nativeHeapInUseBytes,
-  nativeHeapReservedBytes: stats.nativeHeapReservedBytes,
-  goBytes: stats.goBytes,
-  runtime: stats.runtime,
-  tun: stats.tun,
-);
+CoreMemoryStats memoryOf(CoreStats stats) => CoreMemoryStats(rss: stats.rss);
 
 Log logOf(LogEntry entry) => Log(
   logLevel: LogLevel.values.firstWhere(
@@ -266,6 +224,18 @@ models.RouteSnapshot routeSnapshotOf(RouteStampDto stamp) =>
       running: stamp.running,
     );
 
+models.RouteHit routeHitOf(RouteHitDto hit) =>
+    models.RouteHit(host: hit.host, proxy: hit.proxy, exit: hit.exit);
+
+RouteHitDto routeHitDtoOf(models.RouteHit hit) =>
+    RouteHitDto(host: hit.host, proxy: hit.proxy, exit: hit.exit);
+
+models.RouteCheck routeCheckOf(RouteCheckResult result) => models.RouteCheck(
+  coreEpoch: result.stamp.epoch,
+  routeVersion: result.stamp.version,
+  held: result.held,
+);
+
 models.OutboundIpResult outboundIpResultOf(OutboundIp result) =>
     models.OutboundIpResult(
       url: result.url,
@@ -275,6 +245,8 @@ models.OutboundIpResult outboundIpResultOf(OutboundIp result) =>
       error: result.error,
       coreEpoch: result.stamp.epoch,
       routeVersion: result.stamp.version,
+      hits: result.hits.map(routeHitOf).toList(),
+      nodeHits: result.nodeHits.map(routeHitOf).toList(),
     );
 
 models.ServiceCheckItem serviceCheckItemOf(ServiceItem item) =>
@@ -288,6 +260,7 @@ models.ServiceCheckItem serviceCheckItemOf(ServiceItem item) =>
       checkedAt: item.checkedAt,
       coreEpoch: item.stamp.epoch,
       routeVersion: item.stamp.version,
+      hits: item.hits.map(routeHitOf).toList(),
     );
 
 models.ProfileBase profileBaseOf(ProfileInspect inspect) => models.ProfileBase(
@@ -306,44 +279,36 @@ CoreOptionsArg coreOptionsArgOf(models.CoreOptions options) => CoreOptionsArg(
   mitmCapture: options.mitmCapture,
 );
 
-models.PatchClashConfig effectiveConfigOf(
-  models.PatchClashConfig config, {
-  required bool trafficStatistics,
-  required bool tunAllowed,
-  required bool safeMode,
-}) {
-  final base = config.forTrafficStatistics(trafficStatistics);
-  return base.copyWith(
-    tun: base.tun.copyWith(enable: base.tun.enable && tunAllowed && !safeMode),
-    externalController: _effectiveControllerOf(base, safeMode: safeMode),
-  );
-}
+/// Off is sent as an empty list, since a patch that left the field out would
+/// keep a cross-origin grant in force.
+ControllerCorsArg controllerCorsOf(bool allowed) => ControllerCorsArg(
+  allowOrigins: allowed ? const ['*'] : const [],
+  allowPrivateNetwork: allowed,
+);
 
-ExternalControllerStatus _effectiveControllerOf(
+ExternalControllerStatus effectiveControllerOf(
   models.PatchClashConfig config, {
   required bool safeMode,
 }) => safeMode || config.secret.isEmpty
     ? ExternalControllerStatus.close
     : config.externalController;
 
-HostSettings hostSettingsOf(
+/// What a host-driven Core takes only from its host, never from a profile.
+JsonMap hostSettingsOf(
   models.PatchClashConfig config, {
   required String credential,
   required bool safeMode,
-}) => HostSettings(
-  externalController: _effectiveControllerOf(config, safeMode: safeMode).value,
-  secret: config.secret,
-  // Off is an empty list: a patch without the field keeps the grant in force.
-  externalControllerCors: ControllerCorsArg(
-    allowOrigins: config.externalControllerCors ? const ['*'] : const [],
-    allowPrivateNetwork: config.externalControllerCors,
-  ),
-  hostCredential: credential,
-);
+}) => {
+  'externalController': effectiveControllerOf(config, safeMode: safeMode).value,
+  'secret': config.secret,
+  'externalControllerCors': controllerCorsOf(
+    config.externalControllerCors,
+  ).toJson(),
+  'hostCredential': credential,
+};
 
-/// What the general overrides leave of [config], which [effectiveConfigOf] made,
-/// as the live patch. A field the user did not pick for override is left null so
-/// the profile keeps its own.
+/// What the general overrides leave of [config], as the live patch. A field
+/// the user did not pick for override is left null so the profile keeps its own.
 ConfigPatch configPatchOf(
   models.PatchClashConfig config, {
   required List<String> authentication,
@@ -373,6 +338,7 @@ ConfigPatch configPatchOf(
     externalControllerCors: controllerCorsOf(config.externalControllerCors),
     unifiedDelay: picked(GeneralOverrideKey.unifiedDelay, config.unifiedDelay),
     authentication: authentication,
+    hostCredential: hostCredential,
     geoAutoUpdate: config.geoAutoUpdate,
     geoUpdateInterval: config.geoUpdateInterval,
     geoxUrl: config.geoXUrl.raw,

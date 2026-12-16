@@ -1,4 +1,4 @@
-import 'package:fl_clash/core/service_probe.dart';
+import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -35,6 +35,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         value: value,
         coreEpoch: result.coreEpoch,
         routeVersion: result.routeVersion,
+        hits: result.hits,
         timedOut: result.error == probeErrorTimeout,
       ),
       // A node leaves through the same address whatever it is asked for.
@@ -43,6 +44,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
           value: value,
           coreEpoch: result.coreEpoch,
           routeVersion: result.routeVersion,
+          hits: result.nodeHits,
         ),
     };
   }

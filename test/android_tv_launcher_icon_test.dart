@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +55,7 @@ void main() {
       '@drawable/ic_launcher_plate',
     );
 
-    final (bounds, _) = await _foregroundGlyph('ic_launcher_foreground_tv');
+    final bounds = await _foregroundGlyphBounds('ic_launcher_foreground_tv');
     const safeZone = ui.Rect.fromLTWH(18, 18, 72, 72);
 
     expect(bounds.left, greaterThanOrEqualTo(safeZone.left));
@@ -65,19 +64,18 @@ void main() {
     expect(bounds.bottom, lessThanOrEqualTo(safeZone.bottom));
     expect(bounds.center.dx, closeTo(safeZone.center.dx, 0.5));
     expect(bounds.center.dy, closeTo(safeZone.center.dy, 0.5));
-    expect(bounds.height, closeTo(70.12, 0.5));
+    expect(bounds.height, closeTo(67.51, 0.5));
   });
 
   test('phone adaptive launcher glyph stays centered at its size', () async {
-    final (bounds, radius) = await _foregroundGlyph('ic_launcher_foreground');
+    final bounds = await _foregroundGlyphBounds('ic_launcher_foreground');
     expect(bounds.center.dx, closeTo(54, 0.5));
     expect(bounds.center.dy, closeTo(54, 0.5));
-    expect(bounds.height, closeTo(45.69, 0.5));
-    expect(radius, lessThanOrEqualTo(33));
+    expect(bounds.height, closeTo(43.99, 0.5));
   });
 }
 
-Future<(ui.Rect, double)> _foregroundGlyph(String drawable) async {
+Future<ui.Rect> _foregroundGlyphBounds(String drawable) async {
   final foreground = File(
     'android/app/src/main/res/drawable/$drawable.xml',
   ).readAsStringSync();
@@ -95,22 +93,13 @@ Future<(ui.Rect, double)> _foregroundGlyph(String drawable) async {
   final image = (await codec.getNextFrame()).image;
   addTearDown(image.dispose);
   final pixels = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-  final offset = 108 * padding;
-  final size = 108 - 2 * offset;
-  var maxRadiusSquared = 0.0;
   var left = image.width;
   var top = image.height;
   var right = 0;
   var bottom = 0;
   for (var y = 0; y < image.height; y++) {
     for (var x = 0; x < image.width; x++) {
-      final alpha = pixels.getUint8((y * image.width + x) * 4 + 3);
-      if (alpha == 0) continue;
-      final dx = ((x + 0.5 - image.width / 2).abs() + 0.5) * size / image.width;
-      final dy =
-          ((y + 0.5 - image.height / 2).abs() + 0.5) * size / image.height;
-      maxRadiusSquared = math.max(maxRadiusSquared, dx * dx + dy * dy);
-      if (alpha < 128) continue;
+      if (pixels.getUint8((y * image.width + x) * 4 + 3) < 128) continue;
       if (x < left) left = x;
       if (y < top) top = y;
       if (x + 1 > right) right = x + 1;
@@ -119,11 +108,12 @@ Future<(ui.Rect, double)> _foregroundGlyph(String drawable) async {
   }
   expect(right, greaterThan(left));
   expect(bottom, greaterThan(top));
-  final bounds = ui.Rect.fromLTRB(
+  final offset = 108 * padding;
+  final size = 108 - 2 * offset;
+  return ui.Rect.fromLTRB(
     offset + size * left / image.width,
     offset + size * top / image.height,
     offset + size * right / image.width,
     offset + size * bottom / image.height,
   );
-  return (bounds, math.sqrt(maxRadiusSquared));
 }

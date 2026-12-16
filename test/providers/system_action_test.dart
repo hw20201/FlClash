@@ -366,8 +366,7 @@ void main() {
       await action.persist();
 
       expect(container.read(windowSettingProvider), geometry);
-      final stored = Config.fromJson((await preferences.getConfigMap())!);
-      expect(stored.windowProps, geometry);
+      expect((await preferences.getConfig())?.windowProps, geometry);
     },
   );
 
@@ -396,8 +395,7 @@ void main() {
       container.read(systemActionProvider.notifier);
       await action.persist();
 
-      final stored = Config.fromJson((await preferences.getConfigMap())!);
-      expect(stored.windowProps, current);
+      expect((await preferences.getConfig())?.windowProps, current);
     },
   );
 

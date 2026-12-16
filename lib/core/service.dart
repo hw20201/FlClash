@@ -13,9 +13,7 @@ import 'desktop/helper_client.dart';
 import 'desktop/launcher.dart';
 import 'desktop/lifecycle.dart';
 import 'desktop/model.dart';
-import 'desktop/privilege.dart';
 import 'desktop/transport.dart';
-import 'error_message.dart';
 
 class CoreService extends CoreBackend {
   static CoreService? _instance;
@@ -104,6 +102,9 @@ class CoreService extends CoreBackend {
   Future<CoreLifecycleResult> restart() => _lifecycle.restart();
 
   @override
+  Future<CoreLifecycleResult> stop() => _lifecycle.stop();
+
+  @override
   Future<CoreLifecycleResult> close() {
     return _closeOperation ??= _close();
   }
@@ -115,6 +116,12 @@ class CoreService extends CoreBackend {
       await _client?.close();
     }
   }
+
+  @override
+  Future<void> startListener() => api.startEngine();
+
+  @override
+  Future<void> stopListener() => api.stopEngine();
 }
 
 final coreService = system.isDesktop ? CoreService() : null;

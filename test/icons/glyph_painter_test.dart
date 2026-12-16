@@ -75,7 +75,7 @@ final _glyphs = {
   'regex': AppGlyphs.regex,
   'importFile': AppGlyphs.importFile,
   'cloudDownload': AppGlyphs.cloudDownload,
-  'backupRestore': AppGlyphs.backupRestore,
+  'cloudSync': AppGlyphs.cloudSync,
   'link': AppGlyphs.link,
   'send': AppGlyphs.send,
   'rules': AppGlyphs.rules,

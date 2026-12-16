@@ -82,18 +82,15 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final action = _SavingModule();
-      late ModalRoute<dynamic> route;
-      bool? activeAtConsent;
       final container = ProviderContainer(
         overrides: [
           mitmModulesActionProvider.overrideWith(() => action),
-          mitmModuleContentProvider(21).overrideWith((_) async {
-            activeAtConsent = route.isActive;
-            return moduleDetails(
+          mitmModuleContentProvider(21).overrideWith(
+            (_) async => moduleDetails(
               '',
               moduleRead(asksConsent: true, declaredScripts: const [1]),
-            );
-          }),
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -111,13 +108,10 @@ void main() {
       await tester.tap(find.text('open'));
       await pumpUntilSaveEnabled(tester);
 
-      final save = find.widgetWithGlyph(IconButton, AppGlyphs.check);
-      route = ModalRoute.of(tester.element(save))!;
-      await tester.tap(save);
+      await tester.tap(find.widgetWithGlyph(IconButton, AppGlyphs.check));
       await tester.pumpAndSettle();
 
       expect(action.created, hasLength(1));
-      expect(activeAtConsent, isFalse);
       expect(
         find.text(currentAppLocalizations.mitmModuleRiskTitle),
         findsOneWidget,

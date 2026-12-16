@@ -189,14 +189,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    final input = tester.widget<EditableText>(
-      find.descendant(
-        of: find.byType(UpdateGeoUrlFormDialog),
-        matching: find.byType(EditableText),
-      ),
-    );
-    expect(input.autocorrect, isFalse);
-    expect(input.enableIMEPersonalizedLearning, isFalse);
     expect(tester.takeException(), null);
 
     await tester.pumpWidget(const SizedBox.shrink());

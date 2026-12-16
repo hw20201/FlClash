@@ -42,7 +42,7 @@ class SystemAction extends _$SystemAction {
   }
 
   Future<void> handleExit([bool needSave = true]) {
-    ref.read(runClockProvider.notifier).endFeedForExit();
+    ref.read(setupActionProvider.notifier).endTrafficFeedForExit();
     final coordinator = _exitCoordinator ??= SystemExitCoordinator(
       watchdogDuration: exitWatchdogDuration,
       // sing-box's FatalStopTimeout, which bounds its whole close, the system
@@ -133,7 +133,7 @@ class SystemAction extends _$SystemAction {
       if (system.isDesktop) {
         await _savePreferencesSafely();
       }
-      await app?.moveTaskToBack();
+      await system.back();
       await windowPort?.hide();
     } else {
       await handleExit();

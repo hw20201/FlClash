@@ -410,20 +410,30 @@ extension MitmModuleDetailsExt on MitmModuleDetails {
 
 Future<MitmModuleDetails> readMitmModule(
   Ref ref,
-  MitmModule module,
-  String source,
-) => ref
-    .read(coreHandlerProvider)
-    .api
-    .getMitmModuleRead(
-      source,
-      arguments: module.arguments,
-      attachments: mitmAttachments(module),
-      language: mitmModuleLanguage,
-      map: _detailsOf(source),
-    );
+  MitmModule module, {
+  String? text,
+  Map<String, String>? arguments,
+}) async {
+  final source =
+      text ??
+      await compute<String, String>(
+        _readModuleText,
+        join(await appPath.mitmModulesDirPath, module.fileName),
+      );
+  return ref
+      .read(coreHandlerProvider)
+      .api
+      .getMitmModuleRead(
+        source,
+        arguments: arguments ?? module.arguments,
+        attachments: mitmAttachments(module),
+        language: mitmModuleLanguage,
+        map: _detailsOf(source),
+      );
+}
 
-/// Keep `ref` out of the closure sent to the decoding isolate.
+/// Made outside [readMitmModule], whose async frame holds `ref`: a closure
+/// made there would carry it and could not reach the decoding isolate.
 MitmModuleDetails Function(MitmModuleRead, MitmCheck) _detailsOf(
   String source,
 ) =>
@@ -471,10 +481,7 @@ enabledMitmModules(Ref ref) async {
       final details = await ref.watch(
         mitmModuleContentProvider(module.id).future,
       );
-      if (details != null &&
-          (module.accepted == true ||
-              (!details.read.asksConsent &&
-                  details.read.declaredScripts.isEmpty))) {
+      if (details != null) {
         read.add((module: module, details: details));
       }
     } catch (e) {
@@ -654,14 +661,15 @@ Future<MitmModuleDetails?> mitmModuleContent(Ref ref, int id) async {
   ref.watch(
     coreStatusProvider.select((status) => status == CoreStatus.connected),
   );
-  final text = await mitmModuleText(module);
-  return text == null ? null : readMitmModule(ref, module, text);
-}
-
-Future<String?> mitmModuleText(MitmModule module) async {
   final file = File(join(await appPath.mitmModulesDirPath, module.fileName));
-  if (!await file.exists()) return null;
-  return compute(_readModuleText, file.path);
+  if (!await file.exists()) {
+    return null;
+  }
+  return readMitmModule(
+    ref,
+    module,
+    text: await compute(_readModuleText, file.path),
+  );
 }
 
 /// A module runs to hundreds of kilobytes, too long to decode on the UI isolate

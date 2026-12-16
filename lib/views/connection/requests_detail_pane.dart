@@ -1,14 +1,17 @@
-import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+enum RequestsSegment { connections, http, dns }
+
 const _detailMinWidth = 480.0;
 const _listWidth = 392.0;
 const _detailMargin = EdgeInsetsDirectional.fromSTEB(4, 0, 12, 12);
+const _detailTopInset = 20.0;
 
 /// The bar spans both panes; the list keeps its header to itself, and the
 /// pane beside it starts level with the header.
@@ -101,6 +104,8 @@ class RequestsDetailSheet extends StatelessWidget {
   };
 }
 
+/// Beside the list on a wide page: the selection of [segment] in a raised
+/// card, or what to select when there is none.
 class RequestsDetailPane extends StatelessWidget {
   static final minWidth =
       _detailMinWidth + _detailMargin.start + _detailMargin.end;
@@ -112,7 +117,6 @@ class RequestsDetailPane extends StatelessWidget {
   final ValueListenable<int?> httpSelected;
   final String detailTitle;
   final double top;
-  final Widget overview;
   final ValueChanged<TrackerInfo> onOpenConnection;
 
   const RequestsDetailPane({
@@ -124,7 +128,6 @@ class RequestsDetailPane extends StatelessWidget {
     required this.httpSelected,
     required this.detailTitle,
     required this.top,
-    required this.overview,
     required this.onOpenConnection,
   });
 
@@ -133,6 +136,7 @@ class RequestsDetailPane extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([selected, dnsSelected, httpSelected]),
       builder: (context, _) {
+        final appLocalizations = context.appLocalizations;
         final dnsQuery = dnsSelected.value;
         final httpId = httpSelected.value;
         final detail = switch (segment) {
@@ -142,6 +146,12 @@ class RequestsDetailPane extends StatelessWidget {
               rows: rows,
               title: detailTitle,
             ),
+          RequestsSegment.connections => NullStatus(
+            key: const ValueKey(RequestsSegment.connections),
+            illustration: NullStatusIllustration.connections,
+            label: appLocalizations.selectConnection,
+            description: appLocalizations.selectConnectionHint,
+          ),
           RequestsSegment.http when httpId != null => MitmExchangeView(
             key: ValueKey(httpId),
             id: httpId,
@@ -149,22 +159,30 @@ class RequestsDetailPane extends StatelessWidget {
             showsConnection: true,
             onOpenConnection: onOpenConnection,
           ),
+          RequestsSegment.http => NullStatus(
+            key: const ValueKey(RequestsSegment.http),
+            illustration: NullStatusIllustration.requests,
+            label: appLocalizations.selectHttpRequest,
+            description: appLocalizations.selectHttpRequestHint,
+          ),
           RequestsSegment.dns when dnsQuery != null => DnsQueryDetailView(
             key: ObjectKey(dnsQuery),
             dnsQuery: dnsQuery,
             onOpenConnection: onOpenConnection,
           ),
-          _ => null,
+          RequestsSegment.dns => NullStatus(
+            key: const ValueKey(RequestsSegment.dns),
+            illustration: NullStatusIllustration.dns,
+            label: appLocalizations.selectDnsQuery,
+            description: appLocalizations.selectDnsQueryHint,
+          ),
         };
         return Padding(
           padding: EdgeInsets.only(
             top: MediaQuery.paddingOf(context).top + top,
             bottom: context.bottomInset,
           ),
-          child: Padding(
-            padding: _detailMargin,
-            child: detail == null ? overview : _DetailCard(detail),
-          ),
+          child: Padding(padding: _detailMargin, child: _DetailCard(detail)),
         );
       },
     );
@@ -191,16 +209,7 @@ class _DetailCard extends StatelessWidget {
             removeBottom: true,
             child: BottomInsetScope(
               inset: 0,
-              child: TopInsetScope(
-                inset: LargeCardInsets.wide.top,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal:
-                        LargeCardInsets.wide.left - context.listInsets.margin,
-                  ),
-                  child: detail,
-                ),
-              ),
+              child: TopInsetScope(inset: _detailTopInset, child: detail),
             ),
           ),
         ),

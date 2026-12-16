@@ -40,10 +40,7 @@ void main() {
 
   setUp(() {
     container = ProviderContainer(
-      overrides: [
-        initProvider.overrideWithBuild((_, _) => true),
-        profilesProvider.overrideWith(TestProfiles.new),
-      ],
+      overrides: [profilesProvider.overrideWith(TestProfiles.new)],
     );
     globalState.container = container;
     container.listen(groupsProvider, (_, _) {});

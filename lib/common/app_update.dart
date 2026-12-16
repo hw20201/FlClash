@@ -3,14 +3,10 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
-import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/file.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/macos_update.dart';
-import 'package:fl_clash/common/path.dart';
-import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
-import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -23,32 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// releases there and the check reads only rs tags and asset names.
 const rsReleasesOnGitHub = false;
 
-sealed class UpdateState {
-  const UpdateState();
-}
-
-final class UpdateIdle extends UpdateState {
-  const UpdateIdle();
-}
-
-final class UpdateChecking extends UpdateState {
-  const UpdateChecking({required this.user});
-
-  final bool user;
-}
-
-final class UpdatePrompted extends UpdateState {
-  const UpdatePrompted();
-}
-
-enum UpdateCheckOutcome {
-  settled,
-
-  /// The person asked while an update was downloading or downloaded.
-  downloading,
-}
-
-sealed class UpdateDownload extends UpdateState {
+sealed class UpdateDownload {
   const UpdateDownload(this.tag);
 
   final String tag;

@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/service_probe.dart';
+import 'package:fl_clash/common/service_probe.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/ip_quality/labels.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
@@ -65,26 +67,19 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     final ipInfo = entry.value;
     final phase = entry.phase;
     final failed = phase == ProbePhase.failed && ipInfo == null;
-    final awaitingExit = ipInfo == null && !failed;
     final qualityState = ipInfo == null
         ? null
         : ref.watch(ipQualityProvider(ipInfo.ip));
     final quality = qualityState?.value;
     final qualityLoading =
         qualityState != null && quality == null && qualityState.isLoading;
-    final countryCode = ipInfo?.countryCode ?? '';
     return _ExitColumn(
       header: widget.header,
       running: widget.running,
       suspended: widget.suspended,
       info: ipInfo,
-      flag: countryCode.isNotEmpty
-          ? CountryFlag(countryCode)
-          : awaitingExit
-          ? const AwaitedFlag()
-          : const UnknownFlag(),
       failed: failed,
-      loading: awaitingExit || qualityLoading,
+      loading: ipInfo == null ? !failed : qualityLoading,
       checking: phase == ProbePhase.probing || qualityLoading,
       quality: quality,
       onRefresh: () => _refresh(ipInfo?.ip),
@@ -116,7 +111,6 @@ class ExitStatusPreview extends StatelessWidget {
       running: running,
       suspended: suspended,
       info: _previewExit,
-      flag: const UnknownFlag(),
       failed: false,
       loading: false,
       checking: false,
@@ -132,7 +126,6 @@ class _ExitColumn extends StatelessWidget {
     required this.running,
     required this.suspended,
     required this.info,
-    required this.flag,
     required this.failed,
     required this.loading,
     required this.checking,
@@ -144,7 +137,6 @@ class _ExitColumn extends StatelessWidget {
   final bool running;
   final bool suspended;
   final IpInfo? info;
-  final ExitFlag flag;
   final bool failed;
   final bool loading;
   final bool checking;
@@ -164,7 +156,6 @@ class _ExitColumn extends StatelessWidget {
           SizedBox(height: metrics.heroTop),
           OutboundExitRow(
             info: info,
-            flag: flag,
             failed: failed,
             loading: loading,
             checking: checking,
@@ -204,11 +195,6 @@ class _Cells extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final organization = switch (quality) {
-      IpQuality(organization: final name?) when name.isNotEmpty => name,
-      IpQuality(asn: final asn?) => 'AS$asn',
-      _ => null,
-    };
     return Row(
       spacing: gap,
       children: [
@@ -218,15 +204,62 @@ class _Cells extends StatelessWidget {
         ),
         Flexible(
           child: _Cell(
-            label: appLocalizations.ipOrganization,
-            value: organization != null
-                ? _CellText(organization)
-                : loading
-                ? SkeletonText(width: 96, style: _cellStyle(context))
-                : const _Placeholder(),
+            label: appLocalizations.ipScore,
+            value: switch ((quality?.score, quality?.level)) {
+              (final score?, final level?) => _ScoreValue(
+                score: score,
+                level: level,
+              ),
+              _ when loading => SkeletonText(
+                width: 72,
+                style: _cellStyle(context),
+              ),
+              _ => const _Placeholder(),
+            },
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ScoreValue extends StatelessWidget {
+  const _ScoreValue({required this.score, required this.level});
+
+  final int score;
+  final IpQualityLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = level.fill(context);
+    final lit = IpQualityLevel.values.length - level.index;
+    return Semantics(
+      label: '$score ${level.label(context)}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Text('$score', maxLines: 1, style: _cellStyle(context)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 3,
+            children: [
+              for (var bar = 0; bar < IpQualityLevel.values.length; bar++)
+                SizedBox(
+                  width: 14,
+                  height: 6,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: bar < lit ? fill : fill.withValues(alpha: 0.22),
+                      shape: AppShape.full,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
