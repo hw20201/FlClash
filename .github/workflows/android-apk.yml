@@ -266,7 +266,10 @@ jobs:
           assert package and package[1] == 'io.github.hw20201.flowcat', 'Unexpected application ID'
           assert 'application-debuggable' not in badging, 'Release is debuggable'
           version = re.search(r'^version:\s*([^+\s]+)\+(\d+)', pathlib.Path('pubspec.yaml').read_text(), re.M)
-          assert package[3] == version[1] and int(package[2]) == int(version[2]), 'Unexpected package version'
+          arm64_abi_code = 2
+          expected_code = int(version[2]) + arm64_abi_code * 1000
+          assert package[3] == version[1], f'Unexpected package version name: {package[3]}, expected {version[1]}'
+          assert int(package[2]) == expected_code, f'Unexpected arm64 version code: {package[2]}, expected {expected_code}'
           with zipfile.ZipFile(apk) as archive:
               libraries = [name for name in archive.namelist() if name.startswith('lib/') and name.endswith('.so')]
               abis = sorted({name.split('/')[1] for name in libraries})
