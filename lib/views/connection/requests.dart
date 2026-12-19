@@ -62,6 +62,22 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   BuildContext? _sheet;
 
+  /// The floating header, measured so the list keeps clear of exactly its
+  /// height whatever the filter row shows.
+  final _headerKey = GlobalKey();
+  var _headerHeight = 0.0;
+
+  void _settleHeaderHeight() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = _headerKey.currentContext?.findRenderObject();
+      final height = box is RenderBox && box.hasSize ? box.size.height : 0.0;
+      if ((height - _headerHeight).abs() > 0.5) {
+        setState(() => _headerHeight = height);
+      }
+    });
+  }
+
   /// Whether the detail stands beside the list rather than in a sheet.
   var _split = false;
 
@@ -94,6 +110,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
       httpQuery: widget.httpQuery,
       isMounted: () => mounted,
     );
+    for (final filters in [_connections.filters, _http.filters, _dns.filters]) {
+      filters.addListener(_settleHeaderHeight);
+    }
     _httpVisibilitySubscription = ref.listenManual(
       patchClashConfigProvider.select(_showsHttp),
       (_, shows) {
@@ -106,6 +125,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
 
   @override
   void dispose() {
+    for (final filters in [_connections.filters, _http.filters, _dns.filters]) {
+      filters.removeListener(_settleHeaderHeight);
+    }
     _httpVisibilitySubscription?.close();
     _httpVisibilitySubscription = null;
     for (final controller in _scrollControllers.values) {
@@ -447,7 +469,6 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     return Scaffold(
       title: PageLabel.requests.label,
       searchState: AppBarSearchState(onSearch: _search),
-      header: split ? null : header,
       menuItems: _buildMenuItems(
         hasActive: hasActive,
         offersCapture: offersCapture,
@@ -484,7 +505,30 @@ class _RequestsViewState extends ConsumerState<RequestsView>
                 onOpenConnection: _openConnection,
               ),
             )
-          : list,
+          : _buildFloatingHeader(list, header),
+    );
+  }
+
+  /// The header rides over the list, which fades out beneath it, instead of
+  /// keeping a band of its own above it.
+  Widget _buildFloatingHeader(Widget feed, Widget header) {
+    return Builder(
+      builder: (context) {
+        _settleHeaderHeight();
+        return FloatingHeaderBody(
+          backgroundColor: SurfaceLevel.page.colorOf(context.colorScheme),
+          header: Padding(
+            key: _headerKey,
+            padding: EdgeInsets.only(top: context.contentTopPadding),
+            child: header,
+          ),
+          body: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: TopInsetScope(inset: _headerHeight, child: feed),
+          ),
+        );
+      },
     );
   }
 }
@@ -509,7 +553,7 @@ class _RequestsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: _headerTop, bottom: 4),
+      padding: const EdgeInsets.only(top: _headerTop, bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
