@@ -75,7 +75,7 @@ file-lines test/views/mitm_modules_view_test.dart 1789
 file-lines test/views/proxy_providers_view_test.dart 939
 file-lines test/views/requests_dns_test.dart 1135
 file-lines test/views/requests_http_test.dart 827
-file-lines test/views/requests_test.dart 2866
+file-lines test/views/requests_test.dart 2865
 file-lines test/views/resources_view_test.dart 682
 file-lines test/views/theme_test.dart 740
 file-lines test/views/usage_view_test.dart 862
