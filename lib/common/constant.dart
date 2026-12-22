@@ -180,7 +180,7 @@ const clashConfigKey = 'clash_config';
 const configKey = 'config';
 const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
-const appliedConfigMd5Key = 'applied_config_md5';
+const sharedStateKey = 'sharedState';
 const hostCredentialKey = 'host_credential';
 const repository = 'chen08209/FlClash';
 const maxMobileWidth = 600;
@@ -242,7 +242,6 @@ const defaultPrimaryColors = [
   defaultPrimaryColor,
   0xFFCB30E0,
   0xFFFF2D55,
-  0xFFFF383C,
   0xFFFF8D28,
   0xFFFFCC00,
   0xFF34C759,

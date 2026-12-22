@@ -16,8 +16,7 @@ import com.follow.clash.common.R as CommonR
 import com.follow.clash.core.Core
 import com.follow.clash.core.TunOptions
 import com.follow.clash.service.models.VpnOptions
-import com.follow.clash.service.models.addRoutes
-import com.follow.clash.service.models.toCIDR
+import com.follow.clash.service.models.configureTun
 import com.follow.clash.service.models.tunMtu
 import com.follow.clash.service.modules.ServiceModules
 import java.net.InetSocketAddress
@@ -63,23 +62,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
             .orEmpty()
         return uidPackageNameMap.putIfAbsent(uid, packageName) ?: packageName
     }
-
-    private val VpnOptions.tunAddress
-        get(): List<String> = buildList {
-            add(IPV4_ADDRESS)
-            if (ipv6) add(IPV6_ADDRESS)
-        }
-
-    private val VpnOptions.tunDns
-        get(): List<String> {
-            if (dnsHijacking) {
-                return listOf(NET_ANY)
-            }
-            return buildList {
-                add(DNS)
-                if (ipv6) add(DNS6)
-            }
-        }
 
     override fun onLowMemory() {
         lowCoreMemory()
@@ -156,8 +138,8 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
                     resolvePackage = this@VpnService::resolvePackage,
                     options = TunOptions(
                         mtu = options.tunMtu,
-                        address = options.tunAddress,
-                        dns = options.tunDns,
+                        address = tun.address,
+                        dns = tun.dns,
                         congestionController = options.congestionController,
                     ),
                 )
@@ -168,27 +150,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
             override fun detach() {
                 Core.stopTun()
             }
-        }
-    }
-
-    private fun Builder.addAddressAndRoutes(options: VpnOptions) {
-        val ipv4Address = IPV4_ADDRESS.toCIDR()
-        addAddress(ipv4Address.address, ipv4Address.prefixLength)
-        if (options.ipv6) {
-            try {
-                val ipv6Address = IPV6_ADDRESS.toCIDR()
-                addAddress(ipv6Address.address, ipv6Address.prefixLength)
-            } catch (_: Exception) {
-                GlobalState.log("IPv6 VPN address is not supported")
-            }
-        }
-        options.addRoutes { address, prefix -> addRoute(address, prefix) }
-    }
-
-    private fun Builder.addDnsServers(options: VpnOptions) {
-        addDnsServer(DNS)
-        if (options.ipv6) {
-            addDnsServer(DNS6)
         }
     }
 

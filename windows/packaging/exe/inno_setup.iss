@@ -110,7 +110,7 @@ begin
   Result := ['clash', 'clashmeta', 'flclash'];
 end;
 
-// Formats match run_value and url_command in plugins/rust_api; the app rewrites
+// Formats match run_value and url_command in plugins/native; the app rewrites
 // both on its next start, this covers a reboot before that.
 procedure RepointUserRegistrations;
 var

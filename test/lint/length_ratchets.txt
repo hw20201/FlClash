@@ -1,17 +1,19 @@
 # File and function line ceilings (ratchet: ceilings only move down).
-# Defaults: 800 lines per file (lib/**/*.dart, android/**/*.kt), 120 lines per Dart function/method.
+# Defaults: 800 lines per file (lib/**/*.dart, android/**/*.kt), 600 per test file (test/**/*_test.dart,
+# plugins/prism_ui/test/**/*_test.dart), 120 lines per Dart function/method outside the tests.
 # Exempt: lists that grow by one declaration per feature.
 file-exempt lib/core/api/dto.dart
 file-exempt lib/enum/enum.dart
 file-exempt lib/features/editor/clash_schema.dart
 file-exempt lib/models/clash_config.dart
+file-exempt lib/models/config.dart
 file-exempt lib/ui/icons/app_glyphs.dart
 file-lines lib/models/common.dart 1070
 file-lines lib/providers/database.dart 1098
 file-lines lib/views/dashboard/widgets/connections_table.dart 902
 file-lines lib/views/theme_preview.dart 891
 fn-lines lib/database/database.dart::Database._migrateToCustomProfiles 133
-fn-lines lib/features/connection/mitm_exchange_detail.dart::_MitmExchangeDetail._buildOverview 127
+fn-lines lib/features/connection/mitm_exchange_detail.dart::_MitmExchangeDetail._buildOverview 125
 fn-lines lib/features/connection/tracker_timeline.dart::trackerTimelineEvents 158
 fn-lines lib/pages/error.dart::_InitErrorScreenState.build 128
 fn-lines lib/ui/list_item.dart::ListItem.build 127
