@@ -103,9 +103,14 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
 
     override fun openTunnel(options: VpnOptions): Tunnel {
         RootTun.clearLeftovers(this)
-        val fd = with(Builder()) {
-            addAddressAndRoutes(options)
-            addDnsServers(options)
+        val builder = Builder()
+        val tun = options.configureTun(
+            addAddress = { ip, prefix -> builder.addAddress(ip, prefix) },
+            addRoute = { ip, prefix -> builder.addRoute(ip, prefix) },
+            addDns = { builder.addDnsServer(it) },
+            onIpv6Failure = { GlobalState.log("IPv6 VPN address rejected, disabling IPv6: $it") },
+        )
+        val fd = with(builder) {
             setMtu(options.tunMtu)
             configureAccessControl(options)
             setSession(getString(CommonR.string.app_name))
@@ -202,8 +207,6 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
         // uses, and its fake-ip pool starts at .4, past this /30.
         internal const val IPV4_ADDRESS = "198.18.0.1/30"
         internal const val IPV6_ADDRESS = "fdfe:dcba:9876::1/126"
-        private const val DNS = "198.18.0.2"
-        private const val DNS6 = "fdfe:dcba:9876::2"
         internal const val NET_ANY = "0.0.0.0"
         private const val LOCAL_HOST = "127.0.0.1"
     }

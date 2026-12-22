@@ -17,7 +17,7 @@ const _runningGlyphs = [
   'assets_source/images/icon/glyph.svg',
   'assets_source/images/icon/status_2.svg',
 ];
-const _runningGradients = {'fill': 'face'};
+const _runningGradient = 'fill';
 const _serviceIcon = 'android/service/src/main/res/drawable/ic_service.xml';
 const _xlink = 'http://www.w3.org/1999/xlink';
 
@@ -129,27 +129,26 @@ List<IconProduct> iconProducts(
   String Function(String path) read = _read,
 }) {
   final icon = _AppIcon.parse(source);
+  // FlowCat fork: the adaptive icon art and plate are the fork's cat artwork,
+  // kept as pre-rendered webp layers instead of the upstream vector glyph.
+  // When both fork layers exist, do not emit the upstream vectors: they share
+  // the same resource names and would replace the cat at some densities.
+  final forkLayers =
+      File('$_res/drawable-xxxhdpi/ic_launcher_art.webp').existsSync() &&
+      File('$_res/drawable-xxxhdpi/ic_launcher_plate.webp').existsSync();
+  final splashDrawable = forkLayers ? 'ic_launcher_art' : 'ic_splash_glyph';
   return [
     ImageProduct(
       'assets/images/icon.png',
       icon.document(1024, 1024, icon.plated(1024)),
-    );
-    final ico = buildIco([
-      for (final size in icoSizes)
-        IcoEntry(
-          size: size,
-          png: await out.render(
-            icon.document(size, size, icon.plated(size.toDouble())),
-          ),
-        ),
-    ]);
+    ),
     for (final path in [
       'assets/images/icon.ico',
       'windows/runner/resources/app_icon.ico',
     ])
       IcoProduct(path, {
         for (final size in icoSizes)
-          size: icon.document(size, size, icon.bare(size.toDouble())),
+          size: icon.document(size, size, icon.plated(size.toDouble())),
       }),
     ..._macIconProducts(icon),
     ImageProduct(
@@ -160,29 +159,34 @@ List<IconProduct> iconProducts(
         '${icon.layer('plate-fill', _touchIconPx)}'
         '${icon.layer('art', _touchIconPx)}',
       ),
-    );
-
-    // FlowCat fork: the adaptive icon art and plate are the fork's cat
-    // artwork, kept as pre-rendered webp layers instead of the upstream
-    // glyph. When the fork plate exists, never regenerate either layer
-    // from app.svg (that would overwrite the cat and re-add the upstream
-    // plate vector, clashing with the webp plate resource name).
-    final forkPlate = File('$_res/drawable-xxxhdpi/ic_launcher_plate.webp');
-    if (forkPlate.existsSync()) {
-      final upstreamPlate = File('$_res/drawable/ic_launcher_plate.xml');
-      if (upstreamPlate.existsSync()) {
-        upstreamPlate.deleteSync();
-        stdout.writeln('Removed ${upstreamPlate.path} (fork plate kept)');
-      }
-      stdout.writeln('Kept fork ic_launcher_art/plate webp layers');
-    } else {
-      _writePlate('$_res/drawable/ic_launcher_plate.xml', icon);
-      await out.webp(
-        '$_res/drawable-xxxhdpi/ic_launcher_art.webp',
-        icon.artDocument(_artPx),
-      );
-    }
-    _writeInset(
+    ),
+    if (!forkLayers) ...[
+      TextProduct('$_res/drawable/ic_launcher_plate.xml', _plate(icon)),
+      TextProduct(
+        '$_res/values/ic_launcher_background.xml',
+        _splashColor(icon),
+      ),
+      ImageProduct(
+        '$_res/drawable-xxxhdpi/ic_launcher_halo.webp',
+        icon.haloDocument(_haloPx),
+      ),
+      TextProduct(
+        '$_res/drawable/ic_launcher_glyph.xml',
+        _glyphVector(icon, innerLight: true),
+      ),
+      TextProduct(
+        '$_res/drawable/ic_splash_glyph.xml',
+        _glyphVector(icon, innerLight: false),
+      ),
+      const TextProduct(
+        '$_res/drawable/ic_launcher_art.xml',
+        '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <item android:drawable="@drawable/ic_launcher_halo" />\n'
+            '    <item android:drawable="@drawable/ic_launcher_glyph" />\n'
+            '</layer-list>\n',
+      ),
+    ],
+    TextProduct(
       '$_res/drawable/ic_launcher_foreground.xml',
       _inset('ic_launcher_art', icon, _phoneGlyphDp, _adaptiveDp),
     ),
@@ -193,7 +197,7 @@ List<IconProduct> iconProducts(
     TextProduct(
       '$_res/drawable/ic_splash.xml',
       _inset(
-        'ic_splash_glyph',
+        splashDrawable,
         icon,
         _phoneGlyphDp / _adaptiveDp * _splashDp,
         _splashDp,

@@ -42,27 +42,39 @@ mod tests {
     use super::*;
     use std::io::Error;
 
-    const CORE: &str = r"C:\Program Files\FlClashHelperService\FlClashCore.exe";
+    const CORE: &str = concat!(
+        r"C:\Program Files\",
+        env!("HELPER_SERVICE_NAME"),
+        r"\FlClashCore.exe"
+    );
     const DELETE: [&str; 7] = [
         "advfirewall",
         "firewall",
         "delete",
         "rule",
-        "name=FlClashHelperService",
+        concat!("name=", env!("HELPER_SERVICE_NAME")),
         "dir=in",
-        r"program=C:\Program Files\FlClashHelperService\FlClashCore.exe",
+        concat!(
+            r"program=C:\Program Files\",
+            env!("HELPER_SERVICE_NAME"),
+            r"\FlClashCore.exe"
+        ),
     ];
     const ADD: [&str; 10] = [
         "advfirewall",
         "firewall",
         "add",
         "rule",
-        "name=FlClashHelperService",
+        concat!("name=", env!("HELPER_SERVICE_NAME")),
         "dir=in",
         "action=allow",
         "enable=yes",
         "profile=any",
-        r"program=C:\Program Files\FlClashHelperService\FlClashCore.exe",
+        concat!(
+            r"program=C:\Program Files\",
+            env!("HELPER_SERVICE_NAME"),
+            r"\FlClashCore.exe"
+        ),
     ];
 
     #[test]
@@ -134,7 +146,7 @@ mod tests {
     #[test]
     fn a_rule_of_the_same_name_for_another_program_survives_install_and_uninstall() {
         let other = rule(&[
-            "name=FlClashHelperService",
+            concat!("name=", env!("HELPER_SERVICE_NAME")),
             "dir=in",
             "action=block",
             r"program=C:\other.exe",
