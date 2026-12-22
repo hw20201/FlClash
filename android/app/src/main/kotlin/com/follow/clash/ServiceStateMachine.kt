@@ -552,13 +552,13 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
                 host.notifyRootFallback(result.reason)
                 if (!prepareVpn(request, ServiceMode.VPN)) {
                     if (host.app() == null && isCurrent(request)) host.showToast(VPN_PERMISSION_MESSAGE)
-                    return abandon(request, StartFailure.VPN_PERMISSION)
+                    return abandon(request, ServiceFailure.VpnPermission)
                 }
                 if (startLocked(request, options.copy(rootTun = false), kind) == StartResult.Started) return
             }
             StartResult.Failed -> Unit
         }
-        abandon(request, StartFailure.SERVICE)
+        abandon(request, ServiceFailure.Start)
     }
 
     private suspend fun startLocked(

@@ -3693,7 +3693,7 @@ class ServiceStateMachineTest {
         host.machine.startAsFlutter().await()
 
         assertEquals(RunState.STOPPED, host.machine.runState.value)
-        assertEquals(StartFailure.VPN_PERMISSION.code, host.machine.changes.value!!.failure)
+        assertEquals(ServiceFailure.VpnPermission.code, host.machine.changes.value!!.failure)
         assertEquals(listOf(ServiceMode.ROOT_TUN), host.system.modes)
         assertNull(host.runtime)
     }

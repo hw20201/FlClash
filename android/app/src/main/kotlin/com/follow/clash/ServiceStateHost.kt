@@ -43,7 +43,9 @@ internal interface ServiceStateHost {
 
     fun notifyRootFallback(reason: String)
 
-    suspend fun quickSetup(initParams: String, setupParams: String): Result<String>
+    fun platformSecrets(): PlatformSecrets
+
+    suspend fun quickSetup(initParams: String, setupParams: String): Result<Unit>
 }
 
 internal interface AppGateway {
@@ -158,6 +160,8 @@ internal object AndroidServiceStateHost : ServiceStateHost {
         if (channel == null) showToast("Root TUN unavailable: $reason") else channel.notifyRootFallback(reason)
     }
 
-    override suspend fun quickSetup(initParams: String, setupParams: String): Result<String> =
+    override fun platformSecrets(): PlatformSecrets = GlobalState.application.platformSecrets
+
+    override suspend fun quickSetup(initParams: String, setupParams: String): Result<Unit> =
         ServiceController.quickSetup(initParams, setupParams)
 }
