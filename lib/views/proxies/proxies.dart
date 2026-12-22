@@ -31,7 +31,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     key: _proxiesTabKey,
     applyGroupVisibility: !widget.picker,
   );
-  bool _isTab = false;
 
   void _updateStyle(
     ProxiesStyleProps Function(ProxiesStyleProps state) update,
@@ -196,8 +195,8 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
   }
 
-  IconButtonData? _buildDelayAction() {
-    if (!_isTab) {
+  IconButtonData? _buildDelayAction({required bool isTab}) {
+    if (!isTab) {
       return null;
     }
     final isDelayTesting = ref.watch(
@@ -220,24 +219,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    ref.listenManual(
-      proxiesStyleSettingProvider.select(
-        (state) => state.type == ProxiesType.tab,
-      ),
-      (prev, next) {
-        if (prev != next) {
-          setState(() {
-            _isTab = next;
-          });
-        }
-      },
-      fireImmediately: true,
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     final style = ref.watch(proxiesStyleSettingProvider);
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
@@ -248,7 +229,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
           currentGroupsStateProvider.select((state) => state.value.isEmpty),
         );
     final picker = widget.picker;
-    final delayAction = _buildDelayAction();
+    final delayAction = _buildDelayAction(isTab: style.type == ProxiesType.tab);
     final profile = ref.watch(currentProfileProvider);
     final primaryAction = picker
         ? delayAction
@@ -267,7 +248,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       searchActions: [if (!picker) ?primaryAction, ?delayAction],
       iconActions: [
         if (!picker) ?delayAction,
-        if (_isTab && !picker)
+        if (style.type == ProxiesType.tab && !picker)
           IconButtonData(
             glyph: AppGlyphs.locate,
             onPressed: () {
@@ -291,6 +272,7 @@ class _GroupVisibilityAnchor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupAnchor(
+    surfaceRimRadius: AppCorner.xl,
     targetBuilder: targetBuilder,
     popupBuilder: (_) => const _GroupVisibilityPopup(),
   );

@@ -1592,5 +1592,14 @@
   "localAddress": "本机地址",
   "authKeyEmptyTip": "可选，留空用浏览器登录",
   "advancedOptions": "高级",
-  "manage": "管理"
+  "manage": "管理",
+  "profileResources": "配置资源",
+  "resourcesBasic": "基础",
+  "resourcesAdvanced": "进阶",
+  "coreGroup": "核心",
+  "mitmTrustUnknown": "状态未知",
+  "certificate": "证书",
+  "mitmNoCertificateTip": "解密 HTTPS 需要 FlClash 在本机生成的根证书。",
+  "generate": "生成",
+  "mitmTrustNotGenerated": "未生成"
 }

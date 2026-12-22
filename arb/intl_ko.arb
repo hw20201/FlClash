@@ -1592,5 +1592,14 @@
   "localAddress": "이 기기의 주소",
   "authKeyEmptyTip": "선택 사항, 비우면 브라우저 로그인",
   "advancedOptions": "고급",
-  "manage": "관리"
+  "manage": "관리",
+  "profileResources": "프로필 리소스",
+  "resourcesBasic": "기본",
+  "resourcesAdvanced": "고급",
+  "coreGroup": "코어",
+  "mitmTrustUnknown": "상태 알 수 없음",
+  "certificate": "인증서",
+  "mitmNoCertificateTip": "HTTPS를 복호화하려면 FlClash가 이 기기에서 생성하는 루트 인증서가 필요합니다.",
+  "generate": "생성",
+  "mitmTrustNotGenerated": "생성되지 않음"
 }

@@ -172,7 +172,6 @@ class _GroupVisibilityFormState extends State<GroupVisibilityForm> {
           visibleCount,
           _groupNames.length,
         ),
-        atTop: true,
         items: [
           if (matches.isEmpty)
             FormRow(

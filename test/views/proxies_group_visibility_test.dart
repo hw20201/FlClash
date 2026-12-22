@@ -89,11 +89,18 @@ void main() {
   _VisibilityProfiles profiles() =>
       container.read(profilesProvider.notifier) as _VisibilityProfiles;
 
-  Future<void> pumpPage(WidgetTester tester, {bool picker = false}) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    bool picker = false,
+    LiquidGlassQuality? liquidGlass,
+  }) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(child: ProxiesView(picker: picker)),
+        child: TestApp(
+          liquidGlass: liquidGlass,
+          child: ProxiesView(picker: picker),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -304,6 +311,52 @@ void main() {
     expect(container.read(currentProfileProvider)!.selectedMap, {
       'Group A': 'Node A',
     });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('group visibility popup has no structural border at rest', (
+    tester,
+  ) async {
+    await pumpPage(tester, liquidGlass: LiquidGlassQuality.standard);
+    await tester.tap(find.byGlyph(AppGlyphs.sliders));
+    await tester.pumpAndSettle();
+    final panel = find.byType(GroupVisibilityForm);
+    final route = ModalRoute.of(tester.element(panel))!;
+    final animation = route.animation!;
+
+    bool paintsRim() {
+      var found = false;
+      expect(
+        tester.renderObject(
+          find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_PopupMorph',
+          ),
+        ),
+        paints..everything((method, arguments) {
+          if (method == #drawRSuperellipse && arguments.length == 2) {
+            final paint = arguments[1];
+            found =
+                found ||
+                (paint.style == PaintingStyle.stroke && paint.shader != null);
+          }
+          return true;
+        }),
+      );
+      return found;
+    }
+
+    expect(animation.value, 1);
+    expect(paintsRim(), isFalse);
+
+    Navigator.of(tester.element(panel)).pop();
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_PopupMorph',
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 

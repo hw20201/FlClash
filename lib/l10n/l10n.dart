@@ -83,7 +83,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -91,7 +92,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -9668,6 +9671,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage'**
   String get manage;
+
+  /// No description provided for @profileResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile resources'**
+  String get profileResources;
+
+  /// No description provided for @resourcesBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic'**
+  String get resourcesBasic;
+
+  /// No description provided for @resourcesAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get resourcesAdvanced;
+
+  /// No description provided for @coreGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get coreGroup;
+
+  /// No description provided for @mitmTrustUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get mitmTrustUnknown;
+
+  /// No description provided for @certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get certificate;
+
+  /// No description provided for @mitmNoCertificateTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrypting HTTPS needs a root certificate that FlClash generates on this device.'**
+  String get mitmNoCertificateTip;
+
+  /// No description provided for @generate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get generate;
+
+  /// No description provided for @mitmTrustNotGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not generated'**
+  String get mitmTrustNotGenerated;
 }
 
 class _AppLocalizationsDelegate

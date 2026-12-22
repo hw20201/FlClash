@@ -60,6 +60,7 @@ const minTextScale = 0.8;
 
 const watchExecution = false;
 
+const developerBuild = bool.fromEnvironment('DEVELOPER');
 const safeModeBuild = bool.fromEnvironment('SAFE_MODE');
 
 /// Gates what only the Concord core of the rs line can serve, such as MITM.
@@ -166,6 +167,8 @@ final double kHeaderHeight = getWindowHeaderHeight(
   isMacOS: system.isMacOS,
 );
 const profilesDirectoryName = 'profiles';
+const profileSourcesDirectoryName = 'sources';
+const emptySourceName = 'empty';
 const providersDirectoryName = 'providers';
 const proxiesProviderDirectoryName = 'proxies';
 const rulesProviderDirectoryName = 'rules';

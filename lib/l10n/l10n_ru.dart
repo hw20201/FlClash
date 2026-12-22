@@ -5530,4 +5530,32 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get manage => 'Управление';
+
+  @override
+  String get profileResources => 'Ресурсы профилей';
+
+  @override
+  String get resourcesBasic => 'Основные';
+
+  @override
+  String get resourcesAdvanced => 'Расширенные';
+
+  @override
+  String get coreGroup => 'Ядро';
+
+  @override
+  String get mitmTrustUnknown => 'Статус неизвестен';
+
+  @override
+  String get certificate => 'Сертификат';
+
+  @override
+  String get mitmNoCertificateTip =>
+      'Для расшифровки HTTPS нужен корневой сертификат, который FlClash создаёт на этом устройстве.';
+
+  @override
+  String get generate => 'Создать';
+
+  @override
+  String get mitmTrustNotGenerated => 'Не создан';
 }

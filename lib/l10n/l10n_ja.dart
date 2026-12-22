@@ -5272,4 +5272,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get manage => '管理';
+
+  @override
+  String get profileResources => 'プロファイルリソース';
+
+  @override
+  String get resourcesBasic => '基本';
+
+  @override
+  String get resourcesAdvanced => '詳細';
+
+  @override
+  String get coreGroup => 'コア';
+
+  @override
+  String get mitmTrustUnknown => '状態不明';
+
+  @override
+  String get certificate => '証明書';
+
+  @override
+  String get mitmNoCertificateTip =>
+      'HTTPS の復号には、FlClash がこの端末で生成するルート証明書が必要です。';
+
+  @override
+  String get generate => '生成';
+
+  @override
+  String get mitmTrustNotGenerated => '未生成';
 }

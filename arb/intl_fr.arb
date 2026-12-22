@@ -1592,5 +1592,14 @@
   "localAddress": "Adresse de cet appareil",
   "authKeyEmptyTip": "Facultatif, sinon par navigateur",
   "advancedOptions": "Avancé",
-  "manage": "Gérer"
+  "manage": "Gérer",
+  "profileResources": "Ressources de profil",
+  "resourcesBasic": "De base",
+  "resourcesAdvanced": "Avancées",
+  "coreGroup": "Cœur",
+  "mitmTrustUnknown": "État inconnu",
+  "certificate": "Certificat",
+  "mitmNoCertificateTip": "Le déchiffrement HTTPS nécessite un certificat racine que FlClash génère sur cet appareil.",
+  "generate": "Générer",
+  "mitmTrustNotGenerated": "Non généré"
 }

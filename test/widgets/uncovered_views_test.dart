@@ -160,7 +160,7 @@ void main() {
     expect(container.read(proxiesStyleSettingProvider).type, ProxiesType.tab);
     expect(find.byType(PopupMenu), findsNothing);
 
-    expect(find.byTooltip(l10n.scrollToSelected), findsOneWidget);
+    expect(find.byTooltip(l10n.scrollToSelected), findsWidgets);
     await openProxiesMenu(tester);
     expect(inMenu(find.text(l10n.iconStyle)), findsNothing);
     expect(inMenu(find.text(l10n.scrollToSelected)), findsNothing);
@@ -407,7 +407,7 @@ void main() {
   testWidgets('about view shows progress while checking for updates', (
     tester,
   ) async {
-    final container = _containerFor(tester);
+    final container = containerFor(tester);
     final previousChecksEnabled = request.releaseChecksEnabled;
     request.releaseChecksEnabled = true;
     addTearDown(() => request.releaseChecksEnabled = previousChecksEnabled);

@@ -1819,5 +1819,14 @@
   "localAddress": "This device’s address",
   "authKeyEmptyTip": "Optional, empty signs in by browser",
   "advancedOptions": "Advanced",
-  "manage": "Manage"
+  "manage": "Manage",
+  "profileResources": "Profile resources",
+  "resourcesBasic": "Basic",
+  "resourcesAdvanced": "Advanced",
+  "coreGroup": "Core",
+  "mitmTrustUnknown": "Status unknown",
+  "certificate": "Certificate",
+  "mitmNoCertificateTip": "Decrypting HTTPS needs a root certificate that FlClash generates on this device.",
+  "generate": "Generate",
+  "mitmTrustNotGenerated": "Not generated"
 }

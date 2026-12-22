@@ -5578,4 +5578,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manage => 'Administrar';
+
+  @override
+  String get profileResources => 'Recursos de perfil';
+
+  @override
+  String get resourcesBasic => 'Básicos';
+
+  @override
+  String get resourcesAdvanced => 'Avanzados';
+
+  @override
+  String get coreGroup => 'Núcleo';
+
+  @override
+  String get mitmTrustUnknown => 'Estado desconocido';
+
+  @override
+  String get certificate => 'Certificado';
+
+  @override
+  String get mitmNoCertificateTip =>
+      'Descifrar HTTPS requiere un certificado raíz que FlClash genera en este dispositivo.';
+
+  @override
+  String get generate => 'Generar';
+
+  @override
+  String get mitmTrustNotGenerated => 'No generado';
 }

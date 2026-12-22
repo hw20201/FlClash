@@ -6,7 +6,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/mitm.dart';
 import 'package:fl_clash/views/config/mitm_hosts.dart';
 import 'package:flutter/widgets.dart';
@@ -14,7 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import '../helpers/glyph_finders.dart';
 import '../helpers/keep_alive.dart';
 import '../helpers/mitm_fakes.dart';
 import '../helpers/module_reads.dart';
@@ -306,7 +304,9 @@ void main() {
       );
       await tester.tap(find.text(currentAppLocalizations.hostname));
       await tester.pumpAndSettle();
-      await tester.tap(find.byGlyph(AppGlyphs.search));
+      await tester.tap(
+        find.byTooltip(currentAppLocalizations.search).hitTestable().first,
+      );
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'skip.trk');
@@ -346,7 +346,9 @@ void main() {
       expect(headsPage(tester, currentAppLocalizations.custom), isTrue);
       expect(headsPage(tester, 'ads'), isFalse);
 
-      await tester.tap(find.byGlyph(AppGlyphs.search));
+      await tester.tap(
+        find.byTooltip(currentAppLocalizations.search).hitTestable().first,
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'trk');
       await tester.pump();
@@ -556,7 +558,9 @@ void main() {
       expect(find.text('Bad state: no core'), findsOneWidget);
       expect(find.text('trk.test'), findsOneWidget);
 
-      await tester.tap(find.byGlyph(AppGlyphs.search));
+      await tester.tap(
+        find.byTooltip(currentAppLocalizations.search).hitTestable().first,
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'trk');
       await tester.pump();
@@ -570,7 +574,9 @@ void main() {
       final l10n = currentAppLocalizations;
       await tester.tap(find.text(l10n.hostname));
       await tester.pumpAndSettle();
-      await tester.tap(find.byGlyph(AppGlyphs.search));
+      await tester.tap(
+        find.byTooltip(currentAppLocalizations.search).hitTestable().first,
+      );
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), l10n.mitmExcluded);

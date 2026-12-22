@@ -1592,5 +1592,14 @@
   "localAddress": "このデバイスのアドレス",
   "authKeyEmptyTip": "任意。空欄ならブラウザでログイン",
   "advancedOptions": "詳細",
-  "manage": "管理"
+  "manage": "管理",
+  "profileResources": "プロファイルリソース",
+  "resourcesBasic": "基本",
+  "resourcesAdvanced": "詳細",
+  "coreGroup": "コア",
+  "mitmTrustUnknown": "状態不明",
+  "certificate": "証明書",
+  "mitmNoCertificateTip": "HTTPS の復号には、FlClash がこの端末で生成するルート証明書が必要です。",
+  "generate": "生成",
+  "mitmTrustNotGenerated": "未生成"
 }

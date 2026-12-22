@@ -5359,4 +5359,32 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get manage => '관리';
+
+  @override
+  String get profileResources => '프로필 리소스';
+
+  @override
+  String get resourcesBasic => '기본';
+
+  @override
+  String get resourcesAdvanced => '고급';
+
+  @override
+  String get coreGroup => '코어';
+
+  @override
+  String get mitmTrustUnknown => '상태 알 수 없음';
+
+  @override
+  String get certificate => '인증서';
+
+  @override
+  String get mitmNoCertificateTip =>
+      'HTTPS를 복호화하려면 FlClash가 이 기기에서 생성하는 루트 인증서가 필요합니다.';
+
+  @override
+  String get generate => '생성';
+
+  @override
+  String get mitmTrustNotGenerated => '생성되지 않음';
 }

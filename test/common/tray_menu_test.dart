@@ -249,7 +249,11 @@ void main() {
 
       final content = showCall()!;
       final l10n = currentAppLocalizations;
-      expect(content.toolTip, '$packageDisplayName (${l10n.safeMode})');
+      expect(
+        content.toolTip,
+        '${appTitle(developerBuild: true)}\n'
+        '${l10n.developerNoSystemChanges}',
+      );
       expect(
         content.image.pngs.first,
         File('assets/images/tray/macos/status_4.png').readAsBytesSync(),

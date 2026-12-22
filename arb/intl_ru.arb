@@ -1592,5 +1592,14 @@
   "localAddress": "Адрес этого устройства",
   "authKeyEmptyTip": "Необязательно: вход через браузер",
   "advancedOptions": "Дополнительно",
-  "manage": "Управление"
+  "manage": "Управление",
+  "profileResources": "Ресурсы профилей",
+  "resourcesBasic": "Основные",
+  "resourcesAdvanced": "Расширенные",
+  "coreGroup": "Ядро",
+  "mitmTrustUnknown": "Статус неизвестен",
+  "certificate": "Сертификат",
+  "mitmNoCertificateTip": "Для расшифровки HTTPS нужен корневой сертификат, который FlClash создаёт на этом устройстве.",
+  "generate": "Создать",
+  "mitmTrustNotGenerated": "Не создан"
 }

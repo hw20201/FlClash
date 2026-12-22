@@ -112,8 +112,9 @@ class AppTray implements TrayPort {
           isTemplate: _isTemplate(trayState.monochromeTrayIcon),
           size: isMacOS ? 18 : 16,
         ),
-        toolTip: trayState.safeMode
-            ? currentAppLocalizations.safeModeAppTitle(packageDisplayName)
+        toolTip: trayState.developerBuild
+            ? '${appTitle(developerBuild: true)}\n'
+                  '${currentAppLocalizations.developerNoSystemChanges}'
             : packageDisplayName,
         menu: _buildMenu(trayState: trayState, read: read),
       ),

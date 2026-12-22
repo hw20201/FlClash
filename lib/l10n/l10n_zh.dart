@@ -5224,4 +5224,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get manage => '管理';
+
+  @override
+  String get profileResources => '配置资源';
+
+  @override
+  String get resourcesBasic => '基础';
+
+  @override
+  String get resourcesAdvanced => '进阶';
+
+  @override
+  String get coreGroup => '核心';
+
+  @override
+  String get mitmTrustUnknown => '状态未知';
+
+  @override
+  String get certificate => '证书';
+
+  @override
+  String get mitmNoCertificateTip => '解密 HTTPS 需要 FlClash 在本机生成的根证书。';
+
+  @override
+  String get generate => '生成';
+
+  @override
+  String get mitmTrustNotGenerated => '未生成';
 }
