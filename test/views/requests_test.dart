@@ -625,11 +625,17 @@ void main() {
     );
     expect(label.data, requests.last.start.showFull);
     // The hint is pinned to the thumb: at the newest end the thumb center
-    // rests 24 dp (half the 48 dp minimum thumb) below the track's top edge.
-    final track = tester.getRect(find.byType(ScrollToEndBox));
+    // rests 24 dp (half the 48 dp minimum thumb) below the track's top edge,
+    // which starts below the floating header.
+    final header = tester.getRect(
+      find.descendant(
+        of: find.byType(FloatingHeaderBody),
+        matching: find.byType(FloatingHeader),
+      ),
+    );
     expect(
       tester.getCenter(find.byKey(hintKey)).dy,
-      closeTo(track.top + 24, 6),
+      closeTo(header.bottom + 24, 6),
     );
 
     await gesture.up();
@@ -1855,10 +1861,26 @@ void main() {
           .first;
       List<(int, double)> inView() {
         final bounds = tester.getRect(list);
+        final headers = find
+            .descendant(
+              of: find.byType(FloatingHeaderBody),
+              matching: find.byType(FloatingHeader),
+            )
+            .evaluate();
+        final top = headers.isEmpty
+            ? bounds.top
+            : tester
+                  .getRect(
+                    find.descendant(
+                      of: find.byType(FloatingHeaderBody),
+                      matching: find.byType(FloatingHeader),
+                    ),
+                  )
+                  .bottom;
         return [
           for (final element in rows.evaluate())
             if (tester.getRect(find.byWidget(element.widget)) case final rect
-                when rect.bottom > bounds.top && rect.top < bounds.bottom)
+                when rect.bottom > top && rect.top < bounds.bottom)
               ((element.widget as TrackerInfoItem).trackerInfo.id, rect.top),
         ]..sort((a, b) => a.$2.compareTo(b.$2));
       }

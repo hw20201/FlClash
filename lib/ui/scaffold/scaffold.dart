@@ -522,7 +522,7 @@ class ScaffoldState extends State<Scaffold>
                   : _buildActionButton(data),
           ],
         ),
-      for (final data in shown.skip(grouped?.length ?? 0))
+      for (final data in buttons.skip(grouped?.length ?? 0))
         _buildBarButton(
           data,
           icon: identical(data, lead)

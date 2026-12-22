@@ -525,7 +525,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
           body: MediaQuery.removePadding(
             context: context,
             removeTop: true,
-            child: TopInsetScope(inset: _headerHeight, child: feed),
+            child: FloatingBarScope(
+              inset: _headerHeight,
+              child: TopInsetScope(inset: _headerHeight, child: feed),
+            ),
           ),
         );
       },

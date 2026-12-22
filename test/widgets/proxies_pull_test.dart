@@ -147,8 +147,8 @@ void main() {
     expect(find.byType(SliverRefresh, skipOffstage: false), findsNothing);
     expect(barButtons(tester), [
       'Search',
+      'Visible groups',
       'Delay test',
-      'Scroll to selected',
       'More',
     ]);
     final bolt = find.descendant(
@@ -178,7 +178,7 @@ void main() {
     expect(busy, findsNothing);
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
-    expect(find.text('Scroll to selected'), findsNothing);
+    expect(find.text('Scroll to selected'), findsOneWidget);
   });
 
   testWidgets('a narrow desktop window switches to mobile tab actions', (
@@ -186,16 +186,16 @@ void main() {
   ) async {
     setTestView(tester, const Size(390, 800));
     await mount(tester);
-    expect(barButtons(tester), ['Search', 'Scroll to selected', 'More']);
+    expect(barButtons(tester), ['Search', 'Visible groups', 'More']);
     expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
-  testWidgets('list mode has no group actions in the bar', (tester) async {
+  testWidgets('list mode keeps group visibility in the bar', (tester) async {
     globalContainer
         .read(proxiesStyleSettingProvider.notifier)
         .update((state) => state.copyWith(type: ProxiesType.list));
     await mount(tester);
-    expect(barButtons(tester), ['Search', 'More']);
+    expect(barButtons(tester), ['Search', 'Visible groups', 'More']);
   });
 
   testWidgets(
@@ -208,8 +208,10 @@ void main() {
       final calls = <String>[];
       stubDelay(reply, calls);
       await mount(tester);
-      expect(barButtons(tester), ['Search', 'Scroll to selected', 'More']);
-      await tester.tap(find.byTooltip('Scroll to selected'));
+      expect(barButtons(tester), ['Search', 'Visible groups', 'More']);
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scroll to selected'));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(TabBarView), const Offset(-340, 0));
       await tester.pumpAndSettle();
@@ -277,8 +279,8 @@ void main() {
       expect(globalContainer.read(delayTestingGroupsProvider), isEmpty);
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      expect(find.text('Scroll to selected'), findsNothing);
-      expect(find.text('Delay test'), findsNothing);
+      expect(find.text('Scroll to selected'), findsOneWidget);
+      expect(find.text('Delay test'), findsOneWidget);
     },
   );
 }

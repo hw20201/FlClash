@@ -75,10 +75,9 @@ private fun vpnOptions(enable: Boolean = true) = VpnOptions(
 
 private fun configuredState(enable: Boolean = true, rootTun: Boolean = false) = SharedState(
     vpnOptions = vpnOptions(enable).copy(rootTun = rootTun),
-    setupParams = JsonParser.parseString(
-        """{"selected-map":{},"options":{"test-url":"https://example.com"}}""",
-    ).asJsonObject,
 )
+
+private fun legacySetup(group: String) = JsonParser.parseString("""{"selection":{"G":"$group"}}""").asJsonObject
 
 private class FakeApp(
     private val notificationGranted: Boolean = true,

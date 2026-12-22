@@ -29,6 +29,7 @@ lib/common/preferences.dart Preferences.rebind
 lib/common/proxy.dart runEveryProxyCommand
 lib/common/proxy.dart runProxyCommands
 lib/common/proxy.dart runProxyProcess
+lib/common/request.dart Request.releaseChecksEnabled
 lib/common/request.dart Request.releaseDio
 lib/common/request.dart downloadTarget
 lib/common/request.dart releaseTagsOfFeed
