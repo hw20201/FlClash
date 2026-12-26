@@ -407,6 +407,7 @@ class _CountryBadgeState extends State<_CountryBadge>
       code,
       FlagGlobe.load(
         bundle: DefaultAssetBundle.of(context),
+        useShader: !system.isAndroid,
         from: _shown!,
         to: code,
         pixels: (widget.size * MediaQuery.devicePixelRatioOf(context) * 2)
@@ -426,7 +427,7 @@ class _CountryBadgeState extends State<_CountryBadge>
     }
     final turning = _Turning(code, globe);
     setState(() => _change = turning);
-    // One still frame first: it compiles the pipeline and uploads the flags.
+    // Warm up the drawing pipeline before the first moving frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (identical(_change, turning)) {
         _swap.forward(from: 0);

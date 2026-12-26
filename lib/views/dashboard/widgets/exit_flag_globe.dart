@@ -63,7 +63,7 @@ class GlobeMotion {
 class FlagGlobe {
   FlagGlobe._(this._shader, this._from, this._to);
 
-  final ui.FragmentShader _shader;
+  final ui.FragmentShader? _shader;
   final ui.Image _from;
   final ui.Image _to;
 
@@ -73,16 +73,17 @@ class FlagGlobe {
     required String from,
     required String to,
     required int pixels,
+    bool useShader = true,
   }) async {
     final images = <ui.Image>[];
     try {
-      final program = await ui.FragmentProgram.fromAsset(
-        'shaders/flag_globe.frag',
-      );
+      final program = useShader
+          ? await ui.FragmentProgram.fromAsset('shaders/flag_globe.frag')
+          : null;
       for (final code in [from, to]) {
-        images.add(await _texture(bundle, code, pixels));
+        images.add(await _texture(bundle, code, pixels, upload: useShader));
       }
-      return FlagGlobe._(program.fragmentShader(), images[0], images[1]);
+      return FlagGlobe._(program?.fragmentShader(), images[0], images[1]);
     } catch (_) {
       for (final image in images) {
         image.dispose();
@@ -94,8 +95,9 @@ class FlagGlobe {
   static Future<ui.Image> _texture(
     AssetBundle bundle,
     String code,
-    int pixels,
-  ) async {
+    int pixels, {
+    required bool upload,
+  }) async {
     final svg = await bundle.loadString(
       'packages/circle_flags/assets/svg/$code.svg',
       cache: false,
@@ -121,8 +123,9 @@ class FlagGlobe {
       picture.dispose();
       info.picture.dispose();
     }
-    // Uploaded from pixels: Impeller's OpenGL ES backend hands a shader a
-    // rendered image upside down.
+    // Canvas draws the original image upright, without a GPU readback.
+    if (!upload) return rendered;
+    // Impeller's OpenGL ES backend hands a custom shader a rendered image upside down.
     final ByteData? bytes;
     try {
       bytes = await rendered.toByteData();
@@ -157,7 +160,7 @@ class FlagGlobe {
   }
 
   void dispose() {
-    _shader.dispose();
+    _shader?.dispose();
     _from.dispose();
     _to.dispose();
   }
@@ -201,8 +204,13 @@ class FlagGlobePainter extends CustomPainter {
       );
     }
 
+    final shader = globe._shader;
+    if (shader == null) {
+      _paintCanvas(canvas, center, side / 2 * scale, turned, lit);
+      return;
+    }
     final past = turned >= 1;
-    final shader = globe._shader
+    shader
       ..setFloat(0, side)
       ..setFloat(1, side * devicePixelRatio)
       ..setFloat(2, (past ? turned - 1 : turned) * math.pi)
@@ -220,6 +228,74 @@ class FlagGlobePainter extends CustomPainter {
       (Offset.zero & size).inflate(side / 4),
       Paint()..shader = shader,
     );
+  }
+
+  void _paintCanvas(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    double turned,
+    double lit,
+  ) {
+    final edge = math.cos(turned.clamp(0.0, 1.0) * math.pi);
+    final back = edge < 0;
+    final direction = back ? -1.0 : 1.0;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(radius);
+    canvas.rotate(-_tilt);
+    canvas.clipPath(Path()..addOval(_disk));
+
+    // Keep the larger face underneath so the curved seam never reveals the shadow.
+    _drawFace(canvas, back ? globe._to : globe._from, edge - direction);
+    if ((1 - edge.abs()) * radius * devicePixelRatio >= 0.5) {
+      final cap = Path()
+        ..moveTo(0, -1)
+        ..conicTo(edge, -1, edge, 0, math.sqrt1_2)
+        ..conicTo(edge, 1, 0, 1, math.sqrt1_2)
+        ..lineTo(direction, 1)
+        ..lineTo(direction, -1)
+        ..close();
+      canvas.clipPath(cap);
+      _drawFace(canvas, back ? globe._from : globe._to, edge + direction);
+    }
+    canvas.restore();
+    if (lit <= 0) return;
+    final light = ui.Gradient.radial(
+      center + const Offset(-0.30, -0.36) * radius,
+      1.46 * radius,
+      [
+        const Color(0xffffffff).withValues(alpha: 0.56 * lit),
+        const Color(0xffffffff).withValues(alpha: 0.14 * lit),
+        const Color(0x00ffffff),
+        const Color(0x00000000),
+        const Color(0xff000000).withValues(alpha: 0.38 * lit),
+      ],
+      const [0, 0.18, 0.42, 0.5, 1],
+    );
+    canvas.drawCircle(center, radius, Paint()..shader = light);
+    light.dispose();
+  }
+
+  static const _disk = Rect.fromLTRB(-1, -1, 1, 1);
+
+  void _drawFace(Canvas canvas, ui.Image flag, double offset) {
+    // This perspective transform slides the design while preserving the unit circle.
+    final shift = 0.76 * offset * (1 - offset.abs() / 4);
+    final transform = Matrix4.identity()
+      ..setEntry(0, 3, shift)
+      ..setEntry(1, 1, math.sqrt(1 - shift * shift))
+      ..setEntry(3, 0, shift)
+      ..rotateZ(_tilt);
+    canvas.save();
+    canvas.transform(transform.storage);
+    canvas.drawImageRect(
+      flag,
+      Rect.fromLTWH(0, 0, flag.width.toDouble(), flag.height.toDouble()),
+      _disk,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    canvas.restore();
   }
 
   @override
